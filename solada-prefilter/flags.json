@@ -1,116 +1,93 @@
 {
- "at": "2026-11-28T21:11:29Z",
+ "at": "2026-11-28T23:11:14Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "holder_concentration",
-   "ticker": "DEXY",
-   "top_addr_pct": 38.1,
-   "top_cluster_pct": 38.1,
-   "top_cluster": "w-f3186187",
-   "basis": "ex-fe819d",
-   "at": "2026-11-28T21:11:29Z"
+   "kind": "watch_tags_early_buyers",
+   "ticker": "GSPOT",
+   "tags": [
+    "u9534d4g"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "GSPOT",
+   "wallets": [
+    "w-24b88f52",
+    "w-295e7733",
+    "w-57a45bbd",
+    "w-699642ae",
+    "w-8db7d813",
+    "w-a23b338c",
+    "w-b301676d",
+    "w-e9387042",
+    "w-f35a0031"
+   ],
+   "window_s": 120,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "GSPOT",
+   "wallets": [
+    "w-295e7733",
+    "w-57a45bbd",
+    "w-a23b338c",
+    "w-b301676d",
+    "w-e9387042",
+    "w-f35a0031"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-24b88f52",
+   "launches": [
+    "BULL",
+    "GSPOT"
+   ],
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "GSPOT",
+   "wallet": "w-f35a0031",
+   "tags": [],
+   "at": "2026-11-28T23:11:14Z"
   },
   {
    "kind": "whale_move",
    "ticker": "SURGE",
    "tag": "w-f3186187",
-   "delta": 101011782335,
-   "new_position": true,
+   "delta": 18984214767,
    "decimals": 6,
-   "qty": 101011.7823,
-   "ada_equiv": 3642,
+   "qty": 18984.2148,
+   "ada_equiv": 727,
    "value_basis": "ada_leg",
-   "at": "2026-11-28T21:11:29Z"
+   "pct": 18.8,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 677639724,
+   "decimals": 6,
+   "qty": 677.6397,
+   "ada_equiv": 1006,
+   "value_basis": "ada_leg",
+   "pct": 0.2,
+   "at": "2026-11-28T23:11:14Z"
   }
  ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 1545478582,
-   "decimals": 6,
-   "qty": 1545.4786,
-   "ada_equiv": 2189,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.5,
-   "at": "2026-11-21T01:11:14Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": -1001342,
-   "decimals": 6,
-   "qty": -1.0013,
-   "ada_equiv": 3,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-11-21T01:11:14Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "VAMP",
-   "tag": "w-f3186187",
-   "delta": -10000000000000,
-   "decimals": 6,
-   "qty": -10000000.0,
-   "ada_equiv": 179,
-   "value_basis": "decimals_x_price",
-   "pct": 18.1,
-   "at": "2026-11-21T03:11:26Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 2784644863,
-   "decimals": 6,
-   "qty": 2784.6449,
-   "ada_equiv": 3968,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.9,
-   "at": "2026-11-21T03:11:26Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 133489937,
-   "decimals": 6,
-   "qty": 133.4899,
-   "ada_equiv": 202,
-   "value_basis": "ada_leg",
-   "pct": 0.0,
-   "at": "2026-11-21T11:10:36Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 194136325,
-   "decimals": 6,
-   "qty": 194.1363,
-   "ada_equiv": 295,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.1,
-   "at": "2026-11-21T13:10:53Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "VAMP",
-   "tag": "w-f3186187",
-   "delta": -20000000221931,
-   "decimals": 6,
-   "qty": -20000000.2219,
-   "ada_equiv": 328,
-   "value_basis": "ada_leg",
-   "pct": 44.2,
-   "at": "2026-11-21T15:10:35Z"
-  },
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
@@ -3452,10 +3429,93 @@
    "ada_equiv": 3642,
    "value_basis": "ada_leg",
    "at": "2026-11-28T21:11:29Z"
+  },
+  {
+   "kind": "watch_tags_early_buyers",
+   "ticker": "GSPOT",
+   "tags": [
+    "u9534d4g"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "GSPOT",
+   "wallets": [
+    "w-24b88f52",
+    "w-295e7733",
+    "w-57a45bbd",
+    "w-699642ae",
+    "w-8db7d813",
+    "w-a23b338c",
+    "w-b301676d",
+    "w-e9387042",
+    "w-f35a0031"
+   ],
+   "window_s": 120,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "GSPOT",
+   "wallets": [
+    "w-295e7733",
+    "w-57a45bbd",
+    "w-a23b338c",
+    "w-b301676d",
+    "w-e9387042",
+    "w-f35a0031"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-24b88f52",
+   "launches": [
+    "BULL",
+    "GSPOT"
+   ],
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "GSPOT",
+   "wallet": "w-f35a0031",
+   "tags": [],
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SURGE",
+   "tag": "w-f3186187",
+   "delta": 18984214767,
+   "decimals": 6,
+   "qty": 18984.2148,
+   "ada_equiv": 727,
+   "value_basis": "ada_leg",
+   "pct": 18.8,
+   "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 677639724,
+   "decimals": 6,
+   "qty": 677.6397,
+   "ada_equiv": 1006,
+   "value_basis": "ada_leg",
+   "pct": 0.2,
+   "at": "2026-11-28T23:11:14Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 12
  },
  "thresholds": {
   "enabled": true,
