@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T23:35:23Z",
+  "generated_at": "2026-11-28T23:37:31Z",
   "status": "red",
   "disable_after_days": 60,
   "red_within_days": 10,
@@ -33,8 +33,8 @@
       "name": "desk-data-guard",
       "file": ".github/workflows/desk-data-guard.yml",
       "status": "amber",
-      "last_run_at": "2026-11-28T22:37:04Z",
-      "last_conclusion": "success",
+      "last_run_at": "2026-11-28T23:37:04Z",
+      "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
         "17 * * * *"
@@ -72,17 +72,17 @@
     {
       "name": "Pipeline heartbeat",
       "file": ".github/workflows/heartbeat.yml",
-      "status": "amber",
-      "last_run_at": "2026-11-28T23:34:51Z",
+      "status": "green",
+      "last_run_at": "2026-11-28T23:37:03Z",
       "last_conclusion": "in_progress",
-      "last_event": "schedule",
+      "last_event": "workflow_dispatch",
       "crons": [
         "7 */3 * * *"
       ],
       "interval_minutes": 180,
       "grace_minutes": 45,
-      "missed_slot": true,
-      "missed_count": 1,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 59,
       "disable_red": false,
@@ -171,8 +171,8 @@
     {
       "name": "wallet races",
       "file": ".github/workflows/races.yml",
-      "status": "red",
-      "last_run_at": "2026-11-28T23:34:55Z",
+      "status": "green",
+      "last_run_at": "2026-11-28T23:37:11Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -180,8 +180,8 @@
       ],
       "interval_minutes": 30,
       "grace_minutes": 15,
-      "missed_slot": true,
-      "missed_count": 2,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 59,
       "disable_red": false,
@@ -189,7 +189,7 @@
       "detail": null,
       "data_branch": {
         "name": "races-data",
-        "last_commit_at": "2026-11-28T22:38:34Z",
+        "last_commit_at": "2026-11-28T23:37:20Z",
         "stale": false
       }
     },
