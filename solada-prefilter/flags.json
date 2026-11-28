@@ -1,34 +1,32 @@
 {
- "at": "2026-11-28T19:10:51Z",
+ "at": "2026-11-28T21:11:29Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
   {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": 538929,
-   "decimals": 6,
-   "qty": 0.5389,
-   "ada_equiv": 2,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-11-20T23:11:28Z"
+   "kind": "holder_concentration",
+   "ticker": "DEXY",
+   "top_addr_pct": 38.1,
+   "top_cluster_pct": 38.1,
+   "top_cluster": "w-f3186187",
+   "basis": "ex-fe819d",
+   "at": "2026-11-28T21:11:29Z"
   },
   {
    "kind": "whale_move",
-   "ticker": "CLOVE-3",
+   "ticker": "SURGE",
    "tag": "w-f3186187",
-   "delta": 2276457356170,
+   "delta": 101011782335,
+   "new_position": true,
    "decimals": 6,
-   "qty": 2276457.3562,
-   "ada_equiv": 173,
+   "qty": 101011.7823,
+   "ada_equiv": 3642,
    "value_basis": "ada_leg",
-   "pct": 22.8,
-   "at": "2026-11-21T01:11:14Z"
-  },
+   "at": "2026-11-28T21:11:29Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
@@ -3433,6 +3431,27 @@
    "value_basis": "ada_leg",
    "pct": 0.6,
    "at": "2026-11-28T15:11:14Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "DEXY",
+   "top_addr_pct": 38.1,
+   "top_cluster_pct": 38.1,
+   "top_cluster": "w-f3186187",
+   "basis": "ex-fe819d",
+   "at": "2026-11-28T21:11:29Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SURGE",
+   "tag": "w-f3186187",
+   "delta": 101011782335,
+   "new_position": true,
+   "decimals": 6,
+   "qty": 101011.7823,
+   "ada_equiv": 3642,
+   "value_basis": "ada_leg",
+   "at": "2026-11-28T21:11:29Z"
   }
  ],
  "api_calls": {
