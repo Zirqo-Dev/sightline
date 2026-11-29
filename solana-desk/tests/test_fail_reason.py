@@ -67,7 +67,8 @@ class FetchFailReason(unittest.TestCase):
         d_to, h_to, rows_to, calls_to, sleeps_to = _scan(rug_exc=TimeoutError("timed out"))
         self.assertEqual(len(rows429), 1)
         self.assertEqual(rows429[0]["fail_reason"], "rugcheck:429;endpoint:rugcheck_report")
-        self.assertEqual(rows_to[0]["fail_reason"], "rugcheck:timeout")
+        self.assertTrue(rows_to[0]["fail_reason"].startswith("rugcheck:timeout"))
+        self.assertIn("retries:%d" % run.RUG_RETRY_ATTEMPTS, rows_to[0]["fail_reason"])
         self.assertEqual(rows_main[0]["fail_reason"], "rugcheck:error")
         for rows in (rows429, rows_main):
             self.assertEqual(tuple(rows[0][k] for k in DECISION), tuple(rows_main[0][k] for k in DECISION))

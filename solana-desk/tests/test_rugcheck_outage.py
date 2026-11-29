@@ -3,7 +3,7 @@
 A 400 unable to generate report, or a timeout, is the provider failing.
 That lead is not entered. It does not void the day. Other data failures still do.
 """
-import csv, inspect, io, json, os, sys, tempfile, unittest, urllib.error
+import calendar, csv, inspect, io, json, os, sys, tempfile, time, unittest, urllib.error
 from desk import run
 from tests.decision_market import address_n
 
@@ -30,13 +30,13 @@ def unavailable():
     return http(400, json.dumps({"error": run.RUG_UNAVAILABLE}))
 
 
-def pair_for(m):
+def pair_for(m, now=NOW):
     return {
         "chainId": "solana", "dexId": "raydium", "pairAddress": "P",
         "quoteToken": {"address": run.SOL},
         "baseToken": {"address": m, "symbol": "TST"},
         "liquidity": {"quote": 500, "usd": 1e5},
-        "pairCreatedAt": (NOW - 3600) * 1000,
+        "pairCreatedAt": (now - 3600) * 1000,
         "txns": {"h1": {"sells": 5}},
     }
 
@@ -67,7 +67,7 @@ def buys(d):
         return [row for row in csv.DictReader(fh) if row["action"] == "buy"]
 
 
-def run_scan(mints, rug, mode="fill", now=NOW):
+def run_scan(mints, rug, mode="fill", now=NOW, jup=None, data_dir=None):
     calls, sleeps = [], []
 
     def get(url, headers=None):
@@ -78,15 +78,17 @@ def run_scan(mints, rug, mode="fill", now=NOW):
             return []
         if "/latest/dex/tokens/" in url:
             m = url.rstrip("/").split("/")[-1]
-            return {"pairs": [pair_for(m)]}
+            return {"pairs": [pair_for(m, now)]}
         if "rugcheck" in url:
             m = url.split("/tokens/")[1].split("/")[0]
             return rug(m)
         if "jup.ag" in url:
+            if jup is not None:
+                return jup(url)
             return quote_doc()
         raise AssertionError(url)
 
-    d = tempfile.mkdtemp()
+    d = data_dir or tempfile.mkdtemp()
     h = run.scan(d, get, key=None, now=now, mode=mode, sleep=sleeps.append)
     with open(os.path.join(d, "tasks.csv"), newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -130,6 +132,9 @@ class RugCheckOutage(unittest.TestCase):
                 self.assertEqual(rows[0]["result"], "pass")
                 self.assertEqual(rows[0]["skip_type"], "")
                 self.assertNotIn("rugcheck:", rows[0]["fail_reason"])
+                self.assertIn("recovered:1", rows[0]["fail_reason"])
+                self.assertEqual(h["rug_recovered"], 1)
+                self.assertEqual(h["rug_retries"], 1)
                 self.assertEqual(h["provider_outages"], 0)
                 self.assertFalse(h["provider_outage"])
                 self.assertEqual(h["data_failure_rate"], 0.0)
@@ -138,7 +143,12 @@ class RugCheckOutage(unittest.TestCase):
                 self.assertGreaterEqual(h["fill"]["opened"], 1)
                 self.assertIn(m, {row["mint"] for row in buys(d)})
                 with open(os.path.join(d, "tasks.csv")) as fh:
-                    self.assertNotIn(run.RUG_UNAVAILABLE, fh.read())
+                    blob = fh.read()
+                self.assertNotIn("timed out", blob)
+                if name == "400":
+                    self.assertIn("snippet:", rows[0]["fail_reason"])
+                else:
+                    self.assertNotIn(run.RUG_UNAVAILABLE, blob)
 
     def test_exhausted_retry_skips_the_lead_and_does_not_enter_it(self):
         cases = {
@@ -157,7 +167,11 @@ class RugCheckOutage(unittest.TestCase):
                 self.assertEqual(rows[0]["result"], "skip")
                 self.assertEqual(rows[0]["skip_type"], run.PROVIDER_SKIP_TYPE)
                 self.assertEqual(rows[0]["reason"], run.PROVIDER_SKIP_REASON)
-                self.assertEqual(rows[0]["fail_reason"], reason)
+                self.assertTrue(rows[0]["fail_reason"].startswith(reason))
+                self.assertIn("retries:%d" % run.RUG_RETRY_ATTEMPTS, rows[0]["fail_reason"])
+                if name == "400":
+                    self.assertIn("snippet:", rows[0]["fail_reason"])
+                    self.assertIn(run.RUG_UNAVAILABLE, rows[0]["fail_reason"])
                 self.assertNotEqual(rows[0]["skip_type"], "")
                 self.assertEqual(h["fill"]["opened"], 0)
                 self.assertEqual(h["fill"]["void"], [])
@@ -167,7 +181,7 @@ class RugCheckOutage(unittest.TestCase):
                 self.assertTrue(h["provider_outage"])
                 self.assertEqual(buys(d), [])
                 with open(os.path.join(d, "tasks.csv")) as fh:
-                    self.assertNotIn(run.RUG_UNAVAILABLE, fh.read())
+                    self.assertNotIn("timed out", fh.read())
                 pos = json.load(open(os.path.join(d, "positions.json")))
                 held = [p["mint"] for book in pos["books"].values() for p in book["open"].values()]
                 self.assertNotIn(m, held)
@@ -211,8 +225,11 @@ class RugCheckOutage(unittest.TestCase):
         rule = next(row["rule"] for row in paper["rules"] if row["id"] == "void")
         self.assertIn("provider outage", rule)
         self.assertIn("10%", rule)
+        skipped = [row for row in rows if row["reason"] == "provider_outage"]
+        self.assertTrue(skipped)
+        self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, skipped[0]["fail_reason"])
         with open(os.path.join(d, "tasks.csv")) as fh:
-            self.assertNotIn(run.RUG_UNAVAILABLE, fh.read())
+            self.assertNotIn("timed out", fh.read())
 
     def test_non_provider_data_failure_above_10pct_still_voids(self):
         good, bad = mint(20), mint(21)
@@ -278,6 +295,9 @@ class RugCheckOutage(unittest.TestCase):
         self.assertEqual(calls["n"], 2)
         self.assertEqual(sleeps, [run.RUG_RETRY_WAIT_S])
         self.assertLess(one.left, run.RUG_RETRY_WAIT_S + run.RUG_CALL_TIMEOUT_S)
+        self.assertEqual(one.exhausted, 1)
+        self.assertEqual(one.lead_retries, 1)
+        self.assertIn("budget:1", one.lead_log())
 
     def test_only_the_upstream_400_and_timeouts_retry(self):
         self.assertTrue(run.rug_provider_outage(TimeoutError("t")))
@@ -300,6 +320,146 @@ class RugCheckOutage(unittest.TestCase):
             inspect.signature(run.http_json).parameters["timeout"].default,
         )
         self.assertLessEqual(run.RUG_RETRY_BUDGET_S, 60)
+
+
+EFF = calendar.timegm(time.strptime(run.C.VOID_RULE_EFFECTIVE_FROM, "%Y-%m-%dT%H:%M:%SZ"))
+
+
+class OutageCap(unittest.TestCase):
+    def test_jupiter_failure_beside_an_outage_is_not_counted_as_a_provider_skip(self):
+        m = mint(50)
+
+        def rug(_m):
+            raise unavailable()
+
+        def jup(_url):
+            raise RuntimeError("quote down")
+
+        d, h, rows, _calls, _sleeps = run_scan([m], rug, mode="scan", jup=jup)
+        self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("data", "missing_data"))
+        self.assertEqual(h["provider_outages"], 0)
+        self.assertEqual(h["data_failure_rate"], 1.0)
+        self.assertNotIn("leads skipped", " ".join(h["notes"]))
+        self.assertIn("jupiter:", rows[0]["fail_reason"])
+        self.assertIn("rugcheck:", rows[0]["fail_reason"])
+
+    def test_http_200_error_body_is_an_outage_and_is_retried(self):
+        m = mint(51)
+
+        def rug(_m):
+            return {"error": run.RUG_UNAVAILABLE}
+
+        d, h, rows, calls, sleeps = run_scan([m], rug, mode="fill", now=EFF)
+        self.assertEqual(len(rug_calls(calls)), run.RUG_RETRY_ATTEMPTS + 1)
+        self.assertEqual(sleeps, [run.RUG_RETRY_WAIT_S] * run.RUG_RETRY_ATTEMPTS)
+        self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("provider", "provider_outage"))
+        self.assertIn("rugcheck:report", rows[0]["fail_reason"])
+        self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, rows[0]["fail_reason"])
+        self.assertEqual(h["provider_outages"], 1)
+        self.assertEqual(h["fill"]["opened"], 0)
+        self.assertEqual(buys(d), [])
+
+    def test_oversized_400_keeps_a_short_snippet_and_drops_the_rest(self):
+        m = mint(52)
+        pad = b"A" * 70000
+
+        def rug(_m):
+            body = b'{"error":"unable to generate report","pad":"' + pad + b'"}'
+            raise http(400, body)
+
+        d, h, rows, calls, _sleeps = run_scan([m], rug, mode="scan")
+        self.assertEqual(len(rug_calls(calls)), run.RUG_RETRY_ATTEMPTS + 1)
+        self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("provider", "provider_outage"))
+        self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, rows[0]["fail_reason"])
+        self.assertNotIn("pad", rows[0]["fail_reason"])
+        with open(os.path.join(d, "tasks.csv")) as fh:
+            blob = fh.read()
+        self.assertNotIn("A" * 40, blob)
+        self.assertEqual(h["provider_outages"], 1)
+
+    def test_just_under_and_just_over_25pct(self):
+        under = [mint(60)] + [mint(61 + i) for i in range(3)]
+
+        def rug_under(m):
+            if m == under[0]:
+                raise unavailable()
+            return good_report()
+
+        d, h, rows, _c, _s = run_scan(under, rug_under, now=EFF)
+        self.assertEqual(h["checks"], 4)
+        self.assertEqual(h["provider_outages"], 1)
+        self.assertEqual(h["provider_outage_rate"], 0.25)
+        self.assertFalse(h["provider_outage_void"])
+        self.assertEqual(h["fill"]["void"], [])
+        self.assertGreaterEqual(h["fill"]["opened"], 1)
+        self.assertEqual(h["void_rule"], "provider-outage-cap-v1")
+        bought = {row["mint"] for row in buys(d)}
+        self.assertNotIn(under[0], bought)
+        self.assertTrue(set(under[1:]).issubset(bought))
+
+        over = [mint(70)] + [mint(71 + i) for i in range(2)]
+
+        def rug_over(m):
+            if m == over[0]:
+                raise unavailable()
+            return good_report()
+
+        d2, h2, _rows, _c2, _s2 = run_scan(over, rug_over, now=EFF)
+        self.assertEqual(h2["checks"], 3)
+        self.assertEqual(h2["provider_outages"], 1)
+        self.assertGreater(h2["provider_outage_rate"], 0.25)
+        self.assertTrue(h2["provider_outage_void"])
+        self.assertFalse(h2["void_day"])
+        self.assertEqual(h2["fill"]["void"], ["provider_outage_cap"])
+        self.assertEqual(h2["fill"]["opened"], 0)
+        self.assertEqual(buys(d2), [])
+
+    def test_share_dropping_back_under_the_cap_allows_entries(self):
+        first = [mint(80)] + [mint(81), mint(82)]
+
+        def rug_first(m):
+            if m == first[0]:
+                raise unavailable()
+            return good_report()
+
+        d, h1, _r, _c, _s = run_scan(first, rug_first, now=EFF)
+        self.assertEqual(h1["fill"]["void"], ["provider_outage_cap"])
+        self.assertEqual(h1["fill"]["opened"], 0)
+        later = [mint(90 + i) for i in range(9)]
+        _d2, h2, _r2, _c2, _s2 = run_scan(later, lambda _m: good_report(), now=EFF + 1800, data_dir=d)
+        self.assertEqual(h2["provider_outages"], 1)
+        self.assertEqual(h2["checks"], 12)
+        self.assertLessEqual(h2["provider_outage_rate"], 0.25)
+        self.assertFalse(h2["provider_outage_void"])
+        self.assertEqual(h2["fill"]["void"], [])
+        self.assertGreaterEqual(h2["fill"]["opened"], 1)
+
+    def test_counter_counts_only_provider_skips(self):
+        pure = [mint(100), mint(101)]
+        mixed = mint(102)
+        good = [mint(110 + i) for i in range(8)]
+        order = pure + [mixed] + good
+
+        def rug(m):
+            if m in pure or m == mixed:
+                raise unavailable()
+            return good_report()
+
+        def jup(url):
+            if mixed in url:
+                raise RuntimeError("quote down")
+            return quote_doc()
+
+        _d, h, rows, _c, _s = run_scan(order, rug, mode="scan", now=EFF, jup=jup)
+        by = {row["mint"]: row for row in rows}
+        self.assertEqual(h["provider_outages"], 2)
+        self.assertEqual(h["checks"], 11)
+        self.assertEqual(sum(1 for row in rows if row["reason"] == "provider_outage"), 2)
+        self.assertEqual((by[mixed]["skip_type"], by[mixed]["reason"]), ("data", "missing_data"))
+        self.assertIn("rugcheck provider outage: 2 leads skipped", h["notes"])
+        self.assertLess(h["data_failure_rate"], 0.10)
+        self.assertFalse(h["provider_outage_void"])
+        self.assertFalse(h["void_day"])
 
 
 if __name__ == "__main__":

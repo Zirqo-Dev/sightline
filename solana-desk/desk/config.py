@@ -73,4 +73,10 @@ EARLY_STOP_EXP = -0.15
 TRIM_PCT = 0.05
 OUTAGE_VOID_H = 2
 DATA_FAIL_VOID = 0.10
+# Not a change to the frozen ticket, skip, or exit numbers, and it does not start a new book.
+# From 2026-11-30 00:00 America/New_York (EST, UTC-5) a RugCheck provider outage is skipped.
+# If those skips exceed this share of the day's checks, new entries are voided. Earlier days stay.
+VOID_RULE_VERSION = "provider-outage-cap-v1"
+VOID_RULE_EFFECTIVE_FROM = "2026-11-30T05:00:00Z"
+PROVIDER_OUTAGE_CAP = 0.25
 SESSION_LOSS_HALT_PCT = 0.30  # logged as would_halt only

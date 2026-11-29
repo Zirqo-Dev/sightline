@@ -276,6 +276,46 @@ def whole_day_drop(closed, void_start):
     return rows
 
 
+def _share_over(row):
+    raw = (row or {}).get("outage_share")
+    if raw in (None, ""):
+        return False
+    try:
+        return float(raw) > C.PROVIDER_OUTAGE_CAP
+    except (TypeError, ValueError):
+        return False
+
+
+def _outage_lines(counted, voided, void_start, void_end):
+    """Side reading. VERDICT stays the registered rule. Past days are not reclassified except the committed window."""
+    pool = list(counted) + list(voided)
+
+    def hit(row):
+        opened = int(row["opened"])
+        return void_start <= opened < void_end or _share_over(row)
+
+    without = [row for row in pool if not hit(row)]
+    def pack(rows):
+        total = sum(float(row["pnl"]) for row in rows)
+        rule, exp = decide(len(rows), total, TICKET, MIN_CLOSES, STOP_EXP)
+        return len(rows), total, rule, exp
+    wn, wt, wr, we = pack(pool)
+    nn, nt, nr, ne = pack(without)
+    return [
+        f"outage_rule: {C.VOID_RULE_VERSION}",
+        f"outage_rule_effective_from: {C.VOID_RULE_EFFECTIVE_FROM}",
+        f"with_outage_days_n: {wn}",
+        f"with_outage_days_pnl_sol: {fmt_sol(wt)}",
+        f"with_outage_days_rule: {wr}",
+        f"with_outage_days_expectancy: {'na' if we is None else fmt_sol(we)}",
+        f"without_outage_days_n: {nn}",
+        f"without_outage_days_pnl_sol: {fmt_sol(nt)}",
+        f"without_outage_days_rule: {nr}",
+        f"without_outage_days_expectancy: {'na' if ne is None else fmt_sol(ne)}",
+        "outage_days_change_verdict: no",
+    ]
+
+
 def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades_sha256, commit_bytes="unchecked"):
     assert_registered()
     cutoff_ts = parse_utc(cutoff_text)
@@ -365,6 +405,7 @@ def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades
         f"trades_sha256: {trades_sha256}",
         f"commit_bytes: {commit_bytes}",
         f"data_commit: {data_commit}",
+        *_outage_lines(counted, voided, void_start, void_end),
         f"VERDICT: {verdict}",
     ]
     return "\n".join(lines) + "\n"

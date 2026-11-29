@@ -235,6 +235,7 @@ def _build_lots(trades, book, lots, closed, still_open, refills):
             lots[mint].append(dict(
                 mint=mint, opened=ts, closed=None, pnl=0.0, frac=0.0,
                 models=[], whys=[], sells=[], marks=[], entry=_num(row.get("quote_px")),
+                outage_share=row.get("outage_share"),
             ))
             continue
         if row.get("pnl") in ("", None) or not lots[mint]:
@@ -743,6 +744,8 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
     close_returns = []
     realized_returns = []
     all_in = []
+    side_with = []
+    side_without = []
     unknown = None
     built, still_open, ok, _refills, reason = build_lots(trades, name)
     if reason == "non_finite":
@@ -756,11 +759,25 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
     for lot in built:
         if unknown in ("non_finite", "malformed_row"):
             break
-        if in_committed_void(lot["opened"]):
-            voided += 1
-            continue
         if lot["closed"] is None or lot["closed"] > cutoff_ts:
             late += 1
+            continue
+        logged_side = lot["pnl"] / C.TICKET_SOL
+        if _finite(logged_side):
+            rug_side = bool(lot.get("rug"))
+            ret_side = min(logged_side, -1.0) if rug_side else logged_side
+            side_with.append(ret_side)
+            share = lot.get("outage_share")
+            over = False
+            if share not in (None, ""):
+                try:
+                    over = float(share) > C.PROVIDER_OUTAGE_CAP
+                except (TypeError, ValueError):
+                    over = False
+            if not in_committed_void(lot["opened"]) and not over:
+                side_without.append(ret_side)
+        if in_committed_void(lot["opened"]):
+            voided += 1
             continue
         logged = lot["pnl"] / C.TICKET_SOL
         if not _finite(logged):
@@ -810,7 +827,7 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
     return dict(
         closes=len(close_returns), voided=voided, late=late, rugs=rugs, stale=stale,
         post_v3=post_v3, close_returns=close_returns, realized_returns=realized_returns,
-        all_in=all_in, unknown=unknown,
+        all_in=all_in, unknown=unknown, side_with=side_with, side_without=side_without,
     )
 
 
@@ -1068,6 +1085,13 @@ def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades
         f"tasks_sha256: {tasks_sha256}",
         f"commit_bytes: {commit_bytes}",
         f"data_commit: {data_commit}",
+        f"outage_rule: {C.VOID_RULE_VERSION}",
+        f"outage_rule_effective_from: {C.VOID_RULE_EFFECTIVE_FROM}",
+        f"with_outage_days_n: {len(samples['F']['side_with'])}",
+        f"with_outage_days_mean: {fmt(mean(samples['F']['side_with']) if samples['F']['side_with'] else None)}",
+        f"without_outage_days_n: {len(samples['F']['side_without'])}",
+        f"without_outage_days_mean: {fmt(mean(samples['F']['side_without']) if samples['F']['side_without'] else None)}",
+        "outage_days_change_verdict: no",
         f"VERDICT: {verdict}",
     ])
     return "\n".join(lines) + "\n"

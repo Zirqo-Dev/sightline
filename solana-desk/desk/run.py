@@ -205,15 +205,18 @@ _ENDPOINTS = {"rug": "rugcheck_report", "jup": "jupiter_quote"}
 def _consume_http_error(exc):
     """Return (no_route, log_text).
 
-    The no-route markers are detected across the whole body, including past
-    the logging cap. log_text is the UTF-8 body only when it fits the cap.
-    A larger or non-UTF-8 body is not returned.
+    The no-route markers and the upstream report phrase are detected across the
+    whole body, including past the logging cap. log_text is the UTF-8 body only
+    when it fits the cap. A larger or non-UTF-8 body is not returned.
+    exc.sightline_saw_unavailable is set when the report phrase was in the body.
     """
+    phrase = RUG_UNAVAILABLE.encode("ascii")
     marker = False
+    saw_unavailable = False
     buf = bytearray()
     total = 0
     carry = b""
-    tail = len(b"COULD_NOT_FIND") - 1
+    tail = max(len(b"COULD_NOT_FIND") - 1, len(phrase) - 1)
     try:
         while True:
             part = exc.read(8192)
@@ -226,6 +229,8 @@ def _consume_http_error(exc):
             upper = window.upper()
             if any(needle in upper for needle in _ROUTE_MARKERS):
                 marker = True
+            if phrase in window:
+                saw_unavailable = True
             total += len(part)
             if buf is not None and total <= _BODY_MAX:
                 buf.extend(part)
@@ -234,6 +239,7 @@ def _consume_http_error(exc):
             carry = window[-tail:]
     except Exception:
         return False, None
+    exc.sightline_saw_unavailable = saw_unavailable
     if buf is None:
         return marker, None
     try:
@@ -285,12 +291,23 @@ def sanitize_error_body(text):
     return mapped
 
 
+class RugReportUnavailable(Exception):
+    """A 200 body whose error is the upstream report failure. The message is fixed."""
+
+    def __init__(self, body):
+        super().__init__("rugcheck report unavailable")
+        self.sightline_body = body if isinstance(body, str) else ""
+        self.sightline_saw_unavailable = RUG_UNAVAILABLE in self.sightline_body
+
+
 def fetch_fail_code(exc):
     """Short token for one failed fetch. Log only: skips.classify does not read it.
 
-    429, 5xx, timeout, conn, parse. Any other HTTP status is its number.
+    429, 5xx, timeout, conn, parse, report. Any other HTTP status is its number.
     Anything else is error. The exception text is not kept.
     """
+    if isinstance(exc, RugReportUnavailable):
+        return "report"
     if isinstance(exc, urllib.error.HTTPError):
         code = getattr(exc, "code", None)
         if code == 429:
@@ -340,17 +357,91 @@ def _skip_fail_reason(reason):
     return "skip:unknown"
 
 
+SNIPPET_MAX = 80
+
+
+def safe_snippet(text, saw):
+    """Short confirmation of a RugCheck failure. Poison and oversized bodies are not copied.
+
+    The known upstream error is stored as one fixed JSON object, not the raw body.
+    """
+    if isinstance(text, str):
+        text = text.replace("\x00", "")
+    else:
+        text = ""
+    if saw or (text and RUG_UNAVAILABLE in text):
+        return '{"error":"%s"}' % RUG_UNAVAILABLE
+    if text and len(text) <= SNIPPET_MAX and ";" not in text and not _poison_text(text):
+        return text
+    if text and not _poison_text(text[:SNIPPET_MAX]):
+        flat = text[:SNIPPET_MAX].replace(";", ",").replace("\n", " ").replace("\r", " ")
+        if flat and not _poison_text(flat):
+            return flat
+    return "redacted" if text else ""
+
+
 class RugRetryBudget:
-    """Seconds of extra RugCheck retry time left in this run."""
+    """Seconds of extra RugCheck retry time left in this run, plus this run's retry log."""
 
     def __init__(self, seconds):
         self.left = float(seconds)
+        self.retries = 0
+        self.recovered = 0
+        self.exhausted = 0
+        self.lead_retries = 0
+        self.lead_recovered = False
+        self.lead_exhausted = False
+        self.snippet = ""
 
     def charge(self, seconds):
         self.left = max(0.0, self.left - max(0.0, float(seconds)))
 
     def can_retry(self):
         return self.left + 1e-9 >= RUG_RETRY_WAIT_S + RUG_CALL_TIMEOUT_S
+
+    def begin_lead(self):
+        self.lead_retries = 0
+        self.lead_recovered = False
+        self.lead_exhausted = False
+        self.snippet = ""
+
+    def note_retry(self):
+        self.retries += 1
+        self.lead_retries += 1
+
+    def note_recovered(self):
+        self.recovered += 1
+        self.lead_recovered = True
+
+    def note_exhausted(self):
+        self.exhausted += 1
+        self.lead_exhausted = True
+
+    def note_body(self, exc):
+        if isinstance(exc, urllib.error.HTTPError) and not hasattr(exc, "sightline_body"):
+            _route, text = _consume_http_error(exc)
+            exc.sightline_body = text
+        text = getattr(exc, "sightline_body", None)
+        saw = bool(getattr(exc, "sightline_saw_unavailable", False)) or isinstance(exc, RugReportUnavailable)
+        if isinstance(text, str) and RUG_UNAVAILABLE in text:
+            saw = True
+        if not saw:
+            return
+        snip = safe_snippet(text if isinstance(text, str) else "", True)
+        if snip:
+            self.snippet = snip
+
+    def lead_log(self):
+        extra = []
+        if self.lead_retries:
+            extra.append("retries:%d" % self.lead_retries)
+        if self.lead_recovered:
+            extra.append("recovered:1")
+        if self.lead_exhausted:
+            extra.append("budget:1")
+        if self.snippet:
+            extra.append("snippet:" + self.snippet)
+        return extra
 
 
 def _report_unavailable(text):
@@ -367,11 +458,18 @@ def _report_unavailable(text):
     return isinstance(err, str) and err == RUG_UNAVAILABLE
 
 
+def _payload_unavailable(doc):
+    """True when a 200 body is the upstream report failure rather than a report."""
+    return isinstance(doc, dict) and doc.get("error") == RUG_UNAVAILABLE
+
+
 def rug_provider_outage(exc):
-    """Upstream report failure: HTTP 400 unable to generate report, or a timeout.
+    """Upstream report failure: that 400, a 200 error body, or a timeout.
 
     Any other RugCheck error stays a data failure and is not retried.
     """
+    if isinstance(exc, RugReportUnavailable):
+        return True
     if fetch_fail_code(exc) == "timeout":
         return True
     if not isinstance(exc, urllib.error.HTTPError) or getattr(exc, "code", None) != 400:
@@ -379,23 +477,29 @@ def rug_provider_outage(exc):
     if not hasattr(exc, "sightline_body"):
         _route, text = _consume_http_error(exc)
         exc.sightline_body = text
+    if getattr(exc, "sightline_saw_unavailable", False):
+        return True
     return _report_unavailable(exc.sightline_body)
 
 
 def rug_report(get, mint, sleep, budget):
-    """RugCheck report for one mint. A successful call is returned with no retry.
+    """RugCheck report for one mint. A real report is returned with no retry.
 
-    On the upstream 400 or a timeout, retry while attempts and budget remain.
-    The gap is RUG_RETRY_WAIT_S. The last error is raised when the report is still missing.
+    On the upstream 400, a 200 error body, or a timeout, retry while attempts and
+    budget remain. The gap is RUG_RETRY_WAIT_S. The last error is raised when the
+    report is still missing. budget records retries, a recovery, and a budget stop.
     """
     url = RUG.format(mint)
+    budget.begin_lead()
     last = None
     for attempt in range(RUG_RETRY_ATTEMPTS + 1):
         started = None
         if attempt:
             if not budget.can_retry():
+                budget.note_exhausted()
                 break
             sleep(RUG_RETRY_WAIT_S)
+            budget.note_retry()
             started = time.monotonic()
         try:
             doc = get(url)
@@ -403,11 +507,20 @@ def rug_report(get, mint, sleep, budget):
             last = exc
             if started is not None:
                 budget.charge(RUG_RETRY_WAIT_S + (time.monotonic() - started))
+            budget.note_body(exc)
             if not rug_provider_outage(exc):
                 raise
             continue
+        if _payload_unavailable(doc):
+            exc = RugReportUnavailable(json.dumps({"error": RUG_UNAVAILABLE}, separators=(",", ":")))
+            last = exc
+            if started is not None:
+                budget.charge(RUG_RETRY_WAIT_S + (time.monotonic() - started))
+            budget.note_body(exc)
+            continue
         if started is not None:
             budget.charge(RUG_RETRY_WAIT_S + (time.monotonic() - started))
+            budget.note_recovered()
         return doc
     raise last
 
@@ -636,6 +749,9 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
     if sleep is None: sleep = time.sleep if get is http_json else (lambda s: None)
     st.setdefault("eligibility_skips", 0)
     st.setdefault("provider_outages", 0)
+    st.setdefault("rug_retries", 0)
+    st.setdefault("rug_recovered", 0)
+    st.setdefault("rug_retry_budget_exhausted", 0)
     run_leads = []
     run_outages = 0
     rug_budget = RugRetryBudget(RUG_RETRY_BUDGET_S)
@@ -685,23 +801,25 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
             errs.add("rug")
             reasons.append(_fail_reason("rug", e))
             provider = rug_provider_outage(e)
+            rug_budget.note_body(e)
         rug_at = time.time()
         try: q = quote(get, mint, key, sleep)
         except Exception as e: q = None; errs.add("jup"); reasons.append(_fail_reason("jup", e))
         stype, reason = skips.classify(pair, rc, q, now, errs)
-        # A RugCheck report that is still missing after the bounded retries is not a pass
-        # and is not a data failure. The lead is skipped. The 10% void keeps counting
-        # every other data failure, including other RugCheck errors.
-        if provider and rc is None:
+        # Count only a lead whose skip is the provider outage. A RugCheck miss that
+        # stays a data failure because DexScreener or Jupiter also failed is not one.
+        if provider and rc is None and errs == {"rug"}:
+            stype, reason = PROVIDER_SKIP_TYPE, PROVIDER_SKIP_REASON
             st["provider_outages"] += 1
             run_outages += 1
-            if errs == {"rug"}:
-                stype, reason = PROVIDER_SKIP_TYPE, PROVIDER_SKIP_REASON
         err = bool(errs)
         st["checks"] += 1; st["errors"] += int(err); st["data_failures"] += int(stype == "data")
         st["eligibility_skips"] += int(stype == "eligibility")
         run_leads.append(dict(mint=mint, stype=stype, reason=reason, quote=q, pair=pair))
         fail_cell = ";".join(sorted(reasons))
+        extra = rug_budget.lead_log()
+        if extra:
+            fail_cell = ";".join([part for part in [fail_cell] + extra if part])
         if stype and not fail_cell:
             fail_cell = _skip_fail_reason(reason)
         ledger.task(data_dir, dict(time=int(now), run_id=run_id, agent="scanner", task="scan", mint=mint, book="",
@@ -759,6 +877,9 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         print(f"rugger log: skipped ({type(e).__name__})", file=sys.stderr)
     if run_outages:
         notes.append(f"rugcheck provider outage: {run_outages} leads skipped")
+    st["rug_retries"] = rug_budget.retries
+    st["rug_recovered"] = rug_budget.recovered
+    st["rug_retry_budget_exhausted"] = rug_budget.exhausted
     st["runs"] += 1; st["slots"].append(run_id)
     st["run_times"].append(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)))
     with open(os.path.join(data_dir, "state.json"), "w") as f: json.dump(st, f, indent=1)
@@ -789,6 +910,15 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
     h["data_fail_by_reason"] = reason_counts
     h["provider_outages"] = st.get("provider_outages", 0)
     h["provider_outage"] = bool(h["provider_outages"])
+    checks_n = st.get("checks") or 0
+    h["provider_outage_rate"] = round(h["provider_outages"] / checks_n, 4) if checks_n else None
+    h["provider_outage_cap"] = C.PROVIDER_OUTAGE_CAP
+    h["provider_outage_void"] = fills.provider_cap_hit(st, now)
+    h["void_rule"] = C.VOID_RULE_VERSION
+    h["void_rule_effective_from"] = C.VOID_RULE_EFFECTIVE_FROM
+    h["rug_retries"] = st.get("rug_retries", 0)
+    h["rug_recovered"] = st.get("rug_recovered", 0)
+    h["rug_retry_budget_exhausted"] = st.get("rug_retry_budget_exhausted", 0)
     with open(os.path.join(data_dir, "health.json"), "w") as f: json.dump(h, f, indent=1)
     # Cron slot vs the start of this call. A write failure leaves the scan result in place.
     try:

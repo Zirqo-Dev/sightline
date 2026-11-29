@@ -117,6 +117,7 @@ Earlier rounds already added: the hypothesis and pre-set rules, F/R/S shadow boo
 | Infra switch | A mid-test switch (box to Actions or back) starts a new book |
 | Loop outage | Over 2 hours: new entries in that window are voided; open positions keep being tracked |
 | Data failures | Above 10% in a day: that day's new entries voided in all books |
+| RugCheck provider outage | From 2026-11-30 00:00 America/New_York (`void_rule` `provider-outage-cap-v1`): a lead whose RugCheck report is still missing after the bounded retries is skipped and is not entered. If those skips exceed 25% of the day's checks, that day's new entries are voided (`provider_outage_cap`) and open positions stay tracked. At or below 25%, leads with complete data are kept. Days before that timestamp are not rewritten. The Oct 31 outage stays the committed window in `specs/day14_verdict.py` |
 
 Day-14 application (recorded 2026-11-01, not a new rule). `specs/day14_verdict.py` is the register for how the frozen row is read. Pre-v3 closes are counted. The dashboard's v3-only 7-day and 28-day stats do not govern the verdict; dropping closes on a cost label is barred once the sample has been seen. `trades.csv` `net_pnl` is incomplete and is not the input; the sell row's `pnl` cell is. The void is the committed window `[2026-10-31T01:30:00Z, 2026-11-01T00:00:00Z)`, not the whole UTC day: RugCheck `missing_data` starts at slot `20261031T0130`, and the frozen code voids later runs only. Closes land 22–37s after their slot, so the last slot that can count at the 15:00 UTC cutoff is `20261111T1430`. The line is `VERDICT: NOT_FINAL` until the data's last run is at or after that cutoff, the F closes reconcile with `trades.csv`, close ids are unique, and the cutoff is the default.
 
@@ -242,6 +243,7 @@ Done on Oct 24, 2026 from the box (findings.md, raw responses in raw/). Jupiter 
 | EARLY_STOP_EXP | -15% per trade after costs (day-14 early stop, with at least 20 F closes) |
 | OUTAGE_VOID_H | 2 (loop outage over 2h voids new entries in that window) |
 | DATA_FAIL_VOID | Above 10% data failures in a day: void that day's new entries in all books; keep tracking open positions |
+| PROVIDER_OUTAGE_CAP | From 2026-11-30 00:00 America/New_York: RugCheck provider-outage skips above 25% of the day's checks void that day's new entries (`provider_outage_cap`). The lead is still skipped below the cap, and a missing report is never a pass. `health.json` `void_rule` is `provider-outage-cap-v1`. Earlier days are not rewritten |
 
 ## Files and rules
 

@@ -4,9 +4,10 @@ Each run (after the scan):
   1. mark every open position in books F, R, S with a Jupiter SELL quote for the tokens it holds,
      and apply exits.check (hard stop, +40/+100 ladder, 25% trail, 120-min time stop, liquidity pull,
      stale on temporary errors, -100% after 3 no-route checks in a row);
-  2. unless the run is voided (data failures > 10% today, or the loop was out > 2h), open new fixed
+  2. unless the run is voided (data failures > 10% today, a loop outage over 2h, or, from
+     2026-11-30 ET, RugCheck provider-outage skips over 25% of the day's checks), open new fixed
      0.5 SOL paper entries chosen by books.select_fills, priced from the scan's Jupiter BUY quote.
-     A RugCheck provider outage is not a data failure. That lead is skipped and is not entered.
+     A provider-outage lead is skipped and is not entered. Below the cap, other leads are kept.
   3. persist positions per book in positions.json, append trades.csv rows, log would_halt, write paper.json.
 Prices are lamports per raw token unit, so returns are ratios and need no token decimals.
 Costs: the Jupiter outAmount already includes the pool's curve move. On top of that, each side
@@ -28,8 +29,8 @@ uses the rebased peak. The ticket and the v6.5 rules stay as they are.
 desk.observe adds reserve, migration, quote, and held-price fields. Those fields are
 logs. They are not read by exits, books, or the fill price. log=False skips them.
 """
-import csv, json, os, time
-from . import config as C, books, exits, ledger, observe
+import calendar, csv, json, os, time
+from . import config as C, books, exits, ledger, observe, report
 
 STATE = "positions.json"
 LAMPORTS = 1e9
@@ -289,7 +290,8 @@ def _trade(d, now, book, pos, action, frac, sol, px, why, pnl="", delay=0.0, sta
                          gross_pnl="" if gross == "" else round(gross, 9),
                          net_pnl="" if net == "" else round(net, 9),
                          entry_haircut_pct=_pct(entry_h), exit_haircut_pct=_pct(exit_h),
-                         verified_impact_bps=_bps(verified), cost_model=name, cost_model_started_at=started))
+                         verified_impact_bps=_bps(verified), cost_model=name, cost_model_started_at=started,
+                         outage_share=pos.get("outage_share", "")))
 
 def mark_status(sell_quote, pos):
     """-> (status, mark_px, quote|None). Jupiter {} = no route; exception = temporary error (stale, retry next run)."""
@@ -312,6 +314,10 @@ def close(b, pid, pos, now, why, pnl_total, gross_total):
     if pos.get("cost_model"):
         rec["cost_model"] = pos["cost_model"]
         rec["cost_model_started_at"] = pos.get("cost_model_started_at") or ""
+    if pos.get("outage_share") not in ("", None):
+        rec["outage_share"] = pos["outage_share"]
+    if pos.get("outage_day"):
+        rec["outage_day"] = pos["outage_day"]
     for k in observe.PUBLIC_KEYS:
         if k in pos:
             rec[k] = pos[k]
@@ -392,14 +398,52 @@ def manage(d, s, now, sell_quote, liquidity, sleep, log=True):
                         _apply_log(pos, {"exit_reserve_error": "log_failed", "exit_quote_error": "log_failed"})
                 close(b, pid, pos, now, acts[-1][2] if acts else "closed", pos.get("pnl", 0.0), pos.get("gross_pnl", 0.0))
 
+def void_rule_active(now):
+    """True from 2026-11-30 00:00 America/New_York onward. Earlier scans keep the prior void rule."""
+    start = calendar.timegm(time.strptime(C.VOID_RULE_EFFECTIVE_FROM, "%Y-%m-%dT%H:%M:%SZ"))
+    try:
+        return float(now) >= start
+    except (TypeError, ValueError):
+        return False
+
+
+def provider_cap_hit(st, now):
+    """Provider-outage skips are over 25% of the day's checks, and the rule is in effect."""
+    checks = (st or {}).get("checks") or 0
+    if not checks or not void_rule_active(now):
+        return False
+    return (st.get("provider_outages") or 0) / checks > C.PROVIDER_OUTAGE_CAP
+
+
 def void_reasons(s, st, now):
-    """Loop outage over 2h, or data_failures/checks above 10%. Provider outages are not in data_failures."""
+    """Loop outage over 2h, data failures above 10%, or provider-outage skips above 25% after the effective time."""
     out = []
     if s["last_run_ts"] and now - s["last_run_ts"] > C.OUTAGE_VOID_H * 3600: out.append("outage_over_2h")
     if st.get("checks") and st.get("data_failures", 0) / st["checks"] > C.DATA_FAIL_VOID: out.append("data_failures_over_10pct")
+    if provider_cap_hit(st, now): out.append("provider_outage_cap")
     return out
 
-def enter(d, s, now, run_id, seed, leads, day, log=True):
+
+def _day_share(st):
+    checks = (st or {}).get("checks") or 0
+    if not checks:
+        return ""
+    return round((st.get("provider_outages") or 0) / checks, 4)
+
+
+def _touch_share(pos, now, share):
+    """Keep the entry day's running outage share. A later UTC day does not replace it."""
+    if share == "":
+        return
+    day = time.strftime("%Y-%m-%d", time.gmtime(now))
+    held = pos.get("outage_day")
+    if not held:
+        pos["outage_day"] = day
+        pos["outage_share"] = share
+    elif held == day:
+        pos["outage_share"] = share
+
+def enter(d, s, now, run_id, seed, leads, day, log=True, st=None):
     """leads: list of dicts mint, stype, reason, quote, pair (from this run's scan, in scan order)."""
     shim = {}
     for name in "FRS":
@@ -428,6 +472,7 @@ def enter(d, s, now, run_id, seed, leads, day, log=True):
                        run_id=run_id, why=why, book=name, pnl=0.0, gross_pnl=0.0,
                        entry_haircut=h_entry, entry_cost=cost,
                        cost_model=model[0], cost_model_started_at=model[1])
+            _touch_share(pos, now, _day_share(st))
             if log:
                 try:
                     _apply_log(pos, observe.entry_log(l, px, int(now)))
@@ -510,11 +555,27 @@ def window_stats(rows, now, started_at=""):
         labels = {}
         for r, _ in older:
             k = model_label(r); labels[k] = labels.get(k, 0) + 1
+        def over_cap(row):
+            raw = row.get("outage_share")
+            if raw in ("", None):
+                return False
+            try:
+                return float(raw) > C.PROVIDER_OUTAGE_CAP
+            except (TypeError, ValueError):
+                return False
+        kept = [(r, p) for r, p in counted if not over_cap(r)]
+        def _rets(pairs, book):
+            return [p / C.TICKET_SOL for r, p in pairs if r.get("book") == book] if C.TICKET_SOL else []
         windows[str(days)] = dict(counted_closes=len(counted), net_pnl=round(sum(p for _, p in counted), 9),
                                   wins=sum(1 for _, p in counted if p > 0),
                                   older_closes=len(older), older_net_pnl=round(sum(p for _, p in older), 9),
-                                  older_labels=labels)
-    return dict(model=C.COST_MODEL, started_at=started_at or "", windows=windows)
+                                  older_labels=labels,
+                                  with_outage_days=dict(counted_closes=len(counted), net_pnl=round(sum(p for _, p in counted), 9),
+                                                        decision=report.decide(days, _rets(counted, "F"), _rets(counted, "R"))),
+                                  without_outage_days=dict(counted_closes=len(kept), net_pnl=round(sum(p for _, p in kept), 9),
+                                                           decision=report.decide(days, _rets(kept, "F"), _rets(kept, "R"))))
+    return dict(model=C.COST_MODEL, started_at=started_at or "", void_rule=C.VOID_RULE_VERSION,
+                outage_cap=C.PROVIDER_OUTAGE_CAP, windows=windows)
 
 def ticket(pid, p, closed=False):
     t = dict(id=pid, ticker=p.get("symbol") or (p["mint"][:4] + "…" + p["mint"][-4:]), mint=p["mint"], book=p.get("book", pid[0]),
@@ -540,6 +601,10 @@ def ticket(pid, p, closed=False):
     for k in observe.PUBLIC_KEYS:
         if k in p:
             t[k] = p[k]
+    if p.get("outage_share") not in ("", None):
+        t["outage_share"] = p["outage_share"]
+    if p.get("outage_day"):
+        t["outage_day"] = p["outage_day"]
     return t
 
 def _book_public(b):
@@ -568,8 +633,9 @@ def paper_json(d, s, now):
                       dict(id="exit", rule=f"Stop {int(E['hard_stop']*100)}%, take +40%/+100% (1/3 each), trail {int(E['trail']*100)}% after first take, time stop {E['time_stop_min']} min unless up {int(E['time_stop_keep_if_up']*100)}%, liquidity pull {int(E['liq_drop']*100)}%, -100% after {E['no_route_kill_checks']} no-route checks"),
                       dict(id="void", rule=(
                           f"New entries are voided when data failures exceed {int(C.DATA_FAIL_VOID*100)}% today, "
-                          f"or after a loop outage over {C.OUTAGE_VOID_H}h. A RugCheck provider outage is not a "
-                          "data failure: that lead is skipped and is not entered.")),
+                          f"or after a loop outage over {C.OUTAGE_VOID_H}h. From 2026-11-30 00:00 America/New_York, "
+                          f"a RugCheck provider outage skips that lead. If those skips exceed {int(C.PROVIDER_OUTAGE_CAP*100)}% "
+                          "of the day's checks, new entries are voided (provider_outage_cap). Earlier days are not rewritten.")),
                       dict(id="costs", rule=C.COST_NOTE)],
                summaries=[dict(at=v["ts"], type="void", note=", ".join(v["why"])) for v in s["voids"][-10:]] +
                          [dict(at=w["ts"], type="would_halt", note=f"{w['book']} drawdown {w['drawdown']*100:.1f}%") for n in "FRS" for w in s["books"][n]["would_halt"][-3:]])
@@ -587,11 +653,15 @@ def step(d, now, run_id, seed, leads, st, sell_quote, liquidity, sleep=lambda s:
     day = time.strftime("%Y-%m-%d", time.gmtime(now))
     s = load(d)
     apply_cash_refill(d, s, now)
+    share = _day_share(st)
+    for name in "FRS":
+        for pos in s["books"][name]["open"].values():
+            _touch_share(pos, now, share)
     manage(d, s, now, sell_quote, liquidity, sleep, log=log)
     v = void_reasons(s, st, now)
     opened = 0
     if v: s["voids"].append(dict(ts=iso(now), run_id=run_id, why=v)); s["voids"] = s["voids"][-100:]
-    else: opened = enter(d, s, now, run_id, seed, leads, day, log=log)
+    else: opened = enter(d, s, now, run_id, seed, leads, day, log=log, st=st)
     would_halt(s, now, day)
     s["last_run_ts"] = int(now); s["cfg_version"] = C.CFG_VERSION
     save(d, s); paper_json(d, s, now)
