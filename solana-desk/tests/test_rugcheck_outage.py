@@ -4,7 +4,7 @@ A 400 unable to generate report, or a timeout, is the provider failing.
 That lead is not entered. It does not void the day. Other data failures still do.
 """
 import calendar, csv, inspect, io, json, os, sys, tempfile, time, unittest, urllib.error
-from desk import run
+from desk import fills, run
 from tests.decision_market import address_n
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -126,7 +126,7 @@ class RugCheckOutage(unittest.TestCase):
                     return out
 
                 m = mint(1)
-                d, h, rows, calls, sleeps = run_scan([m], rug)
+                d, h, rows, calls, sleeps = run_scan([m], rug, now=EFF)
                 self.assertEqual(len(rug_calls(calls, m)), 2)
                 self.assertEqual(sleeps, [run.RUG_RETRY_WAIT_S])
                 self.assertEqual(rows[0]["result"], "pass")
@@ -207,7 +207,8 @@ class RugCheckOutage(unittest.TestCase):
         self.assertEqual(by[good]["result"], "pass")
         for m in bad:
             self.assertEqual((by[m]["skip_type"], by[m]["reason"]), ("data", "missing_data"))
-            self.assertEqual(len(rug_calls(calls, m)), run.RUG_RETRY_ATTEMPTS + 1)
+            self.assertEqual(len(rug_calls(calls, m)), 1)
+            self.assertNotIn("retries:", by[m]["fail_reason"])
         self.assertEqual(h["checks"], 10)
         self.assertEqual(h["data_failure_rate"], 0.9)
         self.assertTrue(h["void_day"])
@@ -490,6 +491,75 @@ class OutageCap(unittest.TestCase):
         _d3, h3, _r3, _c3, _s3 = run_scan([mint(132)], rug, mode="scan", now=EFF + 86400, data_dir=d)
         self.assertEqual(h3["rug_retries"], 1)
         self.assertEqual(h3["rug_recovered"], 1)
+
+    def test_retries_are_off_before_the_effective_time_and_on_after(self):
+        seen = {"n": 0}
+
+        def rug(_m):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise unavailable()
+            return good_report()
+
+        before = EFF - 1
+        _d, h, rows, calls, sleeps = run_scan([mint(140)], rug, mode="scan", now=before)
+        self.assertEqual(len(rug_calls(calls)), 1)
+        self.assertEqual(sleeps, [])
+        self.assertEqual((rows[0]["result"], rows[0]["skip_type"], rows[0]["reason"]),
+                         ("skip", "data", "missing_data"))
+        self.assertNotIn("retries:", rows[0]["fail_reason"])
+        self.assertEqual(h["rug_retries"], 0)
+        self.assertEqual(h["rug_recovered"], 0)
+        self.assertEqual(h["data_failure_rate"], 1.0)
+        self.assertTrue(h["void_day"])
+        self.assertEqual(h["provider_outages"], 0)
+
+        seen["n"] = 0
+        _d2, h2, rows2, calls2, sleeps2 = run_scan([mint(141)], rug, mode="scan", now=EFF)
+        self.assertEqual(len(rug_calls(calls2)), 2)
+        self.assertEqual(sleeps2, [run.RUG_RETRY_WAIT_S])
+        self.assertEqual(rows2[0]["result"], "pass")
+        self.assertIn("recovered:1", rows2[0]["fail_reason"])
+        self.assertEqual(h2["rug_retries"], 1)
+        self.assertEqual(h2["rug_recovered"], 1)
+        self.assertEqual(h2["data_failure_rate"], 0.0)
+        self.assertFalse(h2["void_day"])
+
+    def test_early_close_on_an_outage_day_counts_as_with(self):
+        opened = calendar.timegm(time.strptime("2026-12-02T12:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+        closed = opened + 60
+        outage_at = opened + 3600
+        later = calendar.timegm(time.strptime("2026-12-03T12:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+        oct_open = calendar.timegm(time.strptime("2026-10-31T02:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+        rows = [
+            dict(time=str(opened), book="F", action="buy", mint="Early", pnl="", cost_model="v3-exit-aware"),
+            dict(time=str(closed), book="F", action="sell", mint="Early", pnl="0.1",
+                 cost_model="v3-exit-aware", outage_share=""),
+            dict(time=str(later), book="F", action="buy", mint="Clean", pnl="", cost_model="v3-exit-aware"),
+            dict(time=str(later + 60), book="F", action="sell", mint="Clean", pnl="0.2",
+                 cost_model="v3-exit-aware", outage_share=""),
+            dict(time=str(oct_open), book="F", action="buy", mint="Oct", pnl="", cost_model="v3-exit-aware"),
+            dict(time=str(oct_open + 30), book="F", action="sell", mint="Oct", pnl="-0.4",
+                 cost_model="v3-exit-aware", outage_share=""),
+        ]
+        tasks = [
+            dict(time=str(outage_at), skip_type="provider", reason="provider_outage"),
+            dict(time=str(outage_at + 1), skip_type="", reason=""),
+        ]
+        stats = fills.window_stats(rows, later + 120, tasks=tasks)
+        week = stats["windows"]["7"]
+        self.assertEqual(week["with_outage_days"]["counted_closes"], 2)
+        self.assertEqual(week["with_outage_days"]["net_pnl"], 0.3)
+        self.assertEqual(week["without_outage_days"]["counted_closes"], 1)
+        self.assertEqual(week["without_outage_days"]["net_pnl"], 0.2)
+        self.assertEqual(week["oct31_void_window"]["counted_closes"], 0)
+        early_nov = calendar.timegm(time.strptime("2026-11-05T12:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+        oct_rows = [row for row in rows if row["mint"] == "Oct"]
+        oct_only = fills.window_stats(oct_rows, early_nov, tasks=tasks)
+        self.assertEqual(oct_only["windows"]["7"]["with_outage_days"]["counted_closes"], 0)
+        self.assertEqual(oct_only["windows"]["7"]["without_outage_days"]["counted_closes"], 0)
+        self.assertEqual(oct_only["windows"]["7"]["oct31_void_window"]["counted_closes"], 1)
+        self.assertEqual(oct_only["windows"]["7"]["oct31_void_window"]["net_pnl"], -0.4)
 
 
 if __name__ == "__main__":

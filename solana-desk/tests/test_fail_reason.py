@@ -68,7 +68,7 @@ class FetchFailReason(unittest.TestCase):
         self.assertEqual(len(rows429), 1)
         self.assertEqual(rows429[0]["fail_reason"], "rugcheck:429;endpoint:rugcheck_report")
         self.assertTrue(rows_to[0]["fail_reason"].startswith("rugcheck:timeout"))
-        self.assertIn("retries:%d" % run.RUG_RETRY_ATTEMPTS, rows_to[0]["fail_reason"])
+        self.assertNotIn("retries:", rows_to[0]["fail_reason"])
         self.assertEqual(rows_main[0]["fail_reason"], "rugcheck:error")
         for rows in (rows429, rows_main):
             self.assertEqual(tuple(rows[0][k] for k in DECISION), tuple(rows_main[0][k] for k in DECISION))
@@ -86,10 +86,11 @@ class FetchFailReason(unittest.TestCase):
             self.assertFalse(h["provider_outage"])
             self.assertEqual(h["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h429["data_fail_by_reason"], {"rugcheck:429": 1})
-        # Before 2026-12-01T00:00:00Z a timeout is still a data failure. The retry is logged.
+        # Before 2026-12-01T00:00:00Z a timeout is one call and a data failure. There is no retry.
         self.assertEqual((rows_to[0]["skip_type"], rows_to[0]["reason"]), ("data", "missing_data"))
-        self.assertEqual(sum(1 for u in calls_to if "rugcheck" in u), run.RUG_RETRY_ATTEMPTS + 1)
-        self.assertEqual(sleeps_to, [run.RUG_RETRY_WAIT_S] * run.RUG_RETRY_ATTEMPTS)
+        self.assertNotIn("retries:", rows_to[0]["fail_reason"])
+        self.assertEqual(sum(1 for u in calls_to if "rugcheck" in u), 1)
+        self.assertEqual(sleeps_to, [])
         self.assertEqual(h_to["data_failure_rate"], 1.0)
         self.assertTrue(h_to["void_day"])
         self.assertEqual(h_to["error_rate"], 1.0)

@@ -453,9 +453,15 @@ def main(argv=None):
         gtr = git_blob_sha256(o.data_commit, "solana-desk/trades.csv")
         if gpos is not None and gtr is not None:
             commit_bytes = "match" if (gpos == pos_hash and gtr == tr_hash) else "mismatch"
+        task_path = os.path.join(o.data_dir, "tasks.csv")
+        if os.path.isfile(task_path):
+            tasks = load_trades(task_path)
+        else:
+            tasks = None
+            print("tasks missing", file=sys.stderr)
         text = render(
             load_json(pos_path), load_trades(tr_path), o.cutoff, o.data_commit,
-            pos_hash, tr_hash, commit_bytes,
+            pos_hash, tr_hash, commit_bytes, tasks,
         )
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"day14_verdict: {exc}", file=sys.stderr)

@@ -534,9 +534,85 @@ def read_trades(d):
     if not os.path.exists(p): return []
     with open(p, newline="") as f: return list(csv.DictReader(f))
 
-def window_stats(rows, now, started_at=""):
+def read_tasks(d):
+    p = os.path.join(d, "tasks.csv")
+    if not os.path.exists(p): return []
+    with open(p, newline="") as f: return list(csv.DictReader(f))
+
+# Committed void window 2026-10-31T01:30:00Z through 2026-11-01T00:00:00Z. Not part of with or without.
+_OCT31_START = calendar.timegm(time.strptime("2026-10-31T01:30:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+_OCT31_END = calendar.timegm(time.strptime("2026-11-01T00:00:00Z", "%Y-%m-%dT%H:%M:%SZ"))
+
+
+def _final_outage_days(tasks):
+    """UTC days whose final provider-outage share, rebuilt from tasks.csv, is above 0."""
+    checks = {}
+    hits = {}
+    for row in tasks or []:
+        try:
+            ts = int(float(row.get("time") or ""))
+        except (TypeError, ValueError):
+            continue
+        day = time.strftime("%Y-%m-%d", time.gmtime(ts))
+        checks[day] = checks.get(day, 0) + 1
+        if (row.get("skip_type") or "") == "provider" and (row.get("reason") or "") == "provider_outage":
+            hits[day] = hits.get(day, 0) + 1
+    return {day for day, n in checks.items() if n and hits.get(day, 0) / n > 0}
+
+
+def _open_epoch(sell, rows):
+    """Entry time of a sell, from the latest buy of that book and mint at or before the close."""
+    try:
+        close_ts = float(sell.get("time") or "")
+    except (TypeError, ValueError):
+        return None
+    mint = sell.get("mint") or ""
+    book = sell.get("book") or ""
+    best = None
+    for row in rows or []:
+        if str(row.get("action") or "") != "buy":
+            continue
+        if (row.get("mint") or "") != mint or (row.get("book") or "") != book:
+            continue
+        try:
+            ts = float(row.get("time") or "")
+        except (TypeError, ValueError):
+            continue
+        if ts <= close_ts and (best is None or ts > best):
+            best = ts
+    return close_ts if best is None else best
+
+
+def _share_positive(row):
+    raw = row.get("outage_share")
+    if raw in ("", None):
+        return False
+    try:
+        return float(raw) > 0
+    except (TypeError, ValueError):
+        return False
+
+
+def _close_bucket(row, rows, outage_days):
+    """oct31, outage, or blank. outage_days is the final task share; None keeps the stamped share."""
+    opened = _open_epoch(row, rows)
+    if opened is None:
+        return ""
+    if _OCT31_START <= opened < _OCT31_END:
+        return "oct31"
+    if outage_days is None:
+        return "outage" if _share_positive(row) else ""
+    day = time.strftime("%Y-%m-%d", time.gmtime(opened))
+    return "outage" if day in outage_days else ""
+
+
+def window_stats(rows, now, started_at="", tasks=None):
     """7-day and 28-day close stats. Counted pnl is only cost_model v3-exit-aware.
-    Older closes in the same window stay in older_closes / older_labels and are not added in."""
+    Older closes in the same window stay in older_closes / older_labels and are not added in.
+    with includes a day whose final tasks.csv outage share is above 0, including a close
+    that happened before that day's first outage. without drops every such day.
+    The Oct 31 committed window is its own bucket."""
+    outage_days = None if tasks is None else _final_outage_days(tasks)
     windows = {}
     for days in (7, 28):
         cut = float(now) - days * 86400
@@ -555,25 +631,27 @@ def window_stats(rows, now, started_at=""):
         labels = {}
         for r, _ in older:
             k = model_label(r); labels[k] = labels.get(k, 0) + 1
-        def over_cap(row):
-            raw = row.get("outage_share")
-            if raw in ("", None):
-                return False
-            try:
-                return float(raw) > 0
-            except (TypeError, ValueError):
-                return False
-        kept = [(r, p) for r, p in counted if not over_cap(r)]
+        with_rows, without_rows, oct31_rows = [], [], []
+        for pair in counted:
+            kind = _close_bucket(pair[0], rows, outage_days)
+            if kind == "oct31":
+                oct31_rows.append(pair)
+                continue
+            with_rows.append(pair)
+            if kind != "outage":
+                without_rows.append(pair)
         def _rets(pairs, book):
             return [p / C.TICKET_SOL for r, p in pairs if r.get("book") == book] if C.TICKET_SOL else []
+        def _side(pairs):
+            return dict(counted_closes=len(pairs), net_pnl=round(sum(p for _, p in pairs), 9),
+                        decision=report.decide(days, _rets(pairs, "F"), _rets(pairs, "R")))
         windows[str(days)] = dict(counted_closes=len(counted), net_pnl=round(sum(p for _, p in counted), 9),
                                   wins=sum(1 for _, p in counted if p > 0),
                                   older_closes=len(older), older_net_pnl=round(sum(p for _, p in older), 9),
                                   older_labels=labels,
-                                  with_outage_days=dict(counted_closes=len(counted), net_pnl=round(sum(p for _, p in counted), 9),
-                                                        decision=report.decide(days, _rets(counted, "F"), _rets(counted, "R"))),
-                                  without_outage_days=dict(counted_closes=len(kept), net_pnl=round(sum(p for _, p in kept), 9),
-                                                           decision=report.decide(days, _rets(kept, "F"), _rets(kept, "R"))))
+                                  with_outage_days=_side(with_rows),
+                                  without_outage_days=_side(without_rows),
+                                  oct31_void_window=_side(oct31_rows))
     return dict(model=C.COST_MODEL, started_at=started_at or "", void_rule=C.VOID_RULE_VERSION,
                 outage_cap=C.PROVIDER_OUTAGE_CAP, windows=windows)
 
@@ -628,7 +706,7 @@ def paper_json(d, s, now):
                           stress_exit_reasons=list(C.COST["stress_exit_reasons"]),
                           network_fee_sol=C.COST["network_fee_sol"], haircut_per_side=C.COST["haircut_per_side"],
                           verified_impact="constant_product_dx_over_pool_plus_dx", applied="entry_and_exit"),
-               stats=window_stats(read_trades(d), now, s.get("cost_model_started_at") or ""),
+               stats=window_stats(read_trades(d), now, s.get("cost_model_started_at") or "", read_tasks(d)),
                rules=[dict(id="entry", rule=f"Fixed {C.TICKET_SOL} SOL paper entry from a Jupiter quote; F max {C.MAX_OPEN_F} open, {C.MAX_NEW_F_PER_DAY} new/day; R and S capped at {C.R_MATCH_CAP}x F fills"),
                       dict(id="exit", rule=f"Stop {int(E['hard_stop']*100)}%, take +40%/+100% (1/3 each), trail {int(E['trail']*100)}% after first take, time stop {E['time_stop_min']} min unless up {int(E['time_stop_keep_if_up']*100)}%, liquidity pull {int(E['liq_drop']*100)}%, -100% after {E['no_route_kill_checks']} no-route checks"),
                       dict(id="void", rule=(

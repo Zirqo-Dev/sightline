@@ -505,17 +505,20 @@ def rug_provider_outage(exc):
     return _body_is_report_outage(exc)
 
 
-def rug_report(get, mint, sleep, budget):
+def rug_report(get, mint, sleep, budget, retry=True):
     """RugCheck report for one mint. A real report is returned with no retry.
 
-    On the upstream 400, a 200 error body, or a timeout, retry while attempts and
-    budget remain. The gap is RUG_RETRY_WAIT_S. The last error is raised when the
-    report is still missing. budget records retries, a recovery, and a budget stop.
+    When retry is set, an upstream 400, a 200 error body, or a timeout is tried
+    again while attempts and budget remain. The gap is RUG_RETRY_WAIT_S. The last
+    error is raised when the report is still missing. budget records retries, a
+    recovery, and a budget stop. retry is false before 2026-12-01T00:00:00Z, so
+    that period stays one call, the same as the old scan.
     """
     url = RUG.format(mint)
     budget.begin_lead()
     last = None
-    for attempt in range(RUG_RETRY_ATTEMPTS + 1):
+    attempts = (RUG_RETRY_ATTEMPTS + 1) if retry else 1
+    for attempt in range(attempts):
         started = None
         if attempt:
             if not budget.can_retry():
@@ -821,7 +824,7 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         pair_at = time.time()
         provider = False
         try:
-            rc = rug_report(get, mint, sleep, rug_budget)
+            rc = rug_report(get, mint, sleep, rug_budget, retry=fills.void_rule_active(now))
         except Exception as e:
             rc = None
             errs.add("rug")
