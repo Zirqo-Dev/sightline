@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T17:37:31Z",
+  "generated_at": "2026-11-29T17:39:17Z",
   "status": "red",
   "disable_after_days": 60,
   "red_within_days": 10,
@@ -32,17 +32,17 @@
     {
       "name": "desk-data-guard",
       "file": ".github/workflows/desk-data-guard.yml",
-      "status": "amber",
+      "status": "green",
       "last_run_at": "2026-11-29T17:37:04Z",
-      "last_conclusion": "in_progress",
+      "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [
         "17 * * * *"
       ],
       "interval_minutes": 60,
       "grace_minutes": 15,
-      "missed_slot": true,
-      "missed_count": 1,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -72,17 +72,17 @@
     {
       "name": "Pipeline heartbeat",
       "file": ".github/workflows/heartbeat.yml",
-      "status": "amber",
-      "last_run_at": "2026-11-29T17:37:03Z",
+      "status": "green",
+      "last_run_at": "2026-11-29T17:38:48Z",
       "last_conclusion": "in_progress",
-      "last_event": "workflow_dispatch",
+      "last_event": "schedule",
       "crons": [
         "7 */3 * * *"
       ],
       "interval_minutes": 180,
       "grace_minutes": 45,
-      "missed_slot": true,
-      "missed_count": 1,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -171,8 +171,8 @@
     {
       "name": "wallet races",
       "file": ".github/workflows/races.yml",
-      "status": "red",
-      "last_run_at": "2026-11-29T17:37:09Z",
+      "status": "green",
+      "last_run_at": "2026-11-29T17:38:53Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -180,8 +180,8 @@
       ],
       "interval_minutes": 30,
       "grace_minutes": 15,
-      "missed_slot": true,
-      "missed_count": 6,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -189,8 +189,8 @@
       "detail": null,
       "data_branch": {
         "name": "races-data",
-        "last_commit_at": "2026-11-29T14:38:59Z",
-        "stale": true
+        "last_commit_at": "2026-11-29T17:39:07Z",
+        "stale": false
       }
     },
     {
