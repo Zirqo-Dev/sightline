@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1795917635,
+ "last_run_ts": 1795919433,
  "voids": [
   {
    "ts": "2026-10-31T02:00:29Z",
@@ -568,20 +568,27 @@
    "why": [
     "data_failures_over_10pct"
    ]
+  },
+  {
+   "ts": "2026-11-29T02:30:33Z",
+   "run_id": "20261129T0230",
+   "why": [
+    "data_failures_over_10pct"
+   ]
   }
  ],
  "books": {
   "F": {
-   "cash": 7.132846486762617,
+   "cash": 7.66388524821664,
    "open": {
     "F-20261129T0000-ZeWQpump": {
      "entry": 0.022431361998841052,
-     "peak": 0.033579087770301504,
+     "peak": 0.03665339989804027,
      "steps": 1,
      "liq0": 662.2746,
      "opened": 1795910436,
      "frac": 0.6666666666666667,
-     "last_mark": 0.033579087770301504,
+     "last_mark": 0.03665339989804027,
      "stale": 0,
      "no_route_count": 0,
      "mint": "ZeWQZaZgYu6J89QgDisoyUvkPYKbsSSTYkbGWxcpump",
@@ -601,9 +608,9 @@
      "entry_token_reserve": 28806305.0,
      "entry_k": 19077684121.353,
      "entry_reserve_error": null,
-     "last_sol_reserve": 821.6726,
-     "last_token_reserve": 23798684.0,
-     "last_k": 19554726558.8584,
+     "last_sol_reserve": 839.1222,
+     "last_token_reserve": 23331493.0,
+     "last_k": 19577973735.4446,
      "last_reserve_error": null,
      "reserve_snaps": [
       {
@@ -640,6 +647,13 @@
        "token": 23798684.0,
        "k": 19554726558.8584,
        "pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn"
+      },
+      {
+       "t": "2026-11-29T02:30:33Z",
+       "sol": 839.1222,
+       "token": 23331493.0,
+       "k": 19577973735.4446,
+       "pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn"
       }
      ],
      "entry_pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn",
@@ -651,99 +665,16 @@
      "entry_quote_px": 0.022431361998841052,
      "entry_quote_impact": 0.006222360927985439,
      "entry_quote_error": null,
-     "max_price_held": 0.033579087770301504,
+     "max_price_held": 0.03665339989804027,
      "min_price_held": 0.021781928308996126,
-     "max_price_held_pct": 49.6971,
+     "max_price_held_pct": 63.4025,
      "min_price_held_pct": -2.8952,
-     "exit_haircut": 0.00615172932916197
-    },
-    "F-20261129T0000-fz4Tpump": {
-     "entry": 0.0013793824145868928,
-     "peak": 0.001399115740783085,
-     "steps": 0,
-     "liq0": 140.3801,
-     "opened": 1795910436,
-     "frac": 1.0,
-     "last_mark": 0.0012009118567813109,
-     "stale": 0,
-     "no_route_count": 0,
-     "mint": "fz4TjLRCLStGixFzqNqZqwimvCYzZW2yqXxQfhRpump",
-     "symbol": "NWO",
-     "tokens": 362481060156,
-     "run_id": "20261129T0000",
-     "why": "pass",
-     "book": "F",
-     "pnl": 0.0,
-     "gross_pnl": 0.0,
-     "entry_haircut": 0.0068872793247591385,
-     "entry_cost": 0.5034536396623795,
-     "cost_model": "v3-exit-aware",
-     "cost_model_started_at": "2026-10-29T00:30:25Z",
-     "obs_v": 1,
-     "entry_sol_reserve": 140.3801,
-     "entry_token_reserve": 115345376.0,
-     "entry_k": 16192195417.4176,
-     "entry_reserve_error": null,
-     "last_sol_reserve": 131.6757,
-     "last_token_reserve": 122529369.0,
-     "last_k": 16134140433.6333,
-     "last_reserve_error": null,
-     "reserve_snaps": [
-      {
-       "t": "2026-11-29T00:00:36Z",
-       "sol": 140.3801,
-       "token": 115345376.0,
-       "k": 16192195417.4176,
-       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
-      },
-      {
-       "t": "2026-11-29T00:30:32Z",
-       "sol": 136.9032,
-       "token": 118323774.0,
-       "k": 16198903296.6768,
-       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
-      },
-      {
-       "t": "2026-11-29T01:00:37Z",
-       "sol": 127.2541,
-       "token": 126003823.0,
-       "k": 16034503092.4243,
-       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
-      },
-      {
-       "t": "2026-11-29T01:30:31Z",
-       "sol": 140.7334,
-       "token": 115836739.0,
-       "k": 16302098124.382599,
-       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
-      },
-      {
-       "t": "2026-11-29T02:00:35Z",
-       "sol": 131.6757,
-       "token": 122529369.0,
-       "k": 16134140433.6333,
-       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
-      }
-     ],
-     "entry_pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH",
-     "pool_created_at": "2026-11-28T21:49:21Z",
-     "pool_age_at_entry_s": 7875.0,
-     "graduated_pump": true,
-     "boost_window": false,
-     "entry_quote_out": 362481060156,
-     "entry_quote_px": 0.0013793824145868928,
-     "entry_quote_impact": 0.0033318658279448544,
-     "entry_quote_error": null,
-     "max_price_held": 0.001399115740783085,
-     "min_price_held": 0.0011318133913629505,
-     "max_price_held_pct": 1.4306,
-     "min_price_held_pct": -17.9478,
-     "exit_haircut": 0.0068237538457982215
+     "exit_haircut": 0.006162169939439922
     }
    },
    "fills_day": "2026-11-29",
    "fills_today": 4,
-   "realized_pnl": -16.441547018091978,
+   "realized_pnl": -16.413961896300336,
    "closed": [
     {
      "id": "F-20261028T1330-96AUWRAY",
@@ -13492,42 +13423,21 @@
      "min_price_held": 0.0002439116766817306,
      "max_price_held_pct": 0.0,
      "min_price_held_pct": -41.0214
-    }
-   ],
-   "would_halt": [
+    },
     {
-     "day": "2026-11-28",
-     "ts": "2026-11-28T00:30:33Z",
-     "book": "F",
-     "drawdown": 0.3048
-    }
-   ],
-   "peak_equity": 10.044230735849519,
-   "realized_gross": -12.217230742994339
-  },
-  "R": {
-   "cash": 4.286003977181649,
-   "open": {
-    "R-20261129T0000-fz4Tpump": {
-     "entry": 0.0013793824145868928,
-     "peak": 0.001399115740783085,
-     "steps": 0,
-     "liq0": 140.3801,
-     "opened": 1795910436,
-     "frac": 1.0,
-     "last_mark": 0.0012009118567813109,
-     "stale": 0,
-     "no_route_count": 0,
+     "id": "F-20261129T0000-fz4Tpump",
      "mint": "fz4TjLRCLStGixFzqNqZqwimvCYzZW2yqXxQfhRpump",
      "symbol": "NWO",
-     "tokens": 362481060156,
-     "run_id": "20261129T0000",
-     "why": "random_match",
-     "book": "R",
-     "pnl": 0.0,
-     "gross_pnl": 0.0,
-     "entry_haircut": 0.0068872793247591385,
-     "entry_cost": 0.5034536396623795,
+     "opened": 1795910436,
+     "closed": 1795919433,
+     "entry": 0.0013793824145868928,
+     "exit_px": 0.001475217170711943,
+     "why": "time_stop",
+     "pnl": 0.027585122,
+     "gross_pnl": 0.034738284,
+     "pct": 5.48,
+     "gross_pct": 6.95,
+     "why_entered": "pass",
      "cost_model": "v3-exit-aware",
      "cost_model_started_at": "2026-10-29T00:30:25Z",
      "obs_v": 1,
@@ -13535,9 +13445,13 @@
      "entry_token_reserve": 115345376.0,
      "entry_k": 16192195417.4176,
      "entry_reserve_error": null,
-     "last_sol_reserve": 131.6757,
-     "last_token_reserve": 122529369.0,
-     "last_k": 16134140433.6333,
+     "exit_sol_reserve": 148.05666,
+     "exit_token_reserve": 110520058.0,
+     "exit_k": 16363230650.486279,
+     "exit_reserve_error": null,
+     "last_sol_reserve": 148.05666,
+     "last_token_reserve": 110520058.0,
+     "last_k": 16363230650.486279,
      "last_reserve_error": null,
      "reserve_snaps": [
       {
@@ -13574,9 +13488,18 @@
        "token": 122529369.0,
        "k": 16134140433.6333,
        "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T02:30:33Z",
+       "sol": 148.05666,
+       "token": 110520058.0,
+       "k": 16363230650.486279,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
       }
      ],
      "entry_pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH",
+     "exit_pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH",
+     "same_pool": true,
      "pool_created_at": "2026-11-28T21:49:21Z",
      "pool_age_at_entry_s": 7875.0,
      "graduated_pump": true,
@@ -13585,16 +13508,33 @@
      "entry_quote_px": 0.0013793824145868928,
      "entry_quote_impact": 0.0033318658279448544,
      "entry_quote_error": null,
-     "max_price_held": 0.001399115740783085,
+     "exit_quote_out": 534738284,
+     "exit_quote_px": 0.001475217170711943,
+     "exit_quote_impact": 0.02714687708791025,
+     "exit_quote_error": null,
+     "max_price_held": 0.001475217170711943,
      "min_price_held": 0.0011318133913629505,
-     "max_price_held_pct": 1.4306,
-     "min_price_held_pct": -17.9478,
-     "exit_haircut": 0.0068237538457982215
+     "max_price_held_pct": 6.9477,
+     "min_price_held_pct": -17.9478
     }
-   },
+   ],
+   "would_halt": [
+    {
+     "day": "2026-11-28",
+     "ts": "2026-11-28T00:30:33Z",
+     "book": "F",
+     "drawdown": 0.3048
+    }
+   ],
+   "peak_equity": 10.044230735849519,
+   "realized_gross": -12.18249245899434
+  },
+  "R": {
+   "cash": 4.8170427386356724,
+   "open": {},
    "fills_day": "2026-11-29",
    "fills_today": 4,
-   "realized_pnl": -19.616185567369946,
+   "realized_pnl": -19.588600445578304,
    "closed": [
     {
      "id": "R-20261028T1400-Cd5npump",
@@ -26610,6 +26550,99 @@
      "min_price_held": 0.0002439116766817306,
      "max_price_held_pct": 0.0,
      "min_price_held_pct": -41.0214
+    },
+    {
+     "id": "R-20261129T0000-fz4Tpump",
+     "mint": "fz4TjLRCLStGixFzqNqZqwimvCYzZW2yqXxQfhRpump",
+     "symbol": "NWO",
+     "opened": 1795910436,
+     "closed": 1795919433,
+     "entry": 0.0013793824145868928,
+     "exit_px": 0.001475217170711943,
+     "why": "time_stop",
+     "pnl": 0.027585122,
+     "gross_pnl": 0.034738284,
+     "pct": 5.48,
+     "gross_pct": 6.95,
+     "why_entered": "random_match",
+     "cost_model": "v3-exit-aware",
+     "cost_model_started_at": "2026-10-29T00:30:25Z",
+     "obs_v": 1,
+     "entry_sol_reserve": 140.3801,
+     "entry_token_reserve": 115345376.0,
+     "entry_k": 16192195417.4176,
+     "entry_reserve_error": null,
+     "exit_sol_reserve": 148.05666,
+     "exit_token_reserve": 110520058.0,
+     "exit_k": 16363230650.486279,
+     "exit_reserve_error": null,
+     "last_sol_reserve": 148.05666,
+     "last_token_reserve": 110520058.0,
+     "last_k": 16363230650.486279,
+     "last_reserve_error": null,
+     "reserve_snaps": [
+      {
+       "t": "2026-11-29T00:00:36Z",
+       "sol": 140.3801,
+       "token": 115345376.0,
+       "k": 16192195417.4176,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T00:30:32Z",
+       "sol": 136.9032,
+       "token": 118323774.0,
+       "k": 16198903296.6768,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T01:00:37Z",
+       "sol": 127.2541,
+       "token": 126003823.0,
+       "k": 16034503092.4243,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T01:30:31Z",
+       "sol": 140.7334,
+       "token": 115836739.0,
+       "k": 16302098124.382599,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T02:00:35Z",
+       "sol": 131.6757,
+       "token": 122529369.0,
+       "k": 16134140433.6333,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      },
+      {
+       "t": "2026-11-29T02:30:33Z",
+       "sol": 148.05666,
+       "token": 110520058.0,
+       "k": 16363230650.486279,
+       "pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH"
+      }
+     ],
+     "entry_pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH",
+     "exit_pool": "7VxZrMUPZ2hxJWHjrXu2ePdmjFaqJ8JUusMhdpNM3eHH",
+     "same_pool": true,
+     "pool_created_at": "2026-11-28T21:49:21Z",
+     "pool_age_at_entry_s": 7875.0,
+     "graduated_pump": true,
+     "boost_window": false,
+     "entry_quote_out": 362481060156,
+     "entry_quote_px": 0.0013793824145868928,
+     "entry_quote_impact": 0.0033318658279448544,
+     "entry_quote_error": null,
+     "exit_quote_out": 534738284,
+     "exit_quote_px": 0.001475217170711943,
+     "exit_quote_impact": 0.027073918534986696,
+     "exit_quote_error": null,
+     "max_price_held": 0.001475217170711943,
+     "min_price_held": 0.0011318133913629505,
+     "max_price_held_pct": 6.9477,
+     "min_price_held_pct": -17.9478
     }
    ],
    "would_halt": [
@@ -26633,7 +26666,7 @@
     }
    ],
    "peak_equity": 10.0,
-   "realized_gross": -16.389177202016864
+   "realized_gross": -16.354438918016864
   },
   "S": {
    "cash": 4.607887371873158,
