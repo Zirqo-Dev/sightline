@@ -1,38 +1,43 @@
 {
  "day": "2026-11-29",
  "loop_ran": true,
- "runs": 1,
+ "runs": 2,
  "expected_runs": 48,
- "checks": 12,
- "error_rate": 0.0,
- "data_failure_rate": 0.0,
- "void_day": false,
+ "checks": 24,
+ "error_rate": 0.2917,
+ "data_failure_rate": 0.2917,
+ "void_day": true,
  "ai": false,
  "eligibility_skips": 0,
  "mode": "fill",
  "cfg_version": "v1-v6.5",
  "frozen": true,
- "last_run_utc": "20261129T0000",
+ "last_run_utc": "20261129T0030",
  "leads_this_run": 12,
  "runner": "github-actions",
- "notes": [],
- "run_times_utc": [
-  "2026-11-29T00:00:36Z"
+ "notes": [
+  "new entries voided: data_failures_over_10pct"
  ],
- "max_gap_min": 0.0,
+ "run_times_utc": [
+  "2026-11-29T00:00:36Z",
+  "2026-11-29T00:30:32Z"
+ ],
+ "max_gap_min": 29.9,
  "trigger": "workflow_dispatch",
  "fill": {
-  "opened": 9,
-  "void": [],
+  "opened": 0,
+  "void": [
+   "data_failures_over_10pct"
+  ],
   "open": {
-   "F": 4,
-   "R": 4,
-   "S": 1
+   "F": 2,
+   "R": 1,
+   "S": 0
   },
   "equity": {
-   "F": 8.3141,
-   "R": 5.363,
-   "S": 4.7526
+   "F": 7.8294,
+   "R": 4.748,
+   "S": 4.6079
   }
  },
  "rugger_status": {
@@ -42,9 +47,12 @@
   "sync": "ok"
  },
  "data_fail_by_source": {
-  "rugcheck": 0,
+  "rugcheck": 7,
   "jupiter": 0,
   "dexscreener": 0
  },
- "data_fail_by_reason": {}
+ "data_fail_by_reason": {
+  "rugcheck:400": 5,
+  "rugcheck:timeout": 2
+ }
 }
