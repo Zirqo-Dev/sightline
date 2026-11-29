@@ -1,87 +1,25 @@
 {
- "at": "2026-11-29T19:11:58Z",
+ "at": "2026-11-29T21:10:35Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "coordinated_buys",
-   "ticker": "UGO",
-   "wallets": [
-    "w-000a8565",
-    "w-10563183",
-    "w-1dbe4bba",
-    "w-391e7b1c",
-    "w-7913cf39",
-    "w-9f2828a3",
-    "w-f9519bda"
-   ],
-   "window_s": 120,
-   "at": "2026-11-29T19:11:58Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "UGO",
-   "wallets": [
-    "w-000a8565",
-    "w-10563183",
-    "w-1dbe4bba",
-    "w-7913cf39",
-    "w-9f2828a3",
-    "w-f9519bda"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-29T19:11:58Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-391e7b1c",
-   "launches": [
-    "FADA",
-    "GTAVI",
-    "JENSEN",
-    "KURO",
-    "MIDHOSKY",
-    "MOONBIT",
-    "OIN",
-    "POPPY",
-    "SNATCH",
-    "UGO"
-   ],
-   "at": "2026-11-29T19:11:58Z"
+   "kind": "sniper_full_exit",
+   "ticker": "ADALEG",
+   "wallet": "w-f3ccf198",
+   "tags": [],
+   "at": "2026-11-29T21:10:35Z"
   },
   {
    "kind": "sniper_full_exit",
-   "ticker": "UGO",
-   "wallet": "w-9f2828a3",
+   "ticker": "ADALEG",
+   "wallet": "w-4ca4d89b",
    "tags": [],
-   "at": "2026-11-29T19:11:58Z"
+   "at": "2026-11-29T21:10:35Z"
   }
  ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "PAWS-2",
-   "tag": "w-f3186187",
-   "delta": -10000000397542,
-   "decimals": 6,
-   "qty": -10000000.3975,
-   "ada_equiv": 179,
-   "value_basis": "decimals_x_price",
-   "pct": 50.0,
-   "at": "2026-11-22T01:13:16Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STABLE",
-   "tag": "w-f3186187",
-   "delta": -20165843834023,
-   "curve_pct": 4.1,
-   "decimals": 6,
-   "qty": -20165843.834,
-   "pct": 50.0,
-   "at": "2026-11-22T01:13:16Z"
-  },
   {
    "kind": "whale_move",
    "ticker": "CAMP",
@@ -3443,11 +3381,24 @@
    "wallet": "w-9f2828a3",
    "tags": [],
    "at": "2026-11-29T19:11:58Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "ADALEG",
+   "wallet": "w-f3ccf198",
+   "tags": [],
+   "at": "2026-11-29T21:10:35Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "ADALEG",
+   "wallet": "w-4ca4d89b",
+   "tags": [],
+   "at": "2026-11-29T21:10:35Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 11
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
