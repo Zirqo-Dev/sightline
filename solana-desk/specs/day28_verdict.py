@@ -738,7 +738,7 @@ def _value_open(pos, book, trades, cutoff_ts, lot=None):
     return ret, stale, None
 
 
-def _book_sample(name, trades, cutoff_ts, snapshot):
+def _book_sample(name, trades, cutoff_ts, snapshot, outage_days=None):
     """Closes come from the append-only lots. Opens come from the cutoff snapshot."""
     voided = late = rugs = stale = post_v3 = 0
     close_returns = []
@@ -746,6 +746,8 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
     all_in = []
     side_with = []
     side_without = []
+    side_oct31 = []
+    outage_days = outage_days or set()
     unknown = None
     built, still_open, ok, _refills, reason = build_lots(trades, name)
     if reason == "non_finite":
@@ -763,22 +765,20 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
             late += 1
             continue
         logged_side = lot["pnl"] / C.TICKET_SOL
+        ret_side = None
         if _finite(logged_side):
             rug_side = bool(lot.get("rug"))
             ret_side = min(logged_side, -1.0) if rug_side else logged_side
-            side_with.append(ret_side)
-            share = lot.get("outage_share")
-            over = False
-            if share not in (None, ""):
-                try:
-                    over = float(share) > C.PROVIDER_OUTAGE_CAP
-                except (TypeError, ValueError):
-                    over = False
-            if not in_committed_void(lot["opened"]) and not over:
-                side_without.append(ret_side)
         if in_committed_void(lot["opened"]):
             voided += 1
+            if ret_side is not None:
+                side_oct31.append(ret_side)
             continue
+        if ret_side is not None:
+            side_with.append(ret_side)
+            opened_day = time.strftime("%Y-%m-%d", time.gmtime(int(lot["opened"])))
+            if opened_day not in outage_days:
+                side_without.append(ret_side)
         logged = lot["pnl"] / C.TICKET_SOL
         if not _finite(logged):
             unknown = "non_finite"
@@ -828,6 +828,7 @@ def _book_sample(name, trades, cutoff_ts, snapshot):
         closes=len(close_returns), voided=voided, late=late, rugs=rugs, stale=stale,
         post_v3=post_v3, close_returns=close_returns, realized_returns=realized_returns,
         all_in=all_in, unknown=unknown, side_with=side_with, side_without=side_without,
+        side_oct31=side_oct31,
     )
 
 
@@ -891,7 +892,8 @@ def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades
         reasons.append("open_snapshot_missing")
     else:
         reasons.extend(_snapshot_reasons(trades, cutoff_ts, open_snapshot))
-    samples = {name: _book_sample(name, trades, cutoff_ts, open_snapshot) for name in BOOKS}
+    outage_days = D14.final_outage_days(tasks)
+    samples = {name: _book_sample(name, trades, cutoff_ts, open_snapshot, outage_days) for name in BOOKS}
     if not binding:
         reasons.append("cutoff_not_default")
     last = positions.get("last_run_ts")
@@ -1091,6 +1093,8 @@ def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades
         f"with_outage_days_mean: {fmt(mean(samples['F']['side_with']) if samples['F']['side_with'] else None)}",
         f"without_outage_days_n: {len(samples['F']['side_without'])}",
         f"without_outage_days_mean: {fmt(mean(samples['F']['side_without']) if samples['F']['side_without'] else None)}",
+        f"oct31_void_window_n: {len(samples['F']['side_oct31'])}",
+        f"oct31_void_window_mean: {fmt(mean(samples['F']['side_oct31']) if samples['F']['side_oct31'] else None)}",
         "outage_days_change_verdict: no",
         f"VERDICT: {verdict}",
     ])

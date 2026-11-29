@@ -5,7 +5,7 @@ Each run (after the scan):
      and apply exits.check (hard stop, +40/+100 ladder, 25% trail, 120-min time stop, liquidity pull,
      stale on temporary errors, -100% after 3 no-route checks in a row);
   2. unless the run is voided (data failures > 10% today, a loop outage over 2h, or, from
-     2026-11-30 ET, RugCheck provider-outage skips over 25% of the day's checks), open new fixed
+     2026-12-01T00:00:00Z, RugCheck provider-outage skips over 25% of the day's checks), open new fixed
      0.5 SOL paper entries chosen by books.select_fills, priced from the scan's Jupiter BUY quote.
      A provider-outage lead is skipped and is not entered. Below the cap, other leads are kept.
   3. persist positions per book in positions.json, append trades.csv rows, log would_halt, write paper.json.
@@ -399,7 +399,7 @@ def manage(d, s, now, sell_quote, liquidity, sleep, log=True):
                 close(b, pid, pos, now, acts[-1][2] if acts else "closed", pos.get("pnl", 0.0), pos.get("gross_pnl", 0.0))
 
 def void_rule_active(now):
-    """True from 2026-11-30 00:00 America/New_York onward. Earlier scans keep the prior void rule."""
+    """True from 2026-12-01T00:00:00Z. Earlier scans keep the 10% data-failure void and do not use the provider skip."""
     start = calendar.timegm(time.strptime(C.VOID_RULE_EFFECTIVE_FROM, "%Y-%m-%dT%H:%M:%SZ"))
     try:
         return float(now) >= start
@@ -560,7 +560,7 @@ def window_stats(rows, now, started_at=""):
             if raw in ("", None):
                 return False
             try:
-                return float(raw) > C.PROVIDER_OUTAGE_CAP
+                return float(raw) > 0
             except (TypeError, ValueError):
                 return False
         kept = [(r, p) for r, p in counted if not over_cap(r)]
@@ -633,7 +633,7 @@ def paper_json(d, s, now):
                       dict(id="exit", rule=f"Stop {int(E['hard_stop']*100)}%, take +40%/+100% (1/3 each), trail {int(E['trail']*100)}% after first take, time stop {E['time_stop_min']} min unless up {int(E['time_stop_keep_if_up']*100)}%, liquidity pull {int(E['liq_drop']*100)}%, -100% after {E['no_route_kill_checks']} no-route checks"),
                       dict(id="void", rule=(
                           f"New entries are voided when data failures exceed {int(C.DATA_FAIL_VOID*100)}% today, "
-                          f"or after a loop outage over {C.OUTAGE_VOID_H}h. From 2026-11-30 00:00 America/New_York, "
+                          f"or after a loop outage over {C.OUTAGE_VOID_H}h. From 2026-12-01T00:00:00Z, "
                           f"a RugCheck provider outage skips that lead. If those skips exceed {int(C.PROVIDER_OUTAGE_CAP*100)}% "
                           "of the day's checks, new entries are voided (provider_outage_cap). Earlier days are not rewritten.")),
                       dict(id="costs", rule=C.COST_NOTE)],

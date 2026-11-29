@@ -276,31 +276,49 @@ def whole_day_drop(closed, void_start):
     return rows
 
 
-def _share_over(row):
-    raw = (row or {}).get("outage_share")
-    if raw in (None, ""):
-        return False
-    try:
-        return float(raw) > C.PROVIDER_OUTAGE_CAP
-    except (TypeError, ValueError):
-        return False
+def final_outage_days(tasks):
+    """UTC days whose final provider-outage share, rebuilt from tasks.csv, is above 0.
+
+    Share is provider-outage skips divided by that day's task rows. One such skip
+    makes the share positive. The Oct 31 committed window is not inferred here.
+    """
+    checks = {}
+    hits = {}
+    for row in tasks or []:
+        try:
+            ts = int(float(row.get("time") or ""))
+        except (TypeError, ValueError):
+            continue
+        day = time.strftime("%Y-%m-%d", time.gmtime(ts))
+        checks[day] = checks.get(day, 0) + 1
+        if (row.get("skip_type") or "") == "provider" and (row.get("reason") or "") == "provider_outage":
+            hits[day] = hits.get(day, 0) + 1
+    return {day for day, n in checks.items() if n and hits.get(day, 0) / n > 0}
 
 
-def _outage_lines(counted, voided, void_start, void_end):
-    """Side reading. VERDICT stays the registered rule. Past days are not reclassified except the committed window."""
-    pool = list(counted) + list(voided)
+def _opened_day(row):
+    return time.strftime("%Y-%m-%d", time.gmtime(int(row["opened"])))
 
-    def hit(row):
-        opened = int(row["opened"])
-        return void_start <= opened < void_end or _share_over(row)
 
-    without = [row for row in pool if not hit(row)]
-    def pack(rows):
-        total = sum(float(row["pnl"]) for row in rows)
-        rule, exp = decide(len(rows), total, TICKET, MIN_CLOSES, STOP_EXP)
-        return len(rows), total, rule, exp
-    wn, wt, wr, we = pack(pool)
-    nn, nt, nr, ne = pack(without)
+def _pack_side(rows):
+    total = sum(float(row["pnl"]) for row in rows)
+    rule, exp = decide(len(rows), total, TICKET, MIN_CLOSES, STOP_EXP)
+    return len(rows), total, rule, exp
+
+
+def _outage_lines(counted, voided, tasks):
+    """Side reading. VERDICT stays the registered rule.
+
+    with includes days whose final outage share is above 0, and does not include
+    the Oct 31 voided lots. without drops every such day. Those lots are their own bucket.
+    """
+    days = final_outage_days(tasks)
+    with_rows = list(counted)
+    without = [row for row in with_rows if _opened_day(row) not in days]
+    oct31 = list(voided)
+    wn, wt, wr, we = _pack_side(with_rows)
+    nn, nt, nr, ne = _pack_side(without)
+    on, ot, o_rule, oe = _pack_side(oct31)
     return [
         f"outage_rule: {C.VOID_RULE_VERSION}",
         f"outage_rule_effective_from: {C.VOID_RULE_EFFECTIVE_FROM}",
@@ -312,11 +330,15 @@ def _outage_lines(counted, voided, void_start, void_end):
         f"without_outage_days_pnl_sol: {fmt_sol(nt)}",
         f"without_outage_days_rule: {nr}",
         f"without_outage_days_expectancy: {'na' if ne is None else fmt_sol(ne)}",
+        f"oct31_void_window_n: {on}",
+        f"oct31_void_window_pnl_sol: {fmt_sol(ot)}",
+        f"oct31_void_window_rule: {o_rule}",
+        f"oct31_void_window_expectancy: {'na' if oe is None else fmt_sol(oe)}",
         "outage_days_change_verdict: no",
     ]
 
 
-def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades_sha256, commit_bytes="unchecked"):
+def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades_sha256, commit_bytes="unchecked", tasks=None):
     assert_registered()
     cutoff_ts = parse_utc(cutoff_text)
     void_start = parse_utc(VOID_START)
@@ -405,7 +427,7 @@ def render(positions, trades, cutoff_text, data_commit, positions_sha256, trades
         f"trades_sha256: {trades_sha256}",
         f"commit_bytes: {commit_bytes}",
         f"data_commit: {data_commit}",
-        *_outage_lines(counted, voided, void_start, void_end),
+        *_outage_lines(counted, voided, tasks),
         f"VERDICT: {verdict}",
     ]
     return "\n".join(lines) + "\n"

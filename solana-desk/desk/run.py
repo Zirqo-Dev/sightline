@@ -205,15 +205,15 @@ _ENDPOINTS = {"rug": "rugcheck_report", "jup": "jupiter_quote"}
 def _consume_http_error(exc):
     """Return (no_route, log_text).
 
-    The no-route markers and the upstream report phrase are detected across the
-    whole body, including past the logging cap. log_text is the UTF-8 body only
-    when it fits the cap. A larger or non-UTF-8 body is not returned.
-    exc.sightline_saw_unavailable is set when the report phrase was in the body.
+    The no-route markers are detected across the whole body, including past the
+    logging cap. log_text is the UTF-8 body only when it fits the cap. A larger
+    or non-UTF-8 body is not returned. The first 256 bytes are kept on
+    exc.sightline_prefix so an oversized body can be checked at its start.
     """
     phrase = RUG_UNAVAILABLE.encode("ascii")
     marker = False
-    saw_unavailable = False
     buf = bytearray()
+    prefix = bytearray()
     total = 0
     carry = b""
     tail = max(len(b"COULD_NOT_FIND") - 1, len(phrase) - 1)
@@ -229,8 +229,8 @@ def _consume_http_error(exc):
             upper = window.upper()
             if any(needle in upper for needle in _ROUTE_MARKERS):
                 marker = True
-            if phrase in window:
-                saw_unavailable = True
+            if len(prefix) < 256:
+                prefix.extend(part[:256 - len(prefix)])
             total += len(part)
             if buf is not None and total <= _BODY_MAX:
                 buf.extend(part)
@@ -239,7 +239,7 @@ def _consume_http_error(exc):
             carry = window[-tail:]
     except Exception:
         return False, None
-    exc.sightline_saw_unavailable = saw_unavailable
+    exc.sightline_prefix = bytes(prefix)
     if buf is None:
         return marker, None
     try:
@@ -421,15 +421,9 @@ class RugRetryBudget:
         if isinstance(exc, urllib.error.HTTPError) and not hasattr(exc, "sightline_body"):
             _route, text = _consume_http_error(exc)
             exc.sightline_body = text
-        text = getattr(exc, "sightline_body", None)
-        saw = bool(getattr(exc, "sightline_saw_unavailable", False)) or isinstance(exc, RugReportUnavailable)
-        if isinstance(text, str) and RUG_UNAVAILABLE in text:
-            saw = True
-        if not saw:
+        if not _body_is_report_outage(exc):
             return
-        snip = safe_snippet(text if isinstance(text, str) else "", True)
-        if snip:
-            self.snippet = snip
+        self.snippet = '{"error":"%s"}' % RUG_UNAVAILABLE
 
     def lead_log(self):
         extra = []
@@ -459,14 +453,45 @@ def _report_unavailable(text):
 
 
 def _payload_unavailable(doc):
-    """True when a 200 body is the upstream report failure rather than a report."""
-    return isinstance(doc, dict) and doc.get("error") == RUG_UNAVAILABLE
+    """True when a parsed body has error equal to the upstream report failure."""
+    return isinstance(doc, dict) and isinstance(doc.get("error"), str) and doc.get("error") == RUG_UNAVAILABLE
+
+
+def _starts_with_known_error(raw):
+    """True only when an unparsed body begins with the known report error."""
+    if isinstance(raw, str):
+        raw = raw.encode("utf-8", "replace")
+    if not isinstance(raw, (bytes, bytearray)) or not raw:
+        return False
+    raw = bytes(raw).lstrip(b" \t\r\n")
+    value = RUG_UNAVAILABLE.encode("ascii")
+    for key in (b'{"error":"', b'{"error": "'):
+        head = key + value
+        if raw.startswith(head):
+            return raw[len(head):len(head) + 1] in (b'"', b"")
+    return raw.startswith(value)
+
+
+def _body_is_report_outage(exc):
+    """Parsed JSON must have that exact error field. Anything else counts only if it starts with the known error."""
+    if isinstance(exc, RugReportUnavailable):
+        return True
+    text = getattr(exc, "sightline_body", None)
+    if isinstance(text, str) and text.strip():
+        try:
+            doc = json.loads(text)
+        except json.JSONDecodeError:
+            return _starts_with_known_error(text)
+        if isinstance(doc, dict):
+            return _payload_unavailable(doc)
+        return False
+    return _starts_with_known_error(getattr(exc, "sightline_prefix", b""))
 
 
 def rug_provider_outage(exc):
-    """Upstream report failure: that 400, a 200 error body, or a timeout.
+    """Upstream report failure: that exact error, a body that starts with it, or a timeout.
 
-    Any other RugCheck error stays a data failure and is not retried.
+    A different JSON error, or an HTML body, stays a data failure and is not retried.
     """
     if isinstance(exc, RugReportUnavailable):
         return True
@@ -477,9 +502,7 @@ def rug_provider_outage(exc):
     if not hasattr(exc, "sightline_body"):
         _route, text = _consume_http_error(exc)
         exc.sightline_body = text
-    if getattr(exc, "sightline_saw_unavailable", False):
-        return True
-    return _report_unavailable(exc.sightline_body)
+    return _body_is_report_outage(exc)
 
 
 def rug_report(get, mint, sleep, budget):
@@ -752,6 +775,9 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
     st.setdefault("rug_retries", 0)
     st.setdefault("rug_recovered", 0)
     st.setdefault("rug_retry_budget_exhausted", 0)
+    prior_retries = st["rug_retries"]
+    prior_recovered = st["rug_recovered"]
+    prior_exhausted = st["rug_retry_budget_exhausted"]
     run_leads = []
     run_outages = 0
     rug_budget = RugRetryBudget(RUG_RETRY_BUDGET_S)
@@ -808,7 +834,8 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         stype, reason = skips.classify(pair, rc, q, now, errs)
         # Count only a lead whose skip is the provider outage. A RugCheck miss that
         # stays a data failure because DexScreener or Jupiter also failed is not one.
-        if provider and rc is None and errs == {"rug"}:
+        # Before 2026-12-01T00:00:00Z this stays a data failure, the same as the old void rule.
+        if provider and rc is None and errs == {"rug"} and fills.void_rule_active(now):
             stype, reason = PROVIDER_SKIP_TYPE, PROVIDER_SKIP_REASON
             st["provider_outages"] += 1
             run_outages += 1
@@ -877,9 +904,10 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         print(f"rugger log: skipped ({type(e).__name__})", file=sys.stderr)
     if run_outages:
         notes.append(f"rugcheck provider outage: {run_outages} leads skipped")
-    st["rug_retries"] = rug_budget.retries
-    st["rug_recovered"] = rug_budget.recovered
-    st["rug_retry_budget_exhausted"] = rug_budget.exhausted
+    # Daily totals. A later run the same UTC day adds to the numbers already in state.json.
+    st["rug_retries"] = prior_retries + rug_budget.retries
+    st["rug_recovered"] = prior_recovered + rug_budget.recovered
+    st["rug_retry_budget_exhausted"] = prior_exhausted + rug_budget.exhausted
     st["runs"] += 1; st["slots"].append(run_id)
     st["run_times"].append(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)))
     with open(os.path.join(data_dir, "state.json"), "w") as f: json.dump(st, f, indent=1)

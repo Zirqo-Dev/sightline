@@ -53,6 +53,29 @@ class Day14Verdict(unittest.TestCase):
             pos, trades, cutoff or self.m.CUTOFF_DEFAULT, commit, "poshash", "trhash",
         )
 
+    def test_outage_split_uses_the_final_task_share_and_keeps_oct31_separate(self):
+        kept = close(1, 0.1, self.early, self.done)
+        outage_open = ts("2026-11-02T12:00:00")
+        affected = close(2, -0.2, outage_open, outage_open + 3600)
+        void_open = self.m.parse_utc(self.m.VOID_START) + 10
+        oct31 = close(3, -0.4, void_open, void_open + 60)
+        closed = [kept, affected, oct31]
+        tasks = [
+            dict(time=str(self.early), skip_type="", reason="", run_id="a"),
+            dict(time=str(outage_open), skip_type="provider", reason="provider_outage", run_id="b"),
+            dict(time=str(outage_open), skip_type="", reason="", run_id="b"),
+        ]
+        text = self.m.render(
+            positions(closed, last=self.early),
+            trades_for(closed), self.m.CUTOFF_DEFAULT, "c", "p", "t", tasks=tasks,
+        )
+        self.assertIn("with_outage_days_n: 2", text)
+        self.assertIn("without_outage_days_n: 1", text)
+        self.assertIn("oct31_void_window_n: 1", text)
+        self.assertIn("outage_days_change_verdict: no", text)
+        self.assertTrue(text.strip().endswith("VERDICT: NOT_FINAL"))
+        self.assertIn("whole_day_void: rejected", text)
+
     def test_constants_are_checked_at_runtime(self):
         self.assertEqual(self.m.COST_VERSION, "as_logged")
         self.assertEqual(self.m.CUTOFF_DEFAULT, "2026-11-11T15:00:00Z")

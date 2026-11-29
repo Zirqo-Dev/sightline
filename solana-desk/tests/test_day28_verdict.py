@@ -68,6 +68,25 @@ class Day28Verdict(unittest.TestCase):
         )
         return text, fields(text)
 
+    def test_outage_split_excludes_a_positive_share_and_keeps_oct31_apart(self):
+        plain_open = self.day14 - 86400
+        outage_open = self.m.D14.parse_utc("2026-11-20T12:00:00Z")
+        void_open = self.m.D14.parse_utc(self.m.D14.VOID_START) + 10
+        plain, pt = self.close("F", 0.1, plain_open, plain_open + 60)
+        affected, at = self.close("F", -0.2, outage_open, outage_open + 60)
+        oct31, ot = self.close("F", -0.4, void_open, void_open + 60)
+        pos, trades = self.pack({"F": [plain, affected, oct31]}, pt + at + ot)
+        tasks = [
+            dict(time=str(plain_open), skip_type="", reason=""),
+            dict(time=str(outage_open), skip_type="provider", reason="provider_outage"),
+        ]
+        text, got = self.report(pos, trades, tasks=tasks, recorded="CONTINUE")
+        self.assertEqual(got["with_outage_days_n"], "2")
+        self.assertEqual(got["without_outage_days_n"], "1")
+        self.assertEqual(got["oct31_void_window_n"], "1")
+        self.assertEqual(got["outage_days_change_verdict"], "no")
+        self.assertTrue(text.strip().splitlines()[-1].startswith("VERDICT:"))
+
     def test_cutoff_is_derived_from_the_day14_constant(self):
         self.assertEqual(self.m.derived_cutoff_text(), "2026-11-25T15:00:00Z")
         self.assertEqual(self.m.derived_last_run(), "20261125T1430")

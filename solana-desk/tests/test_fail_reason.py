@@ -86,16 +86,15 @@ class FetchFailReason(unittest.TestCase):
             self.assertFalse(h["provider_outage"])
             self.assertEqual(h["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h429["data_fail_by_reason"], {"rugcheck:429": 1})
-        # A timeout is the upstream hang. It is retried, then skipped, and it does not void the day.
-        self.assertEqual((rows_to[0]["result"], rows_to[0]["skip_type"], rows_to[0]["reason"]),
-                         ("skip", run.PROVIDER_SKIP_TYPE, run.PROVIDER_SKIP_REASON))
+        # Before 2026-12-01T00:00:00Z a timeout is still a data failure. The retry is logged.
+        self.assertEqual((rows_to[0]["skip_type"], rows_to[0]["reason"]), ("data", "missing_data"))
         self.assertEqual(sum(1 for u in calls_to if "rugcheck" in u), run.RUG_RETRY_ATTEMPTS + 1)
         self.assertEqual(sleeps_to, [run.RUG_RETRY_WAIT_S] * run.RUG_RETRY_ATTEMPTS)
-        self.assertEqual(h_to["data_failure_rate"], 0.0)
-        self.assertFalse(h_to["void_day"])
+        self.assertEqual(h_to["data_failure_rate"], 1.0)
+        self.assertTrue(h_to["void_day"])
         self.assertEqual(h_to["error_rate"], 1.0)
-        self.assertEqual(h_to["provider_outages"], 1)
-        self.assertTrue(h_to["provider_outage"])
+        self.assertEqual(h_to["provider_outages"], 0)
+        self.assertFalse(h_to["provider_outage"])
         self.assertEqual(h_to["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h_to["data_fail_by_reason"], {"rugcheck:timeout": 1})
         with open(os.path.join(d_to, "tasks.csv")) as fh:
@@ -109,11 +108,11 @@ class FetchFailReason(unittest.TestCase):
         d, h1, _, _, _ = _scan(rug_exc=_http(429), now=NOW)
         h2 = _scan(rug_exc=TimeoutError("timed out"), now=NOW + 1800, data_dir=d)[1]
         self.assertEqual(h2["checks"], 2)
-        # The 429 is a data failure. The later timeout is a provider outage and is not in the rate.
-        self.assertEqual(h2["data_failure_rate"], 0.5)
+        # Before the effective instant both the 429 and the timeout are data failures.
+        self.assertEqual(h2["data_failure_rate"], 1.0)
         self.assertTrue(h2["void_day"])
-        self.assertEqual(h2["provider_outages"], 1)
-        self.assertTrue(h2["provider_outage"])
+        self.assertEqual(h2["provider_outages"], 0)
+        self.assertFalse(h2["provider_outage"])
         self.assertEqual(h2["data_fail_by_source"], {"rugcheck": 2, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h2["data_fail_by_reason"], {"rugcheck:429": 1, "rugcheck:timeout": 1})
         # Same 30-min slot as the timeout run: no second task row, counts stay.

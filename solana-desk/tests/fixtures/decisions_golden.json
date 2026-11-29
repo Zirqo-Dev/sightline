@@ -1867,7 +1867,7 @@
    },
    {
     "id": "void",
-    "rule": "New entries are voided when data failures exceed 10% today, or after a loop outage over 2h. From 2026-11-30 00:00 America/New_York, a RugCheck provider outage skips that lead. If those skips exceed 25% of the day's checks, new entries are voided (provider_outage_cap). Earlier days are not rewritten."
+    "rule": "New entries are voided when data failures exceed 10% today, or after a loop outage over 2h. From 2026-12-01T00:00:00Z, a RugCheck provider outage skips that lead. If those skips exceed 25% of the day's checks, new entries are voided (provider_outage_cap). Earlier days are not rewritten."
    },
    {
     "id": "costs",
@@ -6675,7 +6675,7 @@
   "provider_outage_cap": 0.25,
   "provider_outage_void": false,
   "void_rule": "provider-outage-cap-v1",
-  "void_rule_effective_from": "2026-11-30T05:00:00Z",
+  "void_rule_effective_from": "2026-12-01T00:00:00Z",
   "rug_retries": 0,
   "rug_recovered": 0,
   "rug_retry_budget_exhausted": 0

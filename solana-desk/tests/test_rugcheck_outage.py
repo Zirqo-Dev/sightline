@@ -161,7 +161,7 @@ class RugCheckOutage(unittest.TestCase):
                     raise exc()
 
                 m = mint(2)
-                d, h, rows, calls, sleeps = run_scan([m], rug)
+                d, h, rows, calls, sleeps = run_scan([m], rug, now=EFF)
                 self.assertEqual(len(rug_calls(calls)), run.RUG_RETRY_ATTEMPTS + 1)
                 self.assertEqual(sleeps, [run.RUG_RETRY_WAIT_S] * run.RUG_RETRY_ATTEMPTS)
                 self.assertEqual(rows[0]["result"], "skip")
@@ -174,7 +174,8 @@ class RugCheckOutage(unittest.TestCase):
                     self.assertIn(run.RUG_UNAVAILABLE, rows[0]["fail_reason"])
                 self.assertNotEqual(rows[0]["skip_type"], "")
                 self.assertEqual(h["fill"]["opened"], 0)
-                self.assertEqual(h["fill"]["void"], [])
+                self.assertEqual(h["fill"]["void"], ["provider_outage_cap"])
+                self.assertTrue(h["provider_outage_void"])
                 self.assertFalse(h["void_day"])
                 self.assertEqual(h["data_failure_rate"], 0.0)
                 self.assertEqual(h["provider_outages"], 1)
@@ -201,35 +202,23 @@ class RugCheckOutage(unittest.TestCase):
                 return good_report()
             raise unavailable()
 
-        d, h, rows, calls, _sleeps = run_scan([good] + bad, rug)
+        d, h, rows, calls, _sleeps = run_scan([good] + bad, rug, now=NOW)
         by = {row["mint"]: row for row in rows}
         self.assertEqual(by[good]["result"], "pass")
         for m in bad:
-            self.assertEqual(by[m]["result"], "skip")
-            self.assertEqual(by[m]["skip_type"], run.PROVIDER_SKIP_TYPE)
-            self.assertEqual(by[m]["reason"], run.PROVIDER_SKIP_REASON)
+            self.assertEqual((by[m]["skip_type"], by[m]["reason"]), ("data", "missing_data"))
             self.assertEqual(len(rug_calls(calls, m)), run.RUG_RETRY_ATTEMPTS + 1)
-        self.assertEqual(len(rug_calls(calls, good)), 1)
         self.assertEqual(h["checks"], 10)
-        self.assertEqual(h["data_failure_rate"], 0.0)
-        self.assertFalse(h["void_day"])
-        self.assertEqual(h["provider_outages"], 9)
-        self.assertTrue(h["provider_outage"])
-        self.assertEqual(h["fill"]["void"], [])
-        self.assertGreaterEqual(h["fill"]["opened"], 1)
-        bought = {row["mint"] for row in buys(d)}
-        self.assertIn(good, bought)
-        self.assertTrue(set(bad).isdisjoint(bought))
-        self.assertIn("rugcheck provider outage: 9 leads skipped", h["notes"])
-        paper = json.load(open(os.path.join(d, "paper.json")))
-        rule = next(row["rule"] for row in paper["rules"] if row["id"] == "void")
-        self.assertIn("provider outage", rule)
-        self.assertIn("10%", rule)
-        skipped = [row for row in rows if row["reason"] == "provider_outage"]
-        self.assertTrue(skipped)
-        self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, skipped[0]["fail_reason"])
-        with open(os.path.join(d, "tasks.csv")) as fh:
-            self.assertNotIn("timed out", fh.read())
+        self.assertEqual(h["data_failure_rate"], 0.9)
+        self.assertTrue(h["void_day"])
+        self.assertEqual(h["provider_outages"], 0)
+        self.assertFalse(h["provider_outage_void"])
+        self.assertEqual(h["fill"]["void"], ["data_failures_over_10pct"])
+        self.assertEqual(h["fill"]["opened"], 0)
+        self.assertEqual(buys(d), [])
+        self.assertNotIn("leads skipped", " ".join(h["notes"]))
+        self.assertEqual([row for row in rows if row["reason"] == "provider_outage"], [])
+        self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, by[bad[0]]["fail_reason"])
 
     def test_non_provider_data_failure_above_10pct_still_voids(self):
         good, bad = mint(20), mint(21)
@@ -367,7 +356,7 @@ class OutageCap(unittest.TestCase):
             body = b'{"error":"unable to generate report","pad":"' + pad + b'"}'
             raise http(400, body)
 
-        d, h, rows, calls, _sleeps = run_scan([m], rug, mode="scan")
+        d, h, rows, calls, _sleeps = run_scan([m], rug, mode="scan", now=EFF)
         self.assertEqual(len(rug_calls(calls)), run.RUG_RETRY_ATTEMPTS + 1)
         self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("provider", "provider_outage"))
         self.assertIn('snippet:{"error":"%s"}' % run.RUG_UNAVAILABLE, rows[0]["fail_reason"])
@@ -460,6 +449,47 @@ class OutageCap(unittest.TestCase):
         self.assertLess(h["data_failure_rate"], 0.10)
         self.assertFalse(h["provider_outage_void"])
         self.assertFalse(h["void_day"])
+
+    def test_invalid_token_json_and_html_400_stay_data_failures(self):
+        cases = {
+            "invalid_token": b'{"error":"invalid token"}',
+            "html": b"<html><body>unable to generate report</body></html>",
+            "phrase_later": b'{"error":"invalid token","note":"unable to generate report"}',
+        }
+        for name, body in cases.items():
+            with self.subTest(name=name):
+                def rug(_m, body=body):
+                    raise http(400, body)
+
+                _d, h, rows, calls, sleeps = run_scan([mint(120)], rug, mode="scan", now=EFF)
+                self.assertEqual(len(rug_calls(calls)), 1)
+                self.assertEqual(sleeps, [])
+                self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("data", "missing_data"))
+                self.assertEqual(h["provider_outages"], 0)
+                self.assertNotIn("snippet:", rows[0]["fail_reason"])
+                self.assertEqual(h["data_failure_rate"], 1.0)
+
+    def test_retry_counters_accumulate_across_the_utc_day(self):
+        m = mint(130)
+        seen = {"n": 0}
+
+        def rug(_m):
+            seen["n"] += 1
+            if seen["n"] % 2 == 1:
+                raise unavailable()
+            return good_report()
+
+        d, h1, rows1, _c, _s = run_scan([m], rug, mode="scan", now=EFF)
+        self.assertEqual(h1["rug_retries"], 1)
+        self.assertEqual(h1["rug_recovered"], 1)
+        self.assertIn("recovered:1", rows1[0]["fail_reason"])
+        seen["n"] = 0
+        _d2, h2, _r2, _c2, _s2 = run_scan([mint(131)], rug, mode="scan", now=EFF + 1800, data_dir=d)
+        self.assertEqual(h2["rug_retries"], 2)
+        self.assertEqual(h2["rug_recovered"], 2)
+        _d3, h3, _r3, _c3, _s3 = run_scan([mint(132)], rug, mode="scan", now=EFF + 86400, data_dir=d)
+        self.assertEqual(h3["rug_retries"], 1)
+        self.assertEqual(h3["rug_recovered"], 1)
 
 
 if __name__ == "__main__":
