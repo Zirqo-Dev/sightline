@@ -588,7 +588,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual([o[0] for o in order], ["whale", "big"])
         self.assertLessEqual(order[0][1], order[1][1])
 
-    def test_new_dev_sell_joins_the_webhook_once(self):
+    def test_new_dev_sell_is_recorded_once_and_not_posted(self):
         sent = []
 
         def post(self, url, body, h=None):
@@ -604,22 +604,25 @@ class Wiring(unittest.TestCase):
             return {"entries": 1}, [trig]
 
         tr = {"QUIET": {"kill": {"ada_side_below": 100}, "text": "", "asset_id": "aa" * 28 + b"QUIET".hex(), "source": "test"}}
-        env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/h"}
+        env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/h", "SOLADA_WEBHOOK_KEY": "not-used"}
         with tempfile.TemporaryDirectory() as d:
             fresh_state(d)
             patches = kill_patches(tr, 5000) + [mock.patch.object(P.Http, "post_webhook", post),
                                                 mock.patch.object(P.DC, "run", dc_run)]
-            run_main(d, quiet_req, patches, dry=False, env=env)
-            run_main(d, quiet_req, patches, dry=False, env=env)
+            first = run_main(d, quiet_req, patches, dry=False, env=env)
+            second = run_main(d, quiet_req, patches, dry=False, env=env)
             st = json.load(open(os.path.join(d, "state.json")))
-        self.assertEqual(len(sent), 1)
-        kinds = [t["kind"] for t in sent[0]["metrics"]["triggers"]]
-        self.assertIn("dev_sell", kinds)
-        self.assertNotIn("kill_line", kinds)
+        self.assertEqual(sent, [])
+        self.assertIn("dev_sell", [t["kind"] for t in first["triggers"]])
+        self.assertNotIn("dev_sell", [t["kind"] for t in second["triggers"]])
+        self.assertFalse(first["webhook_sent"])
+        self.assertEqual(first["webhook"]["consecutive_failures"], 0)
+        self.assertEqual(first["webhook"]["queued"], 0)
         self.assertIn("devsell:QUIET:10.00:0", st["fired"])
+        self.assertEqual(st["pending_triggers"], [])
         self.assertGreaterEqual(n["i"], 2)
 
-    def test_dev_checks_error_does_not_block_the_webhook(self):
+    def test_dev_checks_error_does_not_block_the_record(self):
         sent = []
         hook = mock.patch.object(P.Http, "post_webhook", lambda self, url, body, h=None: sent.append(body) or True)
         boom = mock.patch.object(P.DC, "run", side_effect=SystemExit("dev checks failed"))
@@ -629,9 +632,11 @@ class Wiring(unittest.TestCase):
                 {"SER": {"kill": {"ada_side_below": 5000}, "text": "", "asset_id": "aa" * 28 + b"SER".hex(), "source": "test"}},
                 4000) + [boom, hook], dry=False, env={"SOLADA_WEBHOOK_URL": "https://example.invalid/h"})
             self.assertTrue(os.path.exists(os.path.join(d, "state.json")))
-        self.assertEqual(len(sent), 1)
-        self.assertIn("SER", {t["name"] for t in sent[0]["metrics"]["triggers"]})
-        self.assertTrue(run["webhook_sent"])
+        self.assertEqual(sent, [])
+        self.assertIn("SER", {t["name"] for t in run["triggers"]})
+        self.assertFalse(run["webhook_sent"])
+        self.assertEqual(run["webhook"]["status"], "retired")
+        self.assertEqual(run["webhook"]["consecutive_failures"], 0)
 
 
 def _retarget(txs, old, new):

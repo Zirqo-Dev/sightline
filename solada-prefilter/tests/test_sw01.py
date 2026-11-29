@@ -409,8 +409,9 @@ class RunIsolation(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(d, "state.json")))
         self.assertEqual(run["data_failures"].get("sw01"), 1)
         self.assertIn("kill_line", [t["kind"] for t in run["triggers"]])
-        self.assertTrue(sent)
-        self.assertTrue(all(reason == "threshold" for reason in sent))
+        self.assertEqual(sent, [])
+        self.assertFalse(run["webhook_sent"])
+        self.assertEqual(run["webhook"]["consecutive_failures"], 0)
         self.assertEqual(run["sw01"]["error"], "SystemExit")
 
 

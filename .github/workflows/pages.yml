@@ -7,8 +7,8 @@ on:
     branches: [main]
   workflow_dispatch:
   # Rebuild after a successful data run on main. No new cron.
-  # workflow_run matches the workflow name. run-solada.yml only pings the
-  # webhook; the Cardano file itself is written by Solada prefilter.
+  # workflow_run matches the workflow name. run-solada.yml does not POST.
+  # The Cardano file itself is written by Solada prefilter.
   workflow_run:
     workflows: ["solana-desk-scan.yml", "run-solada.yml", "nft-snapshot.yml", "Solada prefilter"]
     types: [completed]

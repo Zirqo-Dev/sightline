@@ -1,7 +1,9 @@
 """Webhook outcome and queue age. Offline. No secrets, no live endpoint.
 
-The posted request is unchanged. These tests check what last-run.json and
-state.json remember after a post, and that a stale queue is not resent.
+The receiver was retired. A prefilter run does not POST. These tests check
+that last-run.json and state.json record triggers without a failure streak,
+and that a leftover queue is not left to fire later. Direct helper tests
+still cover the unused HTTP client.
 """
 import io
 import json
@@ -136,82 +138,58 @@ class Queue(unittest.TestCase):
         again = P.with_queued_at(first, "2026-11-21T12:00:00Z")
         self.assertEqual(again[0]["queued_at"], "2026-11-20T12:00:00Z")
 
-    def test_a_missing_stamp_is_posted_without_the_stamp_and_an_old_one_is_dropped(self):
-        sent = []
+    def test_a_run_does_not_post_and_clears_the_queue(self):
+        """No network POST. last-run is written. Failure fields stay at zero.
 
-        def post(self, url, body, headers=None):
-            sent.append(json.dumps(body))
-            self._note_webhook(503, False, auth=True)
-            return False
-
+        A young queued row is recorded once and then dropped. A stale row is
+        dropped and is not recorded. A prior failure streak does not carry forward.
+        """
         now = int(time.time())
         stale = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now - P.WEBHOOK_QUEUE_MAX_AGE_S - 60))
         pending = [
             {"key": "old-move", "kind": "whale_move", "name": "OLDMOVE", "metrics": {}},
             {"key": "old-kill", "kind": "kill_line", "name": "OLDKILL", "metrics": {}, "queued_at": stale},
         ]
-        with tempfile.TemporaryDirectory() as data:
-            fresh_state(data, {"pending_triggers": pending, "seen_launches": ["old"]})
-            env = {"SOLADA_WEBHOOK_URL": URL, "SOLADA_WEBHOOK_KEY": SECRET}
-            hook = mock.patch.object(P.Http, "post_webhook", post)
-            run = run_main(data, quiet_req, kill_patches({}, None) + [hook], dry=False, env=env)
-            state = json.load(open(os.path.join(data, "state.json")))
-        self.assertEqual(len(sent), 1)
-        self.assertIn("OLDMOVE", sent[0])
-        self.assertNotIn("OLDKILL", sent[0])
-        self.assertNotIn("queued_at", sent[0])
-        self.assertEqual(run["webhook"]["dropped_stale"], 1)
-        self.assertEqual(run["webhook"]["dropped_by_kind"], {"kill_line": 1})
-        self.assertEqual([item["key"] for item in state["pending_triggers"]], ["old-move"])
-        self.assertIsNotNone(P.parse_iso(state["pending_triggers"][0].get("queued_at")))
-        blob = json.dumps(run)
-        self.assertNotIn("queued_at", blob)
-        self.assertNotIn(URL, blob)
-        self.assertNotIn(SECRET, blob)
-        self.assertNotIn("OLDKILL", blob)
 
-    def test_consecutive_failures_climb_and_a_success_clears_them(self):
-        codes = iter([503, 204])
-
-        class Resp:
-            def __init__(self, status):
-                self.status = status
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-        def open_one(req, timeout=30):
-            code = next(codes)
-            if code >= 400:
-                raise _http_error(code)
-            return Resp(code)
+        def forbid_open(*args, **kwargs):
+            raise AssertionError("network post")
 
         env = {"SOLADA_WEBHOOK_URL": URL, "SOLADA_WEBHOOK_KEY": SECRET}
         with tempfile.TemporaryDirectory() as data:
-            fresh_state(data)
-            with mock.patch.object(P, "_open_webhook", open_one), mock.patch("time.sleep"):
-                first = run_main(
-                    data, quiet_req, kill_patches(fake_tracked(), 4200), dry=False, env=env,
-                )
-                state = json.load(open(os.path.join(data, "state.json")))
-                self.assertEqual(first["webhook"]["status"], 503)
-                self.assertFalse(first["webhook"]["ok"])
-                self.assertEqual(first["webhook"]["consecutive_failures"], 1)
-                self.assertTrue(state["pending_triggers"])
-                self.assertTrue(all(P.parse_iso(item.get("queued_at")) for item in state["pending_triggers"]))
-                second = run_main(data, quiet_req, kill_patches({}, None), dry=False, env=env)
-            blob = json.dumps(first) + json.dumps(second)
-        self.assertTrue(second["webhook"]["ok"])
-        self.assertEqual(second["webhook"]["status"], 204)
-        self.assertEqual(second["webhook"]["consecutive_failures"], 0)
+            fresh_state(data, {"pending_triggers": pending, "seen_launches": ["old"]})
+            json.dump(
+                {"at": "2026-11-21T00:00:00Z", "webhook": {"consecutive_failures": 47, "status": 401, "queued": 13}},
+                open(os.path.join(data, "last-run.json"), "w"),
+            )
+            with mock.patch.object(P, "_open_webhook", forbid_open), \
+                    mock.patch("urllib.request.urlopen", forbid_open):
+                run = run_main(data, quiet_req, kill_patches({}, None), dry=False, env=env)
+                self.assertEqual(P.ping(), 0)
+            state = json.load(open(os.path.join(data, "state.json")))
+            on_disk = json.load(open(os.path.join(data, "last-run.json")))
+        names = {t["name"] for t in run["triggers"]}
+        self.assertIn("OLDMOVE", names)
+        self.assertNotIn("OLDKILL", names)
+        self.assertNotIn("queued_at", json.dumps(run["triggers"]))
+        self.assertEqual(state["pending_triggers"], [])
+        self.assertIn("old-move", state["fired"])
+        self.assertNotIn("old-kill", state["fired"])
+        self.assertFalse(run["webhook_sent"])
+        self.assertEqual(run["webhook"]["status"], "retired")
+        self.assertIsNone(run["webhook"]["ok"])
+        self.assertEqual(run["webhook"]["consecutive_failures"], 0)
+        self.assertEqual(run["webhook"]["queued"], 0)
+        self.assertEqual(run["webhook"]["attempts"], 0)
+        self.assertIsNone(run["webhook"]["auth_header_present"])
+        self.assertEqual(run["webhook"]["dropped_stale"], 1)
+        self.assertEqual(run["webhook"]["dropped_by_kind"], {"kill_line": 1})
+        self.assertEqual(on_disk["webhook"]["consecutive_failures"], 0)
+        self.assertEqual(on_disk["webhook"]["queued"], 0)
+        blob = json.dumps(run) + json.dumps(on_disk)
         self.assertNotIn(URL, blob)
         self.assertNotIn(SECRET, blob)
         self.assertNotIn("sekret", blob)
-        self.assertNotIn("queued_at", blob)
-        self.assertIs(first["webhook"]["auth_header_present"], True)
+        self.assertNotIn("OLDKILL", blob)
 
 
 class Redirect(unittest.TestCase):

@@ -38,7 +38,7 @@ def ser_run(side):
 
 # ---------------------------------------------------------------- M1 + kill_status webhook gap
 class M1ResearchCannotStopWebhook(unittest.TestCase):
-    def test_systemexit_in_research_still_sends_webhook_and_writes_state(self):
+    def test_systemexit_in_research_still_records_the_trigger_and_writes_state(self):
         sent = []
         boom = mock.patch.object(BM, "run", side_effect=SystemExit("bad pattern"))
         boom2 = mock.patch.object(WL, "run", side_effect=SystemExit("prefix mismatch"))
@@ -49,26 +49,29 @@ class M1ResearchCannotStopWebhook(unittest.TestCase):
             st = json.load(open(os.path.join(d, "state.json")))
             ks = json.load(open(os.path.join(d, "kill_status.json")))
         self.assertEqual(kills(run), ["SER"])
-        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent, [])
+        self.assertFalse(run["webhook_sent"])
+        self.assertEqual(run["webhook"]["consecutive_failures"], 0)
         self.assertIn("SER", st["kill_reported"])
+        self.assertEqual(st["pending_triggers"], [])
         self.assertTrue(ks["SER"]["hit"])
 
-    def test_webhook_fail_then_next_run_retries_once(self):
-        res = [False, True, True]
+    def test_a_retired_receiver_does_not_keep_a_retry_queue(self):
         sent = []
 
         def post(self, url, body, h=None):
             sent.append(sorted(body["names"]))
-            return res[len(sent) - 1]
+            return False
         hook = mock.patch.object(P.Http, "post_webhook", post)
-        env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/h"}
+        env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/h", "SOLADA_WEBHOOK_KEY": "not-used"}
         with tempfile.TemporaryDirectory() as d:
             fresh_state(d)
             for _ in range(3):
                 run_main(d, quiet_req, ser_run(4000) + [hook], dry=False, env=env)
             st = json.load(open(os.path.join(d, "state.json")))
-        self.assertEqual(sent, [["SER"], ["SER"]])  # failed send retried from the queue; never a third time
+        self.assertEqual(sent, [])
         self.assertEqual(st["pending_triggers"], [])
+        self.assertIn("SER", st["kill_reported"])
 
 
 class HttpBreakerAndDeadline(unittest.TestCase):

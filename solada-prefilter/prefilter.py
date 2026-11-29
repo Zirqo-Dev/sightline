@@ -6,7 +6,8 @@ Reads the Solada board from solada.fun (/api/coins; /api/launches and /api/marke
 coin's own curve or /api/solada/market for the platform token), holders/flows from
 Blockfrost (Koios fallback), optional Solana holder
 concentration via RPC. Applies thresholds parsed from solada/paper.json rules[]
-and ticket/log kill lines. POSTs a webhook on new triggers (deduped via state).
+and ticket/log kill lines. Records new triggers in last-run and state (deduped).
+The webhook receiver was retired on 2026-11-21. This job does not POST.
 
 Privacy: whale addresses/stake keys are resolved at runtime only; logs and state
 hold a short tag. Never prints secrets.
@@ -128,22 +129,6 @@ def with_queued_at(triggers, iso_now, now_s=None):
     return out
 
 
-def webhook_failure_count(path):
-    """Previous consecutive_failures, or 0 when the field is absent or not a count."""
-    try:
-        with open(path) as handle:
-            doc = json.load(handle)
-    except (OSError, ValueError):
-        return 0
-    hook = doc.get("webhook") if isinstance(doc, dict) else None
-    if not isinstance(hook, dict):
-        return 0
-    count = hook.get("consecutive_failures")
-    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
-        return 0
-    return count
-
-
 def auth_header_present(headers):
     """True when the request would send a non-empty Authorization header. The value is ignored."""
     for key, value in (headers or {}).items():
@@ -152,6 +137,22 @@ def auth_header_present(headers):
         if isinstance(value, str) and value.strip():
             return True
     return False
+
+
+def retired_webhook(http):
+    """last-run webhook block after the receiver was retired.
+
+    Nothing was posted. Failure counts stay at zero so a leftover queue or an
+    old 401 streak cannot go red. Dropped stale rows are counts only.
+    """
+    public = webhook_public(http, 0, 0)
+    public["ok"] = None
+    public["status"] = "retired"
+    public["consecutive_failures"] = 0
+    public["attempts"] = 0
+    public["queued"] = 0
+    public["auth_header_present"] = None
+    return public
 
 
 def webhook_public(http, prior, pending_count):
@@ -1069,26 +1070,9 @@ def tag(s):
 
 # ---------------------------------------------------------------- main
 def ping():
-    """Webhook test: no scan, no state. Logs only the HTTP status."""
-    url = os.environ.get("SOLADA_WEBHOOK_URL", "").strip()
-    key = os.environ.get("SOLADA_WEBHOOK_KEY", "").strip()
-    missing = [n for n, v in (("SOLADA_WEBHOOK_URL", url), ("SOLADA_WEBHOOK_KEY", key)) if not v]
-    if missing:
-        print(f"ping: missing secret(s): {', '.join(missing)}")
-        return 1
-    body = {"reason": "ping", "names": [], "metrics": {}, "note": "Sightline pre-filter webhook test, no action needed"}
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST", headers={
-        "Content-Type": "application/json", "User-Agent": UA, "Authorization": f"Bearer {key}"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            status = r.status
-    except urllib.error.HTTPError as e:
-        status = e.code
-    except Exception as e:
-        print(f"ping: request failed ({type(e).__name__})")
-        return 1
-    print(f"ping: HTTP {status}")
-    return 0 if 200 <= status < 300 else 1
+    """No scan and no request. The webhook receiver was retired on 2026-11-21."""
+    print("ping: webhook receiver retired; no request sent")
+    return 0
 
 
 def main():
@@ -1100,8 +1084,8 @@ def main():
     ap.add_argument("--desk-data", default=None,
                     help="desk-data checkout root; solada/paper.json + log.json are read from here first "
                          "(default: parent of --data-dir), falling back to --repo (main)")
-    ap.add_argument("--ping", action="store_true", help="skip the scan; POST one test payload to the webhook and exit")
-    ap.add_argument("--dry-run", action="store_true", help="never POST the webhook")
+    ap.add_argument("--ping", action="store_true", help="skip the scan and exit; the retired webhook is not contacted")
+    ap.add_argument("--dry-run", action="store_true", help="evaluate and write dry-run output; do not update state")
     args = ap.parse_args()
     t_start = time.time()
     import koios_tx as _KT
@@ -1125,7 +1109,7 @@ def main():
     state.setdefault("fired", {})
     state.setdefault("kill_status", {})
     state.setdefault("kill_reported", {})  # ticker -> {metrics: {name: {value, line}}, at, recover_streak}
-    state.setdefault("pending_triggers", [])  # triggers whose webhook send failed; retried next run
+    state.setdefault("pending_triggers", [])  # leftover retry queue; drained and not posted
     for _tk in list(state["kill_reported"]):  # one-time migration from value-hash signatures
         _e = V.migrate_kill_entry(state["kill_reported"][_tk])
         if _e is None:
@@ -1474,20 +1458,21 @@ def main():
         new_flags = []
     print(f"flags: {len(new_flags)} new ({', '.join(sorted({f['kind'] for f in new_flags})) or 'none'}); calls {json.dumps(flag_calls)}")
 
-    # ---- primary webhook BEFORE the dev_checks budget. A kill line, launch, or whale move is not held
-    # for the 180s scan. Pending triggers from a failed earlier post are retried here. Vetoes are never
-    # included: they are not buy signals. dev_sell, if the scan finds one, is a separate post afterwards.
-    # queued_at stays in state.json. It is not part of the posted trigger.
+    # ---- record triggers BEFORE the dev_checks budget. A kill line, launch, or whale move is not held
+    # for the 180s scan. The webhook receiver was retired on 2026-11-21: nothing is posted.
+    # A queue left by earlier failed posts is recorded once, then dropped, so it cannot fire later.
+    # Vetoes are never included: they are not buy signals. dev_sell, if the scan finds one, is recorded
+    # afterwards and is not a post. queued_at is not part of the recorded trigger.
     NOPUB = ("key", "kill_sig", "kill_entry", "queued_at")
-    fresh_all, sent_any, flags_attached = [], False, False
-    prior_webhook_failures = webhook_failure_count(os.path.join(args.data_dir, "last-run.json"))
+    fresh_all = []
+    sent_any = False
 
     def settle(batch, retry_pending=True):
-        nonlocal sent_any, flags_attached
         batch = [t for t in (batch or []) if isinstance(t, dict) and t.get("key")]
         new_keys = {t["key"] for t in batch}
         new_kill = {t["name"] for t in batch if t.get("kind") == "kill_line"}
-        # A failed post stays pending for the next run. The dev_sell post does not retry it in this same run.
+        # Young queued rows are folded into this run's record. The dev_sell pass does not
+        # pull the queue again. Stale rows are counted and dropped.
         pending = []
         if retry_pending:
             pending = [t for t in state["pending_triggers"] if t.get("key") and t["key"] not in state["fired"] and t["key"] not in new_keys
@@ -1510,45 +1495,21 @@ def main():
         fresh_all.extend(fresh)
         if baseline:
             print(f"baseline run: {len(fresh)} would-be trigger(s) recorded, not sent")
-        payload = {"reason": "threshold", "names": sorted({t["name"] for t in fresh}),
-                   "metrics": {"at": now_iso(), "triggers": [{k: v for k, v in t.items() if k not in NOPUB} for t in fresh]}}
-        if new_flags and not flags_attached:
-            payload["metrics"]["flags"] = new_flags[:40]
-        sent = False
-        url = os.environ.get("SOLADA_WEBHOOK_URL", "").strip()
-        key = os.environ.get("SOLADA_WEBHOOK_KEY", "").strip()
-        if fresh and not baseline:
-            if args.dry_run:
-                print("dry-run: webhook not sent")
-            elif not url:
-                print("SOLADA_WEBHOOK_URL not set: skipping webhook")
-                http._note_webhook("unset", False)
-            else:
-                hdr = {"Authorization": f"Bearer {key}"} if key else {}
-                hdr["Idempotency-Key"] = idempotency_key(cfg, [t["key"] for t in fresh])
-                sent = http.post_webhook(url, payload, hdr)
-                print(f"webhook {'sent' if sent else 'FAILED (queued for retry next run)'}")
-                if sent:
-                    flags_attached = True
-        if sent or baseline or (fresh and args.dry_run is False and not url):
+        elif fresh and args.dry_run:
+            print(f"dry-run: {len(fresh)} trigger(s) not sent")
+        elif fresh:
+            print(f"webhook retired: {len(fresh)} trigger(s) recorded, not sent")
+        # Not a dry run: mark this batch fired and drop the retry queue. Nothing is posted.
+        if not args.dry_run and (fresh or baseline or retry_pending):
             for t in fresh:
                 state["fired"][t["key"]] = now_iso()
                 if t.get("kind") == "kill_line":
                     state["kill_reported"][t["name"]] = {**(t.get("kill_entry") or {}), "at": now_iso()}
-            done = {t["key"] for t in fresh}
             if retry_pending:
                 state["pending_triggers"] = []
             else:
+                done = {t["key"] for t in fresh}
                 state["pending_triggers"] = [t for t in state["pending_triggers"] if t.get("key") not in done]
-        elif fresh and not args.dry_run:
-            stamped = with_queued_at(fresh, now_iso())
-            if retry_pending:
-                state["pending_triggers"] = stamped[-200:]
-            else:
-                have = {t.get("key") for t in state["pending_triggers"]}
-                state["pending_triggers"] = (list(state["pending_triggers"]) + [t for t in stamped if t["key"] not in have])[-200:]
-        if sent:
-            sent_any = True
         return fresh
 
     def trim_fired():
@@ -1563,10 +1524,10 @@ def main():
         # SPD-47: per-ticker kill-line status for Snek (desk-data only; lines from paper.json + log.json kill_lines)
         write_json(ks_path, kill_status, indent=1, sort_keys=True)
 
-    # ---- phase-1 dev checks. Own wall-clock budget, AFTER the primary webhook, so that post does not
+    # ---- phase-1 dev checks. Own wall-clock budget, AFTER triggers are recorded, so the record does not
     # wait on budget_s. Does not set http.deadline (a Koios 429 here must not trip the breaker).
     # The deadline leaves the whale / big_moves / liquidity reserves inside run start + 720s.
-    # Errors are swallowed: a failure here must not undo the webhook, state.json or kill_status.json.
+    # Errors are swallowed: a failure here must not undo state.json or kill_status.json.
     dev_summary = None
     dev_triggers = []
     if DC.dc_cfg(cfg).get("enabled", True):
@@ -1613,7 +1574,7 @@ def main():
             "market_age_min": market_age_min, "ada_usd": ada_usd, "whale": {k: v for k, v in (whale_summary or {}).items()},
             "first_block_hits": fb_hits, "triggers": [{k: v for k, v in t.items() if k not in NOPUB} for t in fresh],
             "webhook_sent": sent_any,
-            "webhook": webhook_public(http, prior_webhook_failures, len(state["pending_triggers"])),
+            "webhook": retired_webhook(http),
             "flags_new": len(new_flags), "dev_checks": dev_summary,
             "big_moves": big_moves, "whale_ledger": whale_ledger, "liquidity_moves": liquidity,
             "vetoes": veto_summary, "sw01": sw01_summary,
@@ -1697,10 +1658,11 @@ def main():
     except (SystemExit, Exception) as e:
         http._fail("vetoes", type(e).__name__)
 
-    # ---- SW-01 candidate detector. Own webhook reason, after the research files exist.
-    # A baseline run sends nothing, same as the other triggers. Dry-run does not post and
-    # does not lock a policy. Any error is logged and skipped; k, y, aa, kill lines, and
-    # the threshold / dev_sell payloads are left as they were.
+    # ---- SW-01 candidate detector. Recorded after the research files exist. The webhook
+    # receiver was retired, so this does not POST. An empty URL is the record-without-sending
+    # path: the row is marked in state and is not left queued. Dry-run does not lock a policy.
+    # Any error is logged and skipped; k, y, aa, kill lines, and the recorded threshold /
+    # dev_sell rows are left as they were.
     sw01_summary = None
     if not baseline:
         try:
@@ -1719,12 +1681,8 @@ def main():
                     "sent": False,
                 }
             else:
-                sw01_summary = sw01.deliver(
-                    http, cfg, state, decision,
-                    os.environ.get("SOLADA_WEBHOOK_URL", ""),
-                    os.environ.get("SOLADA_WEBHOOK_KEY", ""),
-                )
-                sw01_summary["sent"] = True
+                sw01_summary = sw01.deliver(http, cfg, state, decision, "", "")
+                sw01_summary["sent"] = False
                 write_json(state_path, state, indent=1, sort_keys=True)
             print(f"sw01: {json.dumps({k: sw01_summary[k] for k in sw01_summary if k != 'pending'})}")
         except (SystemExit, Exception) as e:

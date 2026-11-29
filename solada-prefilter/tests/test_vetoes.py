@@ -363,21 +363,24 @@ class FailSoft(unittest.TestCase):
                 4000) + [boom, hook], dry=False, env={"SOLADA_WEBHOOK_URL": "https://example.invalid/h"})
             self.assertTrue(os.path.exists(os.path.join(d, "state.json")))
             self.assertIsNone(run["vetoes"])
-            self.assertTrue(run["webhook_sent"])
-        self.assertTrue(sent)
-        self.assertNotIn("vetoes", json.dumps(sent[0]))
+            self.assertFalse(run["webhook_sent"])
+            self.assertEqual(run["webhook"]["consecutive_failures"], 0)
+            self.assertIn("kill_line", [t["kind"] for t in run["triggers"]])
+        self.assertEqual(sent, [])
+        self.assertNotIn("vetoes", json.dumps(run["triggers"]))
 
-    def test_primary_webhook_fires_before_the_dev_check_budget(self):
+    def test_triggers_are_recorded_before_the_dev_check_budget(self):
         order = []
 
         def post(self, url, body, h=None):
-            order.append(("webhook", [t["kind"] for t in body["metrics"]["triggers"]]))
-            if "vetoes" in json.dumps(body):
-                order.append("leaked")
+            order.append("posted")
             return True
 
         def dc_run(*a, **k):
             order.append("dev")
+            st = json.load(open(os.path.join(d, "state.json")))
+            self.assertTrue(any(key.startswith("kill:") for key in st.get("fired", {})))
+            self.assertNotIn("devsell:U:1", st.get("fired", {}))
             # Omitting deadline, or passing None, lets dev_checks run without the shared cap.
             self.assertIsInstance(k.get("deadline"), (int, float))
             self.assertGreater(k["deadline"], time.time() - 1)
@@ -392,14 +395,15 @@ class FailSoft(unittest.TestCase):
             patches = kill_patches(tracked, 4000) + [
                 mock.patch.object(P.Http, "post_webhook", post),
                 mock.patch.object(P.DC, "run", dc_run)]
-            run_main(d, quiet_req, patches, dry=False, env={"SOLADA_WEBHOOK_URL": "https://example.invalid/h"})
-        self.assertEqual(order[0][0], "webhook")
-        self.assertIn("kill_line", order[0][1])
-        self.assertNotIn("dev_sell", order[0][1])
-        self.assertEqual(order[1], "dev")
-        self.assertEqual(order[2][0], "webhook")
-        self.assertEqual(order[2][1], ["dev_sell"])
-        self.assertNotIn("leaked", order)
+            run = run_main(d, quiet_req, patches, dry=False, env={"SOLADA_WEBHOOK_URL": "https://example.invalid/h"})
+            st = json.load(open(os.path.join(d, "state.json")))
+        self.assertEqual(order, ["dev"])
+        self.assertNotIn("posted", order)
+        self.assertIn("devsell:U:1", st["fired"])
+        self.assertTrue(any(key.startswith("kill:") for key in st["fired"]))
+        self.assertEqual(st["pending_triggers"], [])
+        self.assertFalse(run["webhook_sent"])
+        self.assertNotIn("vetoes", json.dumps(run["triggers"]))
         src = open(os.path.join(SRC, "prefilter.py")).read()
         self.assertIn('deadline=job_deadline(cfg, t_start, time.time(), "dev_checks")', src)
 
