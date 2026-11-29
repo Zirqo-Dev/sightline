@@ -1,11 +1,11 @@
 {
- "at": "2026-11-29T03:12:45Z",
+ "at": "2026-11-29T05:12:08Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14261955,
+ "height": 14262145,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 1112.480546,
+ "ada_balance": 698.617626,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 310000646762,
@@ -65,7 +65,7 @@
   "MISS": 8375000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1411351168727,
+  "NIGHT": 1414024331200,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -86,12 +86,12 @@
   "SHARKY": 7293645927304,
   "SNEK": 10537396,
   "SOLABLUE": 1438534570029,
-  "SOLADA": 24260946,
+  "SOLADA": 24000000,
   "STABLE": 20165843834023,
   "STRIKE": 549321,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
-  "SURGE": 143329979813,
+  "SURGE": 145064712241,
   "Shadow Snek": 10000,
   "Snekgirl": 1034273438,
   "TOMZOEY": 37023774874791,
@@ -176,7 +176,7 @@
   "MISS": 8375000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1411351168727,
+  "NIGHT": 1414024331200,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -197,12 +197,12 @@
   "SHARKY": 7293645927304,
   "SNEK": 10537396,
   "SOLABLUE": 1438534570029,
-  "SOLADA": 24260946,
+  "SOLADA": 24000000,
   "STABLE": 20165843834023,
   "STRIKE": 549321,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
-  "SURGE": 143329979813,
+  "SURGE": 145064712241,
   "Shadow Snek": 10000,
   "Snekgirl": 1034273438,
   "TOMZOEY": 37023774874791,
@@ -522,7 +522,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1411351168727
+   "qty": 1414024331200
   },
   {
    "token": "NIKY",
@@ -627,7 +627,7 @@
   {
    "token": "SOLADA",
    "policy": "e7c77b27",
-   "qty": 24260946
+   "qty": 24000000
   },
   {
    "token": "STABLE",
@@ -652,7 +652,7 @@
   {
    "token": "SURGE",
    "policy": "e992ef75",
-   "qty": 143329979813
+   "qty": 145064712241
   },
   {
    "token": "Shadow Snek",
@@ -13215,6 +13215,33 @@
    "closed_tx": "8a45eebc6d",
    "closed_at": "2026-11-29T02:59:45Z",
    "filled_ada": -5.68
+  },
+  "b884544ef0#0": {
+   "ref_short": "b884544ef0#0",
+   "token": "SOLADA",
+   "qty_raw": 260946,
+   "ada": 4.5,
+   "status": "filled",
+   "opened_tx": "b884544ef0",
+   "opened_at": "2026-11-29T03:12:59Z",
+   "own_stake": true,
+   "closed_tx": "2fea655301",
+   "closed_at": "2026-11-29T03:12:59Z",
+   "filled_ada": 561.795373
+  },
+  "7368744f6c#0": {
+   "ref_short": "7368744f6c#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "7368744f6c",
+   "opened_at": "2026-11-29T03:37:54Z",
+   "own_stake": true,
+   "closed_tx": "62469854d2",
+   "closed_at": "2026-11-29T03:37:54Z",
+   "filled_token": "SURGE",
+   "filled_qty": 1734732428
   }
  },
  "rows": [
@@ -40071,6 +40098,100 @@
    "qty": 907169945,
    "ada_leg": null,
    "counterparty_tag": "w-8b9d6b2c"
+  },
+  {
+   "time": "2026-11-29T03:12:59Z",
+   "tx_short": "b884544ef0",
+   "kind": "order_open",
+   "token": "SOLADA",
+   "qty": 260946,
+   "ada_leg": 4.5,
+   "counterparty_tag": null,
+   "order_ref_short": "b884544ef0#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-11-29T03:12:59Z",
+   "tx_short": "2fea655301",
+   "kind": "order_fill",
+   "token": "SOLADA",
+   "qty": 260946,
+   "ada_leg": 561.795373,
+   "counterparty_tag": null,
+   "order_ref_short": "b884544ef0#0",
+   "order_status": "filled"
+  },
+  {
+   "time": "2026-11-29T03:23:51Z",
+   "tx_short": "6abdf3b4d7",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 639431200,
+   "ada_leg": 251.853382,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-11-29T03:25:44Z",
+   "tx_short": "60ca537cfb",
+   "kind": "transfer_in",
+   "token": "NIGHT",
+   "qty": 362588309,
+   "ada_leg": null,
+   "counterparty_tag": "w-31ae5b07"
+  },
+  {
+   "time": "2026-11-29T03:26:35Z",
+   "tx_short": "828b065f59",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 517067769,
+   "ada_leg": 201.853081,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-11-29T03:34:43Z",
+   "tx_short": "35ce9f57d4",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 644500040,
+   "ada_leg": 251.421042,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-11-29T03:37:54Z",
+   "tx_short": "7368744f6c",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "7368744f6c#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-11-29T03:37:54Z",
+   "tx_short": "62469854d2",
+   "kind": "order_fill",
+   "token": "SURGE",
+   "qty": 1734732428,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "7368744f6c#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-11-29T04:10:26Z",
+   "tx_short": "fb4cd1de1b",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 509575155,
+   "ada_leg": 201.421042,
+   "counterparty_tag": null,
+   "direction": "buy"
   }
  ],
  "capped": false,
