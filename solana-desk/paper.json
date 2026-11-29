@@ -7,7 +7,7 @@
  "disclaimer": "Paper trading only. No real orders. Research only, not advice.",
  "ticket_size": 0.5,
  "default_window_hours": 2.0,
- "generated_at": "2026-11-29T15:30:29Z",
+ "generated_at": "2026-11-29T16:00:34Z",
  "cfg_version": "v1-v6.5",
  "open": [],
  "closed": [
@@ -39984,6 +39984,8 @@
  "stats": {
   "model": "v3-exit-aware",
   "started_at": "2026-10-29T00:30:25Z",
+  "void_rule": "provider-outage-cap-v1",
+  "outage_cap": 0.25,
   "windows": {
    "7": {
     "counted_closes": 183,
@@ -39991,7 +39993,40 @@
     "wins": 78,
     "older_closes": 0,
     "older_net_pnl": 0,
-    "older_labels": {}
+    "older_labels": {},
+    "with_outage_days": {
+     "counted_closes": 183,
+     "net_pnl": -12.570386447,
+     "decision": {
+      "decision": "CONTINUE",
+      "f_closes": 53,
+      "f_exp": -0.07529496441509435,
+      "r_exp": -0.2410677794883721,
+      "trimmed_warning": false
+     }
+    },
+    "without_outage_days": {
+     "counted_closes": 183,
+     "net_pnl": -12.570386447,
+     "decision": {
+      "decision": "CONTINUE",
+      "f_closes": 53,
+      "f_exp": -0.07529496441509435,
+      "r_exp": -0.2410677794883721,
+      "trimmed_warning": false
+     }
+    },
+    "oct31_void_window": {
+     "counted_closes": 0,
+     "net_pnl": 0,
+     "decision": {
+      "decision": "CONTINUE",
+      "f_closes": 0,
+      "f_exp": 0.0,
+      "r_exp": 0.0,
+      "trimmed_warning": false
+     }
+    }
    },
    "28": {
     "counted_closes": 469,
@@ -39999,7 +40034,40 @@
     "wins": 197,
     "older_closes": 0,
     "older_net_pnl": 0,
-    "older_labels": {}
+    "older_labels": {},
+    "with_outage_days": {
+     "counted_closes": 469,
+     "net_pnl": -41.213595603,
+     "decision": {
+      "decision": "KILL_LOSES_MONEY",
+      "f_closes": 185,
+      "f_exp": -0.1380583059891892,
+      "r_exp": -0.2038277746067416,
+      "trimmed_warning": false
+     }
+    },
+    "without_outage_days": {
+     "counted_closes": 469,
+     "net_pnl": -41.213595603,
+     "decision": {
+      "decision": "KILL_LOSES_MONEY",
+      "f_closes": 185,
+      "f_exp": -0.1380583059891892,
+      "r_exp": -0.2038277746067416,
+      "trimmed_warning": false
+     }
+    },
+    "oct31_void_window": {
+     "counted_closes": 0,
+     "net_pnl": 0,
+     "decision": {
+      "decision": "STOP_FILTERS_TOO_STRICT",
+      "f_closes": 0,
+      "f_exp": 0.0,
+      "r_exp": 0.0,
+      "trimmed_warning": false
+     }
+    }
    }
   }
  },
@@ -40014,7 +40082,7 @@
   },
   {
    "id": "void",
-   "rule": "No new entries when data failures > 10% today or after a loop outage > 2h"
+   "rule": "New entries are voided when data failures exceed 10% today, or after a loop outage over 2h. From 2026-12-01T00:00:00Z, a RugCheck provider outage skips that lead. If those skips exceed 25% of the day's checks, new entries are voided (provider_outage_cap). Earlier days are not rewritten."
   },
   {
    "id": "costs",
@@ -40031,11 +40099,6 @@
    "at": "2026-11-25T16:30:42Z",
    "type": "refill",
    "note": "owner-approved refill Nov 25 2026: F +9.885060316, R +9.604974011, S +9.637371313"
-  },
-  {
-   "at": "2026-11-29T11:00:42Z",
-   "type": "void",
-   "note": "data_failures_over_10pct"
   },
   {
    "at": "2026-11-29T11:30:30Z",
@@ -40079,6 +40142,11 @@
   },
   {
    "at": "2026-11-29T15:30:29Z",
+   "type": "void",
+   "note": "data_failures_over_10pct"
+  },
+  {
+   "at": "2026-11-29T16:00:34Z",
    "type": "void",
    "note": "data_failures_over_10pct"
   },
