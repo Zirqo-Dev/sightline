@@ -13,31 +13,32 @@ name: Solada prefilter
 # private working data (full stake keys, sniper positions) rides in the same Actions
 # cache as the whale snapshot (flags-cache.json) and the rugger blacklist
 # (rugger-blacklist.json). Those files are never committed.
-# The primary webhook fires before dev_checks. dev_checks.json then gets its own
+# Triggers are recorded before dev_checks. Nothing is posted: the webhook receiver was
+# retired on 2026-11-21. dev_checks.json then gets its own
 # budget_s (180; Koios 36 / Blockfrost 50 unchanged) and yields if the run-start+720s
 # cap cannot also hold whale_ledger (90), big_moves (150 reserved) and liquidity_moves (50).
 # liquidity_moves still gets that 50s from the moment it starts if an earlier slice overran
 # the reserve, and stops by run start + 770s. vetoes.json is derived afterwards. Research
 # only, never a buy signal.
-# SW-01 (solada-prefilter/sw01.py) may POST reason sw01_candidate, and later sw01_exit,
-# after those files are written. Fail-soft: an error is logged and skipped. It does not
+# SW-01 (solada-prefilter/sw01.py) records sw01_candidate, and later sw01_exit, after those
+# files are written. It does not POST. Fail-soft: an error is logged and skipped. It does not
 # change rules k, y, aa, kill lines, verdicts, or the threshold and dev_sell reasons.
 # After that, est_log.py appends holder counts and kill lines for the EST-01 universe,
 # and x_buzz_shortlist.py names the next X buzz rows inside the existing read budget.
 # Both are log-only. They do not post, and they do not change a kill line or a verdict.
 # Job budget is 20 min. The scan process is killed at 780s. The remaining time is checkout,
 # setup, tests, cache, the privacy guard, and the commit/push retries. Cancelling during
-# that commit would drop state.json and re-send triggers.
+# that commit would drop state.json. The next run records triggers and does not post.
 
 on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "true = evaluate but never POST the webhook"
+        description: "true = evaluate and write dry-run output; do not update state"
         required: false
         default: "false"
       ping:
-        description: "true = skip the scan and only POST a test payload to the webhook"
+        description: "true = skip the scan and exit; the retired webhook is not contacted"
         required: false
         default: "false"
 
@@ -58,11 +59,8 @@ jobs:
         with:
           ref: main
           path: code
-      - name: Webhook ping (no scan, no state)
+      - name: Ping (no scan, no state, no request)
         if: github.event.inputs.ping == 'true'
-        env:
-          SOLADA_WEBHOOK_URL: ${{ secrets.SOLADA_WEBHOOK_URL }}
-          SOLADA_WEBHOOK_KEY: ${{ secrets.SOLADA_WEBHOOK_KEY }}
         working-directory: code
         run: python3 solada-prefilter/prefilter.py --ping --data-dir /tmp/unused
       - name: Check out desk-data (state + results)
@@ -102,8 +100,6 @@ jobs:
           BLOCKFROST_PROJECT_ID: ${{ secrets.BLOCKFROST_PROJECT_ID }}
           SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
           HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
-          SOLADA_WEBHOOK_URL: ${{ secrets.SOLADA_WEBHOOK_URL }}
-          SOLADA_WEBHOOK_KEY: ${{ secrets.SOLADA_WEBHOOK_KEY }}
           PREFILTER_CACHE_DIR: ${{ runner.temp }}/prefilter-cache
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
           # existing secret (no new one): big_moves.py drops owner wallets matching these patterns in memory, never printed
@@ -116,7 +112,6 @@ jobs:
         working-directory: code
         run: |
           [ -z "$BLOCKFROST_PROJECT_ID" ] && echo "::warning::BLOCKFROST_PROJECT_ID not set; using Koios"
-          [ -z "$SOLADA_WEBHOOK_URL" ] && echo "::warning::SOLADA_WEBHOOK_URL not set; triggers are logged, not sent"
           flag=""; [ "$DRY_RUN" = "true" ] && flag="--dry-run"
           # 780s process kill. Earlier slices stop at 720s. A late liquidity slice may run
           # until 770s, leaving ~10s to flush JSON. The 20 min job then still has room

@@ -30,12 +30,12 @@ the commit that added its file to main are ignored.
 ua-f1-data can skip a commit when a run has nothing new, so that branch is
 judged from the later of its tip and its last success.
 
-Two extra flags are recorded and do not change status or missed_count. One
-is an nft-data snapshot saved as ok whose Ethereum or Base lane screened no
-collections, unless that lane stopped for budget or deadline. The other is
-N consecutive prefilter webhook failures, read from desk-data last-run.json
-when that field exists and the file is recent. Hoodscout's snapshot commits
-are not in this repo, so that check is not made here.
+One extra flag is recorded and does not change status or missed_count: an
+nft-data snapshot saved as ok whose Ethereum or Base lane screened no
+collections, unless that lane stopped for budget or deadline. The prefilter
+webhook receiver was retired on 2026-11-21. A missing webhook field, a stale
+webhook record, or a leftover failure count is not a flag. Hoodscout's
+snapshot commits are not in this repo, so that check is not made here.
 """
 
 from __future__ import annotations
@@ -70,12 +70,9 @@ SLOT_SKEW = timedelta(minutes=2)
 DAY_MINUTES = 24 * 60
 DISABLED_STATES = {"disabled_inactivity", "disabled_manually"}
 WAITING_FOR_FIRST = "waiting for first scheduled run"
-# Three failed prefilter posts in a row. One miss still retries.
-WEBHOOK_FAIL_FLAG = 3
 _NFT_LANES = ("ethereum", "base")
 _FLAG_FIELDS = {
     "nft_empty_lane": {"code", "level", "lane", "screened"},
-    "webhook_consecutive_failures": {"code", "level", "count"},
 }
 _STATES = DISABLED_STATES | {"active", "disabled_fork", "deleted"}
 
@@ -639,23 +636,6 @@ def nft_empty_lanes(status):
     return empty
 
 
-def webhook_fail_count(doc):
-    """consecutive_failures from a prefilter last-run, or None when it is absent.
-
-    A missing file, a missing field, or a value that is not a count is None.
-    That keeps this check quiet until the field is written.
-    """
-    if not isinstance(doc, dict):
-        return None
-    hook = doc.get("webhook")
-    if not isinstance(hook, dict):
-        return None
-    count = hook.get("consecutive_failures")
-    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
-        return None
-    return count
-
-
 def _recent_enough(doc, now, key):
     """True when the document has no stamp, or the stamp is within six hours.
 
@@ -670,16 +650,18 @@ def _recent_enough(doc, now, key):
     return now - stamp <= _FLAG_MAX_AGE
 
 
-def health_flags(nft_status, prefilter_run, fail_after=WEBHOOK_FAIL_FLAG, now=None):
-    """Report-only flags. They do not change status, misses, or a lane."""
+def health_flags(nft_status, prefilter_run, now=None):
+    """Report-only flags. They do not change status, misses, or a lane.
+
+    prefilter_run is accepted so callers can keep passing last-run.json.
+    The retired webhook path does not raise a flag: no webhook data, a stale
+    record, and a leftover consecutive_failures count are all quiet.
+    """
+    del prefilter_run
     flags = []
     if _recent_enough(nft_status, now, "ran_at"):
         for lane in nft_empty_lanes(nft_status):
             flags.append({"code": "nft_empty_lane", "level": "red", "lane": lane, "screened": 0})
-    if _recent_enough(prefilter_run, now, "at"):
-        count = webhook_fail_count(prefilter_run)
-        if count is not None and count >= fail_after:
-            flags.append({"code": "webhook_consecutive_failures", "level": "red", "count": count})
     return flags
 
 
@@ -801,13 +783,10 @@ def assert_public(doc):
             _reject("has a bad flag")
         if set(flag) != _FLAG_FIELDS[flag["code"]] or flag.get("level") != "red":
             _reject("has a bad flag")
-        if flag["code"] == "nft_empty_lane":
-            if flag.get("lane") not in _NFT_LANES or flag.get("screened") != 0:
-                _reject("has a bad flag")
-        else:
-            count = flag.get("count")
-            if isinstance(count, bool) or not isinstance(count, int) or count < WEBHOOK_FAIL_FLAG:
-                _reject("has a bad flag")
+        if flag["code"] != "nft_empty_lane":
+            _reject("has a bad flag")
+        if flag.get("lane") not in _NFT_LANES or flag.get("screened") != 0:
+            _reject("has a bad flag")
     _walk_keys(doc, "$")
     for row in doc["workflows"]:
         if not isinstance(row, dict) or set(row) != _WF_KEYS:

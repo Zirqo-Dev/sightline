@@ -667,43 +667,31 @@ class Flags(unittest.TestCase):
         )
         self.assertEqual(doc["flags"], [])
 
-    def test_webhook_failures_flag_at_three_and_ignore_a_missing_field(self):
-        quiet = health(
-            [spec(DESK, "Solana desk scan", ["*/30 * * * *"])],
-            {DESK: [run(-5)]},
-            prefilter_run={"webhook": {"consecutive_failures": 2, "status": 503}},
+    def test_retired_webhook_data_does_not_raise_the_webhook_flag(self):
+        workflows = [spec(DESK, "Solana desk scan", ["*/30 * * * *"])]
+        runs = {DESK: [run(-5)]}
+        none = health(workflows, runs)
+        absent = health(workflows, runs, prefilter_run={"at": "2026-11-20T12:00:00Z"})
+        broken = health(workflows, runs, prefilter_run={"webhook": {"consecutive_failures": "3"}})
+        fresh = health(
+            workflows, runs,
+            prefilter_run={"at": at(timedelta(hours=-1)), "webhook": {"consecutive_failures": 47, "status": 401, "queued": 13}},
         )
-        loud = health(
-            [spec(DESK, "Solana desk scan", ["*/30 * * * *"])],
-            {DESK: [run(-5)]},
-            prefilter_run={"webhook": {"consecutive_failures": 3, "status": 503}},
-        )
-        absent = health(
-            [spec(DESK, "Solana desk scan", ["*/30 * * * *"])],
-            {DESK: [run(-5)]},
-            prefilter_run={"at": "2026-11-20T12:00:00Z"},
-        )
-        broken = health(
-            [spec(DESK, "Solana desk scan", ["*/30 * * * *"])],
-            {DESK: [run(-5)]},
-            prefilter_run={"webhook": {"consecutive_failures": "3"}},
-        )
-        self.assertEqual(quiet["flags"], [])
-        self.assertEqual(loud["flags"], [{"code": "webhook_consecutive_failures", "level": "red", "count": 3}])
-        self.assertEqual(absent["flags"], [])
-        self.assertEqual(broken["flags"], [])
-        self.assertEqual(loud["workflows"][0]["missed_count"], quiet["workflows"][0]["missed_count"])
-        self.assertEqual(loud["status"], quiet["status"])
-        heartbeat.assert_public(loud)
         stale = health(
-            [spec(DESK, "Solana desk scan", ["*/30 * * * *"])],
-            {DESK: [run(-5)]},
+            workflows, runs,
             nft_status={"status": "ok", "ran_at": at(timedelta(hours=-7)), "by_chain": {
                 "ethereum": {"screened": 0, "calls": 280, "requested": True, "stop": "call_cap"},
             }},
             prefilter_run={"at": at(timedelta(hours=-7)), "webhook": {"consecutive_failures": 9}},
         )
+        for doc in (none, absent, broken, fresh, stale):
+            self.assertFalse(any(flag["code"] == "webhook_consecutive_failures" for flag in doc["flags"]))
+        self.assertEqual(absent["flags"], [])
+        self.assertEqual(fresh["flags"], [])
         self.assertEqual(stale["flags"], [])
+        self.assertEqual(fresh["workflows"][0]["missed_count"], none["workflows"][0]["missed_count"])
+        self.assertEqual(fresh["status"], none["status"])
+        heartbeat.assert_public(fresh)
 
     def test_zero_runs_created_today_and_manual_runs_do_not_change_the_miss_count(self):
         # No run yet. The due slots are still missed. The flag is separate from that red.
@@ -749,7 +737,7 @@ class Flags(unittest.TestCase):
         self.assertEqual(manual["status"], plain_manual["status"])
         self.assertEqual(manual["workflows"][0]["status"], plain_manual["workflows"][0]["status"])
         self.assertTrue(any(flag["code"] == "nft_empty_lane" for flag in manual["flags"]))
-        self.assertTrue(any(flag["code"] == "webhook_consecutive_failures" for flag in manual["flags"]))
+        self.assertFalse(any(flag["code"] == "webhook_consecutive_failures" for flag in manual["flags"]))
         filled_runs = {DESK: [run(-20, "success", "workflow_dispatch", "main")]}
         plain_filled = health([partial], filled_runs)
         filled = health([partial], filled_runs, nft_status=nft)

@@ -336,28 +336,27 @@ class WebhookDelivery(unittest.TestCase):
         self.assertEqual(a, P.idempotency_key(cfg, ["a", "b"], now=7200 * 10 + 7000))
         self.assertNotEqual(a, P.idempotency_key(cfg, ["a", "b"], now=7200 * 11 + 1))
 
-    def test_failed_send_queues_and_retries_next_run(self):
+    def test_triggers_are_recorded_and_the_queue_is_not_kept(self):
         sent = []
-        results = iter([False, True])
 
         def post(self_, url, body, headers=None):
             sent.append((body, headers))
-            return next(results)
+            return False
         with tempfile.TemporaryDirectory() as d:
             fresh_state(d)
-            env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/hook"}
+            env = {"SOLADA_WEBHOOK_URL": "https://example.invalid/hook", "SOLADA_WEBHOOK_KEY": "not-used"}
             pw = mock.patch.object(P.Http, "post_webhook", post)
-            run_main(d, quiet_req, kill_patches(fake_tracked(), 4200) + [pw], dry=False, env=env)
+            run = run_main(d, quiet_req, kill_patches(fake_tracked(), 4200) + [pw], dry=False, env=env)
             st = json.load(open(os.path.join(d, "state.json")))
-            self.assertEqual([t["name"] for t in st["pending_triggers"]], ["FAKEKL"])
-            self.assertNotIn("FAKEKL", st.get("kill_reported", {}))
-            # next run: the name no longer crosses (no fresh trigger), but the queued one is retried
-            pw = mock.patch.object(P.Http, "post_webhook", post)
+            self.assertEqual(sent, [])
+            self.assertEqual(st["pending_triggers"], [])
+            self.assertIn("FAKEKL", st.get("kill_reported", {}))
+            self.assertFalse(run["webhook_sent"])
+            self.assertEqual(run["webhook"]["consecutive_failures"], 0)
+            self.assertEqual(run["webhook"]["queued"], 0)
             run_main(d, quiet_req, kill_patches({}, None) + [pw], dry=False, env=env)
             st = json.load(open(os.path.join(d, "state.json")))
-        self.assertEqual(len(sent), 2)
-        self.assertEqual([t["name"] for t in sent[1][0]["metrics"]["triggers"]], ["FAKEKL"])
-        self.assertIn("Idempotency-Key", sent[1][1])
+        self.assertEqual(sent, [])
         self.assertEqual(st["pending_triggers"], [])
         self.assertIn("FAKEKL", st["kill_reported"])
         self.assertTrue(any(k.startswith("kill:FAKEKL:") for k in st["fired"]))

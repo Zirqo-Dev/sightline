@@ -47,8 +47,9 @@ class Revert1ResearchAfterWebhook(unittest.TestCase):
             st0 = os.path.getmtime(os.path.join(d, "state.json"))
             os.utime(os.path.join(d, "state.json"), (st0 - 100, st0 - 100))
             run_main(d, quiet_req, ser_run(4000) + [ok_hook(log), mock.patch.object(BM, "run", bm)], dry=False, env=HOOK)
-        self.assertEqual(log[:2], ["webhook", "research"])
-        self.assertEqual(log[2], ("state_written", True, True))
+        self.assertEqual(log[0], "research")
+        self.assertEqual(log[1], ("state_written", True, True))
+        self.assertNotIn("webhook", log)
 
 
 class Revert2WholeTokenMask(unittest.TestCase):
@@ -332,7 +333,9 @@ class SF7FlagsAssert(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(d, "flags.json")))
             self.assertTrue(os.path.exists(os.path.join(d, "state.json")))
         self.assertEqual(kills(run), ["SER"])
-        self.assertEqual(log, ["webhook"])
+        self.assertEqual(log, [])
+        self.assertFalse(run["webhook_sent"])
+        self.assertEqual(run["webhook"]["consecutive_failures"], 0)
 
 
 class SF8FlagsTxInfo(unittest.TestCase):
