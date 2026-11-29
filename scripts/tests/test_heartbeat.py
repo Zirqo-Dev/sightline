@@ -746,5 +746,308 @@ class Flags(unittest.TestCase):
         self.assertEqual(filled["status"], plain_filled["status"])
 
 
+FORE = ".github/workflows/run-forensics.yml"
+FORE_CRON = "30 8 * * *"
+
+
+def _iso(moment):
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _fore_run(moment, conclusion="success", event="schedule", head_branch="main"):
+    return {
+        "at": _iso(moment),
+        "conclusion": conclusion,
+        "event": event,
+        "head_branch": head_branch,
+    }
+
+
+def _fore_doc(runs, now, commits_age=timedelta(minutes=-4), created_at=None):
+    item = spec(FORE, "Solana forensics", [FORE_CRON], "desk-data")
+    if created_at is not None:
+        item["created_at"] = _iso(created_at)
+        item["main_added_at"] = _iso(created_at)
+    return heartbeat.build_health(
+        [item],
+        {FORE: runs},
+        {"desk-data": _iso(now + commits_age)},
+        now,
+        main_commit_at=now,
+    )
+
+
+class ForensicsGrace(unittest.TestCase):
+    def test_a_run_twelve_hours_late_is_green(self):
+        # Cron is 08:30Z. Yesterday's success was also 12h late. Today's
+        # success at 20:30 is 12h late. At 22:40 the 14h grace has passed,
+        # so today's slot is due, and that success still covers it.
+        slot = datetime(2026, 11, 11, 8, 30, tzinfo=timezone.utc)
+        run_at = slot + timedelta(hours=12)
+        previous = run_at - timedelta(hours=24)
+        runs = [_fore_run(run_at), _fore_run(previous)]
+        now = slot + timedelta(hours=14, minutes=10)
+        doc = _fore_doc(runs, now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["grace_minutes"], 14 * 60)
+        self.assertEqual(row["interval_minutes"], 24 * 60)
+        self.assertEqual(row["missed_count"], 0)
+        self.assertFalse(row["missed_slot"])
+        self.assertEqual(row["status"], "green")
+        self.assertEqual(doc["status"], "green")
+        self.assertFalse(row["data_branch"]["stale"])
+        heartbeat.assert_public(doc)
+
+        # Still green while the 14h grace is open, five minutes after the late run.
+        early = _fore_doc(runs, run_at + timedelta(minutes=5))
+        self.assertEqual(early["workflows"][0]["status"], "green")
+        self.assertEqual(early["workflows"][0]["missed_count"], 0)
+
+    def test_failed_schedule_then_pr_success_stays_red(self):
+        # Inside the 14h grace, with yesterday covered, so a green row would
+        # mean the newer success ended the failure streak.
+        slot = datetime(2026, 11, 11, 8, 30, tzinfo=timezone.utc)
+        now = slot + timedelta(hours=10)
+        previous = _fore_run(datetime(2026, 11, 10, 20, 30, tzinfo=timezone.utc))
+        failed = _fore_run(slot + timedelta(hours=2), conclusion="failure", event="schedule")
+        pr = _fore_run(
+            slot + timedelta(hours=4), conclusion="success", event="pull_request", head_branch="feature",
+        )
+        doc = _fore_doc([pr, failed, previous], now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["last_event"], "pull_request")
+        self.assertEqual(row["last_conclusion"], "success")
+        self.assertEqual(row["missed_count"], 0)
+        self.assertEqual(row["consecutive_failures"], 1)
+        self.assertEqual(row["status"], "red")
+
+        off = _fore_run(
+            slot + timedelta(hours=4), conclusion="success", event="workflow_dispatch", head_branch="feature",
+        )
+        off_doc = _fore_doc([off, failed, previous], now)
+        self.assertEqual(off_doc["workflows"][0]["consecutive_failures"], 1)
+        self.assertEqual(off_doc["workflows"][0]["status"], "red")
+
+        # A later dispatch that succeeded on main does end the streak.
+        main = _fore_run(slot + timedelta(hours=4), event="workflow_dispatch", head_branch="main")
+        cleared = _fore_doc([main, failed, previous], now)
+        self.assertEqual(cleared["workflows"][0]["consecutive_failures"], 0)
+        self.assertEqual(cleared["workflows"][0]["status"], "green")
+
+    def test_2231z_with_no_run_is_red(self):
+        # 08:30Z plus 14h is 22:30Z. One minute later the slot is due.
+        now = datetime(2026, 11, 11, 22, 31, tzinfo=timezone.utc)
+        doc = _fore_doc([], now, created_at=datetime(2026, 11, 11, 8, 0, tzinfo=timezone.utc))
+        row = doc["workflows"][0]
+        self.assertEqual(row["missed_count"], 1)
+        self.assertTrue(row["missed_slot"])
+        self.assertEqual(row["status"], "red")
+
+    def test_in_progress_at_2230z_is_not_a_miss(self):
+        # Exactly 22:30Z is still inside the grace (due when now is later).
+        # An unfinished scheduled run is not a failure. Yesterday's success
+        # is 26h old, inside the 38h backstop.
+        now = datetime(2026, 11, 11, 22, 30, tzinfo=timezone.utc)
+        previous = _fore_run(datetime(2026, 11, 10, 20, 30, tzinfo=timezone.utc))
+        running = _fore_run(now, conclusion=None, event="schedule")
+        doc = _fore_doc([running, previous], now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["last_conclusion"], "in_progress")
+        self.assertEqual(row["consecutive_failures"], 0)
+        self.assertEqual(row["missed_count"], 0)
+        self.assertEqual(row["status"], "green")
+
+    def test_cancelled_does_not_count_as_success_or_failure(self):
+        slot = datetime(2026, 11, 11, 8, 30, tzinfo=timezone.utc)
+        now = slot + timedelta(hours=10)
+        previous = _fore_run(datetime(2026, 11, 10, 20, 30, tzinfo=timezone.utc))
+        failed = _fore_run(slot + timedelta(hours=2), conclusion="failure", event="schedule")
+        cancelled = _fore_run(slot + timedelta(hours=3), conclusion="cancelled", event="schedule")
+        pr = _fore_run(
+            slot + timedelta(hours=4), conclusion="success", event="pull_request", head_branch="feature",
+        )
+        doc = _fore_doc([pr, cancelled, failed, previous], now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["consecutive_failures"], 1)
+        self.assertEqual(row["missed_count"], 0)
+        self.assertEqual(row["status"], "red")
+
+        later = datetime(2026, 11, 11, 22, 40, tzinfo=timezone.utc)
+        only = _fore_doc([
+            _fore_run(slot + timedelta(hours=12), conclusion="cancelled", event="schedule"),
+            previous,
+        ], later)
+        self.assertEqual(only["workflows"][0]["consecutive_failures"], 0)
+        self.assertGreaterEqual(only["workflows"][0]["missed_count"], 1)
+        self.assertEqual(only["workflows"][0]["status"], "red")
+
+    def test_gap_of_38h_plus_one_minute_is_red(self):
+        # One minute before the Nov 10 08:30Z slot still covers it. 38h1m
+        # later is Nov 11 22:30Z, and that slot is not due until later than
+        # now. The red is FORENSICS_SUCCESS_GAP, not a due slot.
+        self.assertEqual(heartbeat.FORENSICS_SUCCESS_GAP, timedelta(hours=38))
+        last = datetime(2026, 11, 10, 8, 29, tzinfo=timezone.utc)
+        now = last + heartbeat.FORENSICS_SUCCESS_GAP + timedelta(minutes=1)
+        self.assertEqual(now, datetime(2026, 11, 11, 22, 30, tzinfo=timezone.utc))
+        doc = _fore_doc([_fore_run(last)], now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["missed_count"], 0)
+        self.assertFalse(row["missed_slot"])
+        self.assertEqual(row["consecutive_failures"], 0)
+        self.assertFalse(row["data_branch"]["stale"])
+        self.assertEqual(row["status"], "red")
+        self.assertEqual(doc["status"], "red")
+
+    def test_37h59m_inside_the_14h_grace_is_green(self):
+        last = datetime(2026, 11, 10, 8, 29, tzinfo=timezone.utc)
+        now = last + timedelta(hours=37, minutes=59)
+        self.assertEqual(now, datetime(2026, 11, 11, 22, 28, tzinfo=timezone.utc))
+        doc = _fore_doc([_fore_run(last)], now)
+        row = doc["workflows"][0]
+        self.assertLess(now, datetime(2026, 11, 11, 22, 30, tzinfo=timezone.utc))
+        self.assertEqual(row["missed_count"], 0)
+        self.assertEqual(row["status"], "green")
+        # Exactly 38h is still inside the backstop. 22:29Z is before 22:30Z.
+        exact = _fore_doc([_fore_run(last)], last + heartbeat.FORENSICS_SUCCESS_GAP)
+        self.assertEqual(exact["workflows"][0]["missed_count"], 0)
+        self.assertEqual(exact["workflows"][0]["status"], "green")
+
+    def test_run_at_2200z_day_1_then_nothing(self):
+        # 22:00Z is 13h30m after 08:30Z, so it covers that day. The next day
+        # with no run is red once 22:30Z has passed.
+        run_at = datetime(2026, 11, 11, 22, 0, tzinfo=timezone.utc)
+        covered = _fore_doc([_fore_run(run_at)], datetime(2026, 11, 11, 22, 40, tzinfo=timezone.utc))
+        self.assertEqual(covered["workflows"][0]["missed_count"], 0)
+        self.assertEqual(covered["workflows"][0]["status"], "green")
+        missed = _fore_doc([_fore_run(run_at)], datetime(2026, 11, 12, 22, 31, tzinfo=timezone.utc))
+        self.assertGreaterEqual(missed["workflows"][0]["missed_count"], 1)
+        self.assertEqual(missed["workflows"][0]["status"], "red")
+
+    def test_two_day_miss_is_red(self):
+        last = datetime(2026, 11, 10, 12, 0, tzinfo=timezone.utc)
+        now = datetime(2026, 11, 12, 23, 0, tzinfo=timezone.utc)
+        doc = _fore_doc([_fore_run(last)], now)
+        row = doc["workflows"][0]
+        self.assertGreaterEqual(row["missed_count"], 2)
+        self.assertEqual(row["status"], "red")
+
+    def test_midnight_utc_rollover_is_not_a_new_slot(self):
+        # 00:00Z is not the forensics slot. A 20:30Z success still covers
+        # that day's 08:30Z slot after the date changes.
+        run_at = datetime(2026, 11, 11, 20, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 11, 12, 0, 0, tzinfo=timezone.utc)
+        doc = _fore_doc([_fore_run(run_at)], now)
+        row = doc["workflows"][0]
+        self.assertEqual(row["crons"], ["30 8 * * *"])
+        self.assertEqual(row["missed_count"], 0)
+        self.assertEqual(row["status"], "green")
+
+    def test_lag_variance_stays_green_under_the_38h_backstop(self):
+        # Nov 23-style swing. The previous counted success is on the 08:30Z
+        # slot. The next day has not started by 20:25Z, 11h55m after that
+        # day's slot. The gap is 35h55m, inside FORENSICS_SUCCESS_GAP (38h).
+        # The 14h grace is still open until 22:30Z.
+        previous = datetime(2026, 11, 22, 8, 30, tzinfo=timezone.utc)
+        now = datetime(2026, 11, 23, 20, 25, tzinfo=timezone.utc)
+        self.assertEqual(now - previous, timedelta(hours=35, minutes=55))
+        self.assertLess(now - previous, heartbeat.FORENSICS_SUCCESS_GAP)
+        doc = _fore_doc([_fore_run(previous)], now)
+        self.assertEqual(doc["workflows"][0]["missed_count"], 0)
+        self.assertEqual(doc["workflows"][0]["status"], "green")
+
+        # Wide swing from the verified delays: 7h59m late, then still waiting
+        # 11h55m after the next slot. The gap is 27h56m, inside 38h.
+        early = datetime(2026, 11, 22, 16, 29, tzinfo=timezone.utc)
+        swing = datetime(2026, 11, 23, 20, 25, tzinfo=timezone.utc)
+        self.assertEqual(swing - early, timedelta(hours=27, minutes=56))
+        wide = _fore_doc([_fore_run(early)], swing)
+        self.assertEqual(wide["workflows"][0]["missed_count"], 0)
+        self.assertEqual(wide["workflows"][0]["status"], "green")
+
+    def test_zero_runs_ever_is_red(self):
+        # Added at 11:00Z, after the 08:30Z slot, so no slot is due at noon.
+        # An ordinary workflow would be waiting. Forensics with no success is red.
+        now = datetime(2026, 11, 11, 12, 0, tzinfo=timezone.utc)
+        doc = _fore_doc([], now, created_at=datetime(2026, 11, 11, 11, 0, tzinfo=timezone.utc))
+        row = doc["workflows"][0]
+        self.assertEqual(row["missed_count"], 0)
+        self.assertIsNone(row["last_run_at"])
+        self.assertIsNone(row["detail"])
+        self.assertEqual(row["status"], "red")
+        self.assertEqual(doc["status"], "red")
+
+        # A long-standing empty history is red once a slot is past the 14h grace.
+        later = _fore_doc([], datetime(2026, 11, 11, 23, 0, tzinfo=timezone.utc))
+        self.assertGreaterEqual(later["workflows"][0]["missed_count"], 1)
+        self.assertEqual(later["workflows"][0]["status"], "red")
+
+    def test_workflow_dispatch_counts_only_if_it_succeeded_on_main(self):
+        slot = datetime(2026, 11, 11, 8, 30, tzinfo=timezone.utc)
+        run_at = slot + timedelta(hours=12)
+        now = slot + timedelta(hours=14, minutes=10)
+        ok = _fore_doc([_fore_run(run_at, event="workflow_dispatch", head_branch="main")], now)
+        self.assertEqual(ok["workflows"][0]["last_event"], "workflow_dispatch")
+        self.assertEqual(ok["workflows"][0]["last_conclusion"], "success")
+        self.assertEqual(ok["workflows"][0]["missed_count"], 0)
+        self.assertEqual(ok["workflows"][0]["status"], "green")
+
+        off = _fore_doc([_fore_run(run_at, event="workflow_dispatch", head_branch="feature")], now)
+        self.assertEqual(off["workflows"][0]["last_conclusion"], "success")
+        self.assertGreaterEqual(off["workflows"][0]["missed_count"], 1)
+        self.assertEqual(off["workflows"][0]["consecutive_failures"], 0)
+        self.assertEqual(off["workflows"][0]["status"], "red")
+
+        failed = _fore_doc([
+            _fore_run(run_at, conclusion="failure", event="workflow_dispatch", head_branch="main"),
+        ], now)
+        self.assertEqual(failed["workflows"][0]["last_conclusion"], "failure")
+        self.assertGreaterEqual(failed["workflows"][0]["missed_count"], 1)
+        self.assertEqual(failed["workflows"][0]["status"], "red")
+
+    def test_other_grace_windows_stay_put(self):
+        now = datetime(2026, 11, 11, 12, 0, tzinfo=timezone.utc)
+        scan = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
+        daily = spec(".github/workflows/daily-status.yml", "Daily status", ["40 0 * * *"])
+        fore = spec(FORE, "Solana forensics", [FORE_CRON], "desk-data")
+        fore["created_at"] = "2026-11-11T08:00:00Z"
+        fore["main_added_at"] = "2026-11-11T08:00:00Z"
+        doc = heartbeat.build_health(
+            [scan, daily, fore],
+            {
+                DESK: [{"at": _iso(now - timedelta(minutes=5)), "conclusion": "success", "event": "schedule"}],
+                daily["file"]: [{"at": _iso(now - timedelta(hours=2)), "conclusion": "success", "event": "schedule"}],
+                FORE: [_fore_run(now - timedelta(hours=2))],
+            },
+            {"desk-data": _iso(now - timedelta(minutes=4))},
+            now,
+            main_commit_at=now,
+        )
+        by = {row["file"]: row for row in doc["workflows"]}
+        self.assertEqual(by[DESK]["grace_minutes"], 15)
+        self.assertEqual(by[DESK]["status"], "green")
+        self.assertEqual(by[daily["file"]]["grace_minutes"], 6 * 60)
+        self.assertEqual(by[daily["file"]]["status"], "green")
+        self.assertEqual(by[daily["file"]]["missed_count"], 0)
+        self.assertEqual(by[FORE]["grace_minutes"], 14 * 60)
+        self.assertEqual(by[FORE]["status"], "green")
+        self.assertEqual(heartbeat.grace_minutes(24 * 60), 6 * 60)
+        self.assertEqual(heartbeat.grace_minutes(30), 15)
+        self.assertEqual(heartbeat.grace_minutes(24 * 60, FORE), 14 * 60)
+
+        # desk-data 31h old is past a day plus the usual 6h grace, and short
+        # of twice the interval plus that grace. The 14h slot grace must not
+        # move this branch window. The forensics success is 2h old.
+        stale_branch = _fore_doc(
+            [_fore_run(now - timedelta(hours=2))],
+            now,
+            commits_age=timedelta(hours=-31),
+            created_at=datetime(2026, 11, 11, 8, 0, tzinfo=timezone.utc),
+        )
+        branch_row = stale_branch["workflows"][0]
+        self.assertEqual(branch_row["missed_count"], 0)
+        self.assertFalse(branch_row["data_branch"]["stale"])
+        self.assertEqual(branch_row["status"], "amber")
+
+
 if __name__ == "__main__":
     unittest.main()

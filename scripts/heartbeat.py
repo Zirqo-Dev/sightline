@@ -18,7 +18,21 @@ Status, worst wins:
 The auto-disable clock is the last commit on main. Runs do not reset it,
 and commits on data branches do not either. The expected interval is the
 longest gap between scheduled fires. Grace is max(15 minutes, one quarter
-of that interval). A due slot is filled by a successful schedule run, or by
+of that interval). Solana forensics is the exception: run-forensics.yml
+stays on cron 30 8 * * * and its slot grace is 14 hours, so the 08:30Z
+slot is not due until 22:30Z. A success up to 14 hours after 08:30Z still
+covers that slot. Forensics is also red when no successful schedule run,
+and no successful workflow_dispatch on main, has happened within
+FORENSICS_SUCCESS_GAP (38 hours) of the previous one. No successful run
+at all is red. A workflow_dispatch that failed, or that ran on any other
+branch, does not count. A pull-request success does not end a forensics
+failure streak, and neither does a dispatch success off main. Forensics
+counts failures and successes only on scheduled runs and on
+workflow_dispatch runs whose head branch is main. That 14 hour grace and
+that 38 hour gap apply only to forensics. The data-branch age check keeps
+max(15, interval/4) for every workflow.
+
+A due slot is filled by a successful schedule run, or by
 a successful workflow_dispatch whose head_branch is main. races.yml is the
 exception. A counted races run is on main, is attempt 1, and was scheduled,
 or was a workflow_dispatch whose start falls in the outside window (UTC
@@ -65,6 +79,13 @@ IGNORED_CONCLUSIONS = {"cancelled", "skipped", "neutral", "stale"}
 # _filling_run_at. Its 30-minute grid is not shrunk by the 3h dispatch.
 _FILLING_EVENTS = frozenset({"schedule", "workflow_dispatch"})
 RACES_WORKFLOW = ".github/workflows/races.yml"
+FORENSICS_WORKFLOW = ".github/workflows/run-forensics.yml"
+# Slot grace only. 08:30Z plus 14 hours is 22:30Z.
+# The data-branch age check does not use this number.
+FORENSICS_SLOT_GRACE_MINUTES = 14 * 60
+# No counted success within this gap of the previous one is a missed day.
+# Forensics only. One assignment, so a later change is this line.
+FORENSICS_SUCCESS_GAP = timedelta(hours=38)
 CONCLUSIONS = FAILURES | IGNORED_CONCLUSIONS | {"success", "action_required", "in_progress"}
 SLOT_SKEW = timedelta(minutes=2)
 DAY_MINUTES = 24 * 60
@@ -321,9 +342,18 @@ def _interval_minutes(crons):
     return int(max(gaps))
 
 
-def grace_minutes(interval):
+def grace_minutes(interval, workflow_file=None):
+    """Minutes after a slot before that slot counts as missed.
+
+    The usual grace is max(15, one quarter of the interval). Forensics uses
+    14 hours so a run GitHub starts hours after 08:30Z still covers the slot.
+    Callers that omit workflow_file keep the usual grace. The data-branch
+    age check does that for every workflow, including forensics.
+    """
     if not interval:
         return None
+    if workflow_file == FORENSICS_WORKFLOW:
+        return FORENSICS_SLOT_GRACE_MINUTES
     return max(15, int(interval) // 4)
 
 
@@ -352,9 +382,31 @@ def days_until_disable(last_run, now, window=DISABLE_AFTER_DAYS):
     return int(math.ceil(remaining - 1e-9))
 
 
-def consecutive_failures(runs):
+def _forensics_counted_run(run):
+    """Scheduled runs, and workflow_dispatch runs on main.
+
+    Pull-request runs and dispatches on any other branch are not counted
+    when forensics scores a failure streak. A success of either kind does
+    not end the streak.
+    """
+    event = run.get("event")
+    if event == "schedule":
+        return True
+    return event == "workflow_dispatch" and run.get("head_branch") == "main"
+
+
+def consecutive_failures(runs, counted=None):
+    """Newest-first streak of failures.
+
+    An empty conclusion is still in progress. Cancelled, skipped, neutral,
+    and stale runs are not failures and do not end the streak. counted,
+    when set, drops a run before those rules. Other workflows pass no
+    filter. Forensics passes _forensics_counted_run.
+    """
     streak = 0
     for run in runs:
+        if counted is not None and not counted(run):
+            continue
         conclusion = run.get("conclusion")
         if conclusion in (None, ""):
             continue
@@ -461,7 +513,7 @@ def _slot_baseline(created_at, main_added_at):
     return max(stamps)
 
 
-def missed_count(crons, runs, now, created_at=None, races=False):
+def missed_count(crons, runs, now, created_at=None, races=False, workflow_file=None):
     """How many newest due slots have no filling run.
 
     A filling run is a successful schedule run, or a successful
@@ -473,11 +525,13 @@ def missed_count(crons, runs, now, created_at=None, races=False):
     Slots earlier than created_at are ignored. Callers pass the slot baseline:
     the later of the workflow created_at and the main add-commit. A file that
     merged today must not be blamed for last Monday.
+    Forensics passes its file so the slot grace is 14 hours. Other files
+    keep max(15, one quarter of the interval).
     """
     if not crons:
         return 0
     interval = interval_minutes(crons)
-    grace = grace_minutes(interval)
+    grace = grace_minutes(interval, workflow_file)
     if grace is None:
         return 0
     created = _as_utc(created_at)
@@ -558,6 +612,25 @@ def _last_success(runs):
         if run.get("conclusion") == "success":
             return parse_time(run.get("at"))
     return None
+
+
+def _forensics_success_gap_red(runs, now):
+    """True when forensics has no counted success within FORENSICS_SUCCESS_GAP.
+
+    A counted success is a successful schedule run, or a successful
+    workflow_dispatch whose head_branch is main. A failed dispatch does not
+    count, and a dispatch on any other branch does not count. No counted
+    success at all is a miss.
+    """
+    last = None
+    for run in _sort_runs(runs):
+        at = _filling_run_at(run, races=False)
+        if at is not None:
+            last = at
+            break
+    if last is None:
+        return True
+    return now - last > FORENSICS_SUCCESS_GAP
 
 
 def _freshness(commit_at, runs, use_success):
@@ -676,7 +749,10 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
         runs = _sort_runs(runs_by_file.get(spec["file"]) or [])
         crons = list(spec.get("crons") or [])
         interval = interval_minutes(tuple(crons))
-        grace = grace_minutes(interval)
+        # Slot grace is 14 hours for forensics only. The data-branch age
+        # check keeps the usual quarter-interval grace for every workflow.
+        grace = grace_minutes(interval, spec.get("file"))
+        branch_grace = grace_minutes(interval)
         latest = runs[0] if runs else None
         last_at = parse_time(latest.get("at")) if latest else None
         branch_name = spec.get("data_branch")
@@ -686,22 +762,33 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
             commit_at = parse_time((branch_commits or {}).get(branch_name))
             fresh_at = _freshness(commit_at, runs, bool(spec.get("noop_commit")))
             age = None if fresh_at is None else (now - fresh_at).total_seconds() / 60.0
-            branch_level = _branch_level(age, interval, grace)
+            branch_level = _branch_level(age, interval, branch_grace)
             branch = {
                 "name": branch_name,
                 "last_commit_at": iso(commit_at),
                 "stale": branch_level == "red",
             }
-        failures = consecutive_failures(runs)
+        if spec.get("file") == FORENSICS_WORKFLOW:
+            failures = consecutive_failures(runs, _forensics_counted_run)
+        else:
+            failures = consecutive_failures(runs)
         # created_at can be the pull-request branch. Expect slots only from
         # the later of that time and the commit that added the file to main.
         baseline = _slot_baseline(spec.get("created_at"), spec.get("main_added_at"))
         # races.yml stays on the 12,42 grid. Do not score it on the 3h dispatch.
         races = spec.get("file") == RACES_WORKFLOW
-        missed = missed_count(crons, runs, now, baseline, races=races)
+        missed = missed_count(
+            crons, runs, now, baseline, races=races, workflow_file=spec.get("file"),
+        )
         level = miss_level(missed, interval, not runs)
         # No run yet, and no slot has come due since the baseline.
         waiting = bool(crons) and not runs and baseline is not None and missed == 0
+        # A forensics day is missed when the last counted success is older
+        # than FORENSICS_SUCCESS_GAP, even if today's 08:30Z slot is still
+        # inside the 14 hour grace. Zero counted successes is the same red.
+        if spec.get("file") == FORENSICS_WORKFLOW and _forensics_success_gap_red(runs, now):
+            level = "red"
+            waiting = False
         state = _clean_state(spec.get("state"))
         name = spec.get("name") or spec["file"]
         if not _NAME_OK.match(name):
