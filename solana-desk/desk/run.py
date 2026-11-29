@@ -145,6 +145,20 @@ def best_pairs(get, mints):
 
 QUOTE_GAP_S = 1.2   # keyed free tier 429s after ~11 back-to-back calls (measured 2026-10-25)
 RETRY_WAIT_S = 2.0
+# RugCheck's unauthenticated limit is 1 request/second. The same 1.2s gap stays under it.
+# "unable to generate report" (HTTP 400) and a timeout are the upstream report generator
+# failing. Retry those up to twice. Other RugCheck errors are not retried.
+# Extra time is capped for the whole run. A retry starts only when the remainder covers
+# the gap plus one 15s call, so hung retries cannot grow with the lead count. 48s covers
+# two full timeouts, or two fast retries on each lead of a 12-lead run. The first call
+# on a lead is the normal fetch and is not charged.
+RUG_UNAVAILABLE = "unable to generate report"
+RUG_RETRY_ATTEMPTS = 2
+RUG_RETRY_WAIT_S = QUOTE_GAP_S
+RUG_CALL_TIMEOUT_S = 15
+RUG_RETRY_BUDGET_S = 48.0
+PROVIDER_SKIP_TYPE = "provider"
+PROVIDER_SKIP_REASON = "provider_outage"
 
 def quote(get, mint, key, sleep=time.sleep, input_mint=SOL, amount=None):
     """Returns quote dict; {} if Jupiter says there is no route; raises on other errors.
@@ -324,6 +338,78 @@ def _skip_fail_reason(reason):
     if _SKIP_REASON.fullmatch(reason or ""):
         return "skip:" + reason
     return "skip:unknown"
+
+
+class RugRetryBudget:
+    """Seconds of extra RugCheck retry time left in this run."""
+
+    def __init__(self, seconds):
+        self.left = float(seconds)
+
+    def charge(self, seconds):
+        self.left = max(0.0, self.left - max(0.0, float(seconds)))
+
+    def can_retry(self):
+        return self.left + 1e-9 >= RUG_RETRY_WAIT_S + RUG_CALL_TIMEOUT_S
+
+
+def _report_unavailable(text):
+    """True only for the exact upstream error object. The message is not stored."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(doc, dict):
+        return False
+    err = doc.get("error")
+    return isinstance(err, str) and err == RUG_UNAVAILABLE
+
+
+def rug_provider_outage(exc):
+    """Upstream report failure: HTTP 400 unable to generate report, or a timeout.
+
+    Any other RugCheck error stays a data failure and is not retried.
+    """
+    if fetch_fail_code(exc) == "timeout":
+        return True
+    if not isinstance(exc, urllib.error.HTTPError) or getattr(exc, "code", None) != 400:
+        return False
+    if not hasattr(exc, "sightline_body"):
+        _route, text = _consume_http_error(exc)
+        exc.sightline_body = text
+    return _report_unavailable(exc.sightline_body)
+
+
+def rug_report(get, mint, sleep, budget):
+    """RugCheck report for one mint. A successful call is returned with no retry.
+
+    On the upstream 400 or a timeout, retry while attempts and budget remain.
+    The gap is RUG_RETRY_WAIT_S. The last error is raised when the report is still missing.
+    """
+    url = RUG.format(mint)
+    last = None
+    for attempt in range(RUG_RETRY_ATTEMPTS + 1):
+        started = None
+        if attempt:
+            if not budget.can_retry():
+                break
+            sleep(RUG_RETRY_WAIT_S)
+            started = time.monotonic()
+        try:
+            doc = get(url)
+        except Exception as exc:
+            last = exc
+            if started is not None:
+                budget.charge(RUG_RETRY_WAIT_S + (time.monotonic() - started))
+            if not rug_provider_outage(exc):
+                raise
+            continue
+        if started is not None:
+            budget.charge(RUG_RETRY_WAIT_S + (time.monotonic() - started))
+        return doc
+    raise last
 
 
 WOULD_NAME = "rugger_would_veto.json"
@@ -548,7 +634,11 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
     ls, seen_mints, source_pages = _lead_pages(get, C.LEADS_PER_RUN)
     if not ls: notes.append("no leads (DexScreener empty or unreachable)")
     if sleep is None: sleep = time.sleep if get is http_json else (lambda s: None)
-    st.setdefault("eligibility_skips", 0); run_leads = []
+    st.setdefault("eligibility_skips", 0)
+    st.setdefault("provider_outages", 0)
+    run_leads = []
+    run_outages = 0
+    rug_budget = RugRetryBudget(RUG_RETRY_BUDGET_S)
     prior = None
     try:
         prior = _rugger().read_prior(os.path.join(data_dir, "health.json"))
@@ -587,12 +677,26 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         try: pair = best_pair(get, mint)
         except Exception as e: pair = None; errs.add("dex"); reasons.append(_fail_reason("dex", e))
         pair_at = time.time()
-        try: rc = get(RUG.format(mint))
-        except Exception as e: rc = None; errs.add("rug"); reasons.append(_fail_reason("rug", e))
+        provider = False
+        try:
+            rc = rug_report(get, mint, sleep, rug_budget)
+        except Exception as e:
+            rc = None
+            errs.add("rug")
+            reasons.append(_fail_reason("rug", e))
+            provider = rug_provider_outage(e)
         rug_at = time.time()
         try: q = quote(get, mint, key, sleep)
         except Exception as e: q = None; errs.add("jup"); reasons.append(_fail_reason("jup", e))
         stype, reason = skips.classify(pair, rc, q, now, errs)
+        # A RugCheck report that is still missing after the bounded retries is not a pass
+        # and is not a data failure. The lead is skipped. The 10% void keeps counting
+        # every other data failure, including other RugCheck errors.
+        if provider and rc is None:
+            st["provider_outages"] += 1
+            run_outages += 1
+            if errs == {"rug"}:
+                stype, reason = PROVIDER_SKIP_TYPE, PROVIDER_SKIP_REASON
         err = bool(errs)
         st["checks"] += 1; st["errors"] += int(err); st["data_failures"] += int(stype == "data")
         st["eligibility_skips"] += int(stype == "eligibility")
@@ -653,6 +757,8 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         write_would(data_dir, would, now)
     except Exception as e:
         print(f"rugger log: skipped ({type(e).__name__})", file=sys.stderr)
+    if run_outages:
+        notes.append(f"rugcheck provider outage: {run_outages} leads skipped")
     st["runs"] += 1; st["slots"].append(run_id)
     st["run_times"].append(time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)))
     with open(os.path.join(data_dir, "state.json"), "w") as f: json.dump(st, f, indent=1)
@@ -677,9 +783,12 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         except Exception:
             h["rugger_status"] = {"store": "miss", "entries": 0, "edges": 0}
     # Counts of fetch failures today. data_failure_rate / void_day stay on st["data_failures"].
+    # provider_outages is the upstream RugCheck miss count. It is not part of that rate or the void.
     src_counts, reason_counts = ledger.fail_tallies(data_dir, day)
     h["data_fail_by_source"] = src_counts
     h["data_fail_by_reason"] = reason_counts
+    h["provider_outages"] = st.get("provider_outages", 0)
+    h["provider_outage"] = bool(h["provider_outages"])
     with open(os.path.join(data_dir, "health.json"), "w") as f: json.dump(h, f, indent=1)
     # Cron slot vs the start of this call. A write failure leaves the scan result in place.
     try:

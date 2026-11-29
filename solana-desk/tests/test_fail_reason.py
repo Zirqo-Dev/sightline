@@ -61,7 +61,7 @@ def _scan(rug_exc=None, dex_exc=None, jup_exc=None, jup_then=None, now=NOW, data
 
 
 class FetchFailReason(unittest.TestCase):
-    def test_rugcheck_429_and_timeout_match_main_decision(self):
+    def test_rugcheck_429_matches_other_errors_and_timeout_is_a_provider_outage(self):
         _, h_main, rows_main, calls_main, sleeps_main = _scan(rug_exc=RuntimeError("down"))
         d429, h429, rows429, calls429, sleeps429 = _scan(rug_exc=_http(429))
         d_to, h_to, rows_to, calls_to, sleeps_to = _scan(rug_exc=TimeoutError("timed out"))
@@ -69,22 +69,33 @@ class FetchFailReason(unittest.TestCase):
         self.assertEqual(rows429[0]["fail_reason"], "rugcheck:429;endpoint:rugcheck_report")
         self.assertEqual(rows_to[0]["fail_reason"], "rugcheck:timeout")
         self.assertEqual(rows_main[0]["fail_reason"], "rugcheck:error")
-        for rows in (rows429, rows_to, rows_main):
+        for rows in (rows429, rows_main):
             self.assertEqual(tuple(rows[0][k] for k in DECISION), tuple(rows_main[0][k] for k in DECISION))
             self.assertEqual((rows[0]["skip_type"], rows[0]["reason"]), ("data", "missing_data"))
         want = skips.classify(PAIR, None, QUOTE, NOW, {"rug"})
         self.assertEqual((rows429[0]["skip_type"], rows429[0]["reason"]), want)
         self.assertEqual(calls429, calls_main)
-        self.assertEqual(calls_to, calls_main)
         self.assertEqual(sleeps429, [])
-        self.assertEqual(sleeps_to, [])
         self.assertEqual(sleeps_main, [])
-        for h in (h429, h_to, h_main):
+        for h in (h429, h_main):
             self.assertEqual(h["data_failure_rate"], h_main["data_failure_rate"])
             self.assertEqual(h["void_day"], h_main["void_day"])
             self.assertEqual(h["error_rate"], h_main["error_rate"])
+            self.assertEqual(h["provider_outages"], 0)
+            self.assertFalse(h["provider_outage"])
             self.assertEqual(h["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h429["data_fail_by_reason"], {"rugcheck:429": 1})
+        # A timeout is the upstream hang. It is retried, then skipped, and it does not void the day.
+        self.assertEqual((rows_to[0]["result"], rows_to[0]["skip_type"], rows_to[0]["reason"]),
+                         ("skip", run.PROVIDER_SKIP_TYPE, run.PROVIDER_SKIP_REASON))
+        self.assertEqual(sum(1 for u in calls_to if "rugcheck" in u), run.RUG_RETRY_ATTEMPTS + 1)
+        self.assertEqual(sleeps_to, [run.RUG_RETRY_WAIT_S] * run.RUG_RETRY_ATTEMPTS)
+        self.assertEqual(h_to["data_failure_rate"], 0.0)
+        self.assertFalse(h_to["void_day"])
+        self.assertEqual(h_to["error_rate"], 1.0)
+        self.assertEqual(h_to["provider_outages"], 1)
+        self.assertTrue(h_to["provider_outage"])
+        self.assertEqual(h_to["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h_to["data_fail_by_reason"], {"rugcheck:timeout": 1})
         with open(os.path.join(d_to, "tasks.csv")) as fh:
             self.assertNotIn("timed out", fh.read())
@@ -97,8 +108,11 @@ class FetchFailReason(unittest.TestCase):
         d, h1, _, _, _ = _scan(rug_exc=_http(429), now=NOW)
         h2 = _scan(rug_exc=TimeoutError("timed out"), now=NOW + 1800, data_dir=d)[1]
         self.assertEqual(h2["checks"], 2)
-        self.assertEqual(h2["data_failure_rate"], 1.0)
+        # The 429 is a data failure. The later timeout is a provider outage and is not in the rate.
+        self.assertEqual(h2["data_failure_rate"], 0.5)
         self.assertTrue(h2["void_day"])
+        self.assertEqual(h2["provider_outages"], 1)
+        self.assertTrue(h2["provider_outage"])
         self.assertEqual(h2["data_fail_by_source"], {"rugcheck": 2, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h2["data_fail_by_reason"], {"rugcheck:429": 1, "rugcheck:timeout": 1})
         # Same 30-min slot as the timeout run: no second task row, counts stay.
@@ -109,6 +123,8 @@ class FetchFailReason(unittest.TestCase):
         h3 = _scan(rug_exc=_http(503), now=NOW + 86400, data_dir=d)[1]
         self.assertEqual(h3["checks"], 1)
         self.assertEqual(h3["data_failure_rate"], 1.0)
+        self.assertEqual(h3["provider_outages"], 0)
+        self.assertFalse(h3["provider_outage"])
         self.assertEqual(h3["data_fail_by_source"], {"rugcheck": 1, "jupiter": 0, "dexscreener": 0})
         self.assertEqual(h3["data_fail_by_reason"], {"rugcheck:5xx": 1})
         self.assertEqual(h1["data_fail_by_reason"], {"rugcheck:429": 1})

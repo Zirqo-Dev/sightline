@@ -1689,7 +1689,7 @@
    },
    {
     "id": "void",
-    "rule": "No new entries when data failures > 10% today or after a loop outage > 2h"
+    "rule": "New entries are voided when data failures exceed 10% today, or after a loop outage over 2h. A RugCheck provider outage is not a data failure: that lead is skipped and is not entered."
    },
    {
     "id": "costs",
@@ -6356,7 +6356,8 @@
    "20270115T1930",
    "20270115T2000"
   ],
-  "eligibility_skips": 0
+  "eligibility_skips": 0,
+  "provider_outages": 0
  },
  "health": {
   "day": "2027-01-15",
@@ -6369,6 +6370,8 @@
   "void_day": false,
   "ai": false,
   "eligibility_skips": 0,
+  "provider_outages": 0,
+  "provider_outage": false,
   "mode": "fill",
   "cfg_version": "v1-v6.5",
   "frozen": true,

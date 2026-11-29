@@ -5,7 +5,8 @@ Each run (after the scan):
      and apply exits.check (hard stop, +40/+100 ladder, 25% trail, 120-min time stop, liquidity pull,
      stale on temporary errors, -100% after 3 no-route checks in a row);
   2. unless the run is voided (data failures > 10% today, or the loop was out > 2h), open new fixed
-     0.5 SOL paper entries chosen by books.select_fills, priced from the scan's Jupiter BUY quote;
+     0.5 SOL paper entries chosen by books.select_fills, priced from the scan's Jupiter BUY quote.
+     A RugCheck provider outage is not a data failure. That lead is skipped and is not entered.
   3. persist positions per book in positions.json, append trades.csv rows, log would_halt, write paper.json.
 Prices are lamports per raw token unit, so returns are ratios and need no token decimals.
 Costs: the Jupiter outAmount already includes the pool's curve move. On top of that, each side
@@ -392,6 +393,7 @@ def manage(d, s, now, sell_quote, liquidity, sleep, log=True):
                 close(b, pid, pos, now, acts[-1][2] if acts else "closed", pos.get("pnl", 0.0), pos.get("gross_pnl", 0.0))
 
 def void_reasons(s, st, now):
+    """Loop outage over 2h, or data_failures/checks above 10%. Provider outages are not in data_failures."""
     out = []
     if s["last_run_ts"] and now - s["last_run_ts"] > C.OUTAGE_VOID_H * 3600: out.append("outage_over_2h")
     if st.get("checks") and st.get("data_failures", 0) / st["checks"] > C.DATA_FAIL_VOID: out.append("data_failures_over_10pct")
@@ -564,7 +566,10 @@ def paper_json(d, s, now):
                stats=window_stats(read_trades(d), now, s.get("cost_model_started_at") or ""),
                rules=[dict(id="entry", rule=f"Fixed {C.TICKET_SOL} SOL paper entry from a Jupiter quote; F max {C.MAX_OPEN_F} open, {C.MAX_NEW_F_PER_DAY} new/day; R and S capped at {C.R_MATCH_CAP}x F fills"),
                       dict(id="exit", rule=f"Stop {int(E['hard_stop']*100)}%, take +40%/+100% (1/3 each), trail {int(E['trail']*100)}% after first take, time stop {E['time_stop_min']} min unless up {int(E['time_stop_keep_if_up']*100)}%, liquidity pull {int(E['liq_drop']*100)}%, -100% after {E['no_route_kill_checks']} no-route checks"),
-                      dict(id="void", rule=f"No new entries when data failures > {int(C.DATA_FAIL_VOID*100)}% today or after a loop outage > {C.OUTAGE_VOID_H}h"),
+                      dict(id="void", rule=(
+                          f"New entries are voided when data failures exceed {int(C.DATA_FAIL_VOID*100)}% today, "
+                          f"or after a loop outage over {C.OUTAGE_VOID_H}h. A RugCheck provider outage is not a "
+                          "data failure: that lead is skipped and is not entered.")),
                       dict(id="costs", rule=C.COST_NOTE)],
                summaries=[dict(at=v["ts"], type="void", note=", ".join(v["why"])) for v in s["voids"][-10:]] +
                          [dict(at=w["ts"], type="would_halt", note=f"{w['book']} drawdown {w['drawdown']*100:.1f}%") for n in "FRS" for w in s["books"][n]["would_halt"][-3:]])
