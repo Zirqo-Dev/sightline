@@ -1,5 +1,6 @@
 """Day-14 verdict is a pure report. It does not touch the golden decisions."""
-import calendar, importlib.util, os, time, unittest
+import calendar, importlib.util, io, json, os, tempfile, time, unittest
+from contextlib import redirect_stderr
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -52,6 +53,73 @@ class Day14Verdict(unittest.TestCase):
         return self.m.render(
             pos, trades, cutoff or self.m.CUTOFF_DEFAULT, commit, "poshash", "trhash",
         )
+
+    def test_outage_split_uses_the_final_task_share_and_keeps_oct31_separate(self):
+        kept = close(1, 0.1, self.early, self.done)
+        outage_open = ts("2026-11-02T12:00:00")
+        affected = close(2, -0.2, outage_open, outage_open + 3600)
+        void_open = self.m.parse_utc(self.m.VOID_START) + 10
+        oct31 = close(3, -0.4, void_open, void_open + 60)
+        closed = [kept, affected, oct31]
+        tasks = [
+            dict(time=str(self.early), skip_type="", reason="", run_id="a"),
+            dict(time=str(outage_open), skip_type="provider", reason="provider_outage", run_id="b"),
+            dict(time=str(outage_open), skip_type="", reason="", run_id="b"),
+        ]
+        text = self.m.render(
+            positions(closed, last=self.early),
+            trades_for(closed), self.m.CUTOFF_DEFAULT, "c", "p", "t", tasks=tasks,
+        )
+        self.assertIn("with_outage_days_n: 2", text)
+        self.assertIn("without_outage_days_n: 1", text)
+        self.assertIn("oct31_void_window_n: 1", text)
+        self.assertIn("outage_days_change_verdict: no", text)
+        self.assertTrue(text.strip().endswith("VERDICT: NOT_FINAL"))
+        self.assertIn("whole_day_void: rejected", text)
+
+    def test_command_reads_tasks_csv_and_says_when_it_is_missing(self):
+        closed = [close(1, 0.1, self.early, self.done)]
+        d = tempfile.mkdtemp()
+        with open(os.path.join(d, "positions.json"), "w") as fh:
+            json.dump(positions(closed, last=self.early), fh)
+        with open(os.path.join(d, "trades.csv"), "w", newline="") as fh:
+            rows = trades_for(closed)
+            writer = __import__("csv").DictWriter(fh, fieldnames=sorted(set().union(*rows)))
+            writer.writeheader()
+            writer.writerows(rows)
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code = self.m.main(["--data-dir", d, "--data-commit", "unchecked"])
+        self.assertEqual(code, 0)
+        self.assertIn("tasks missing", err.getvalue())
+        outage_open = ts("2026-11-02T12:00:00")
+        affected = close(2, -0.2, outage_open, outage_open + 60)
+        closed = [close(1, 0.1, self.early, self.done), affected]
+        with open(os.path.join(d, "positions.json"), "w") as fh:
+            json.dump(positions(closed, last=self.early), fh)
+        with open(os.path.join(d, "trades.csv"), "w", newline="") as fh:
+            rows = trades_for(closed)
+            writer = __import__("csv").DictWriter(fh, fieldnames=sorted(set().union(*rows)))
+            writer.writeheader()
+            writer.writerows(rows)
+        with open(os.path.join(d, "tasks.csv"), "w", newline="") as fh:
+            task_rows = [
+                dict(time=str(self.early), skip_type="", reason=""),
+                dict(time=str(outage_open), skip_type="provider", reason="provider_outage"),
+            ]
+            writer = __import__("csv").DictWriter(fh, fieldnames=["time", "skip_type", "reason"])
+            writer.writeheader()
+            writer.writerows(task_rows)
+        err = io.StringIO()
+        buf = io.StringIO()
+        with redirect_stderr(err):
+            from contextlib import redirect_stdout
+            with redirect_stdout(buf):
+                code = self.m.main(["--data-dir", d, "--data-commit", "unchecked"])
+        self.assertEqual(code, 0)
+        self.assertEqual(err.getvalue(), "")
+        self.assertIn("without_outage_days_n: 1", buf.getvalue())
+        self.assertIn("with_outage_days_n: 2", buf.getvalue())
 
     def test_constants_are_checked_at_runtime(self):
         self.assertEqual(self.m.COST_VERSION, "as_logged")
