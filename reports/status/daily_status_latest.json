@@ -3,17 +3,17 @@
   "as_of": {
     "reason": null,
     "source": "solana-desk/positions.json last_run_ts",
-    "value": "2026-11-28T08:00:35Z"
+    "value": "2026-11-29T07:30:33Z"
   },
   "books": {
     "F": {
       "all_closes": {
         "mean": {
-          "percent": "-20.410841212",
+          "percent": "-19.993005636",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.204108412"
+          "value": "-0.199930056"
         },
         "median": {
           "percent": "-40.813673600",
@@ -25,7 +25,7 @@
         "n": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 161
+          "value": 165
         },
         "note": "Every realized close in trades.csv, pre-v3 and post-v3 together. The day-14 void window is not applied. pnl is the logged net.",
         "ticket_assumed_lots": {
@@ -37,12 +37,12 @@
         "ticket_logged_lots": {
           "reason": null,
           "source": "solana-desk/trades.csv buy sol",
-          "value": 161
+          "value": 165
         },
         "total_pnl_sol": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": "-16.430727176"
+          "value": "-16.494229650"
         }
       },
       "id": "F",
@@ -65,15 +65,16 @@
             "hard_stop",
             "liquidity_pulled",
             "time_stop",
+            "take_profit_100",
             "trailing_stop"
           ],
           "exit_codes_source": "solana-desk/desk/exits.py why strings still armed for this steps value, thresholds from solana-desk/desk/config.py EXIT",
-          "frac": 0.3333333333333334,
-          "id": "F-20261128T0100-9G9Spump",
-          "mint": "9G9Ssh55SZEoniFjMrMefug9fBy67bUvHzWAxb5Ypump",
-          "opened_at": "2026-11-28T01:00:33Z",
-          "steps": 2,
-          "symbol": "Memeball"
+          "frac": 0.6666666666666667,
+          "id": "F-20261129T0000-ZeWQpump",
+          "mint": "ZeWQZaZgYu6J89QgDisoyUvkPYKbsSSTYkbGWxcpump",
+          "opened_at": "2026-11-29T00:00:36Z",
+          "steps": 1,
+          "symbol": "SIS"
         }
       ],
       "post_v3": {
@@ -81,7 +82,7 @@
         "excluded_after_cutoff": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 43
+          "value": 47
         },
         "excluded_void_entry": {
           "reason": null,
@@ -140,23 +141,23 @@
     "R": {
       "all_closes": {
         "mean": {
-          "percent": "-23.770383582",
+          "percent": "-23.319762429",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.237703836"
+          "value": "-0.233197624"
         },
         "median": {
-          "percent": "-41.463113200",
+          "percent": "-41.430194600",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.414631132"
+          "value": "-0.414301946"
         },
         "n": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 163
+          "value": 168
         },
         "note": "Every realized close in trades.csv, pre-v3 and post-v3 together. The day-14 void window is not applied. pnl is the logged net.",
         "ticket_assumed_lots": {
@@ -168,12 +169,12 @@
         "ticket_logged_lots": {
           "reason": null,
           "source": "solana-desk/trades.csv buy sol",
-          "value": 163
+          "value": 168
         },
         "total_pnl_sol": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": "-19.372862619"
+          "value": "-19.588600440"
         }
       },
       "id": "R",
@@ -184,29 +185,29 @@
       },
       "not_overlapping_f": {
         "mean": {
-          "percent": "-27.635915051",
+          "percent": "-27.691643004",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.276359151"
+          "value": "-0.276916430"
         },
         "median": {
-          "percent": "-42.931643000",
+          "percent": "-42.052071600",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.429316430"
+          "value": "-0.420520716"
         },
         "n": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 51
+          "value": 52
         },
         "note": "Realized R closes whose mint and open time are not also an F close. The day-14 void window is not applied.",
         "overlapping_f": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 112
+          "value": 116
         },
         "ticket_assumed_lots": {
           "reason": null,
@@ -217,45 +218,26 @@
         "ticket_logged_lots": {
           "reason": null,
           "source": "solana-desk/trades.csv buy sol",
-          "value": 51
+          "value": 52
         },
         "total_pnl_sol": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": "-7.047158338"
+          "value": "-7.199827181"
         }
       },
       "open_count": {
         "reason": null,
         "source": "solana-desk/positions.json",
-        "value": 1
+        "value": 0
       },
-      "open_positions": [
-        {
-          "entry_code": "random_match",
-          "exit_codes": [
-            "pool_gone",
-            "no_route_3x",
-            "hard_stop",
-            "liquidity_pulled",
-            "time_stop",
-            "trailing_stop"
-          ],
-          "exit_codes_source": "solana-desk/desk/exits.py why strings still armed for this steps value, thresholds from solana-desk/desk/config.py EXIT",
-          "frac": 0.3333333333333334,
-          "id": "R-20261128T0100-9G9Spump",
-          "mint": "9G9Ssh55SZEoniFjMrMefug9fBy67bUvHzWAxb5Ypump",
-          "opened_at": "2026-11-28T01:00:33Z",
-          "steps": 2,
-          "symbol": "Memeball"
-        }
-      ],
+      "open_positions": [],
       "post_v3": {
         "cost_model": "v3-exit-aware",
         "excluded_after_cutoff": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 38
+          "value": 43
         },
         "excluded_void_entry": {
           "reason": null,
@@ -314,11 +296,11 @@
     "S": {
       "all_closes": {
         "mean": {
-          "percent": "-29.331250921",
+          "percent": "-29.077502585",
           "reason": null,
           "source": "solana-desk/trades.csv",
           "unit": "fraction of that lot's ticket; percent is the fraction times 100",
-          "value": "-0.293312509"
+          "value": "-0.290775026"
         },
         "median": {
           "percent": "-49.316157800",
@@ -330,7 +312,7 @@
         "n": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 131
+          "value": 135
         },
         "note": "Every realized close in trades.csv, pre-v3 and post-v3 together. The day-14 void window is not applied. pnl is the logged net.",
         "ticket_assumed_lots": {
@@ -342,12 +324,12 @@
         "ticket_logged_lots": {
           "reason": null,
           "source": "solana-desk/trades.csv buy sol",
-          "value": 131
+          "value": 135
         },
         "total_pnl_sol": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": "-19.211969353"
+          "value": "-19.627314245"
         }
       },
       "id": "S",
@@ -367,7 +349,7 @@
         "excluded_after_cutoff": {
           "reason": null,
           "source": "solana-desk/trades.csv",
-          "value": 56
+          "value": 60
         },
         "excluded_void_entry": {
           "reason": null,
@@ -434,7 +416,7 @@
       "days": {
         "reason": null,
         "source": "report date to the UTC date of CUTOFF_DEFAULT",
-        "value": -17
+        "value": -18
       },
       "label": "day-14 verdict"
     },
@@ -452,12 +434,12 @@
       "days": {
         "reason": null,
         "source": "report date to the UTC date of DAY28_AT",
-        "value": -3
+        "value": -4
       },
       "label": "day-28 checkpoint"
     }
   },
-  "date": "2026-11-28",
+  "date": "2026-11-29",
   "date_reason": null,
   "exit_program": {
     "exits_source": "solana-desk/desk/exits.py",
@@ -521,7 +503,7 @@
       }
     ],
     "solada_prefilter": {
-      "at": "2026-11-28T07:15:42Z",
+      "at": "2026-11-29T07:16:11Z",
       "data_failures": {
         "koios": 1,
         "match": 5,
@@ -533,24 +515,24 @@
       "absent": [],
       "fields": {
         "ai": false,
-        "checks": 204,
+        "checks": 192,
         "data_fail_by_source": {
           "dexscreener": 0,
           "jupiter": 0,
-          "rugcheck": 0
+          "rugcheck": 163
         },
-        "data_failure_rate": 0.0,
-        "day": "2026-11-28",
-        "eligibility_skips": 5,
-        "error_rate": 0.0,
+        "data_failure_rate": 0.849,
+        "day": "2026-11-29",
+        "eligibility_skips": 0,
+        "error_rate": 0.849,
         "expected_runs": 48,
-        "last_run_utc": "20261128T0800",
+        "last_run_utc": "20261129T0730",
         "leads_this_run": 12,
         "loop_ran": true,
         "max_gap_min": 30.1,
         "mode": "fill",
-        "runs": 17,
-        "void_day": false
+        "runs": 16,
+        "void_day": true
       },
       "source": "solana-desk/health.json"
     },
@@ -566,10 +548,10 @@
     }
   },
   "freshness": {
-    "desk_as_of": "2026-11-28T08:00:35Z",
+    "desk_as_of": "2026-11-29T07:30:33Z",
     "desk_as_of_source": "solana-desk/positions.json last_run_ts",
-    "expected_evening": "2026-11-28T00:00:00Z",
-    "expected_evening_local": "2026-11-27T19:00:00-05:00",
+    "expected_evening": "2026-11-29T00:00:00Z",
+    "expected_evening_local": "2026-11-28T19:00:00-05:00",
     "reason": null,
     "rule": "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto on the Toronto date of 00:40 UTC on the report date",
     "source": "scripts/status/daily_status.py expected evening; Solana desk files for the timestamp",
@@ -976,7 +958,7 @@
     {
       "path": "solada-prefilter/last-run.json",
       "root": "data",
-      "sha256": "16e48f86999d9590eeeabd99a9686d85586c745e86c48dbc59f9ccc223c840f1",
+      "sha256": "8160018f3e0f445d8900cf7bc2c3abb0f59a7dfa96f36ef844c7966bbecd0149",
       "used": true
     },
     {
@@ -1012,19 +994,19 @@
     {
       "path": "solana-desk/health.json",
       "root": "data",
-      "sha256": "69cebe0556a57f66a17d37f32ad435393401ddf0eebea4ae7922e458d649ccfa",
+      "sha256": "b569afc6a62292238a75cbe3707d4800aad3c8e2bcc186ae429294db8c2dcf8d",
       "used": true
     },
     {
       "path": "solana-desk/paper.json",
       "root": "data",
-      "sha256": "0a9bbd563d09500e8f1b62662f46921fb9c51fd200436cac168d6aa8f4465f63",
+      "sha256": "9b621b3376f434a7f546788b369ed48e462b7d1e8e1cd1ff40aeb689322c1adc",
       "used": true
     },
     {
       "path": "solana-desk/positions.json",
       "root": "data",
-      "sha256": "a704db69853f1ea07978c5d667c97ea7e3b9c57f2252fa45962936edc712ed18",
+      "sha256": "69519e68ed306e3fe575a421ab61788beee84489ae0cd8580303beb19442c2e7",
       "used": true
     },
     {
@@ -1042,7 +1024,7 @@
     {
       "path": "solana-desk/trades.csv",
       "root": "data",
-      "sha256": "2da81ac67848a68d9acf89a9563daad3224970f64c4b28af8e54b3a594d1f365",
+      "sha256": "29de8246b12d42e81b93cda30da471774e4438f7c6ae66dc132955fd46a1e7aa",
       "used": true
     },
     {
