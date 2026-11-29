@@ -1,158 +1,169 @@
 {
- "at": "2026-11-29T07:11:06Z",
+ "at": "2026-11-29T09:11:37Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "whale_move",
-   "ticker": "TOMZOEY",
-   "tag": "w-f3186187",
-   "delta": -37023774874791,
-   "curve_pct": 34.0,
-   "decimals": 6,
-   "qty": -37023774.8748,
-   "pct": 100.0,
-   "at": "2026-11-29T07:11:06Z"
+   "kind": "coordinated_buys",
+   "ticker": "MOONBIT",
+   "wallets": [
+    "w-03f22a75",
+    "w-13c490fc",
+    "w-1b715b99",
+    "w-391e7b1c",
+    "w-4bb04f1c",
+    "w-54a8ad9b",
+    "w-5c2440fa",
+    "w-6e9a5ed4",
+    "w-6f64ecef",
+    "w-918a0f5e",
+    "w-93b741f6",
+    "w-ae5d6bbd",
+    "w-ea9156ed",
+    "w-f5e48cfe",
+    "w-f7844f67",
+    "w-fa2334ff"
+   ],
+   "window_s": 120,
+   "at": "2026-11-29T09:11:37Z"
   },
   {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 487885502,
-   "decimals": 6,
-   "qty": 487.8855,
-   "ada_equiv": 706,
-   "value_basis": "ada_leg",
-   "pct": 0.2,
-   "at": "2026-11-29T07:11:06Z"
-  }
- ],
- "recent": [
+   "kind": "fresh_wallet_swarm",
+   "ticker": "MOONBIT",
+   "wallets": [
+    "w-13c490fc",
+    "w-1b715b99",
+    "w-54a8ad9b",
+    "w-5c2440fa",
+    "w-6e9a5ed4",
+    "w-918a0f5e",
+    "w-93b741f6",
+    "w-ae5d6bbd",
+    "w-ea9156ed"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-03f22a75",
+   "launches": [
+    "CC",
+    "KURO",
+    "MHOSKY",
+    "MOONBIT",
+    "NJAK",
+    "OIN",
+    "POPPY",
+    "RAVEN",
+    "RWA",
+    "TEMP"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-391e7b1c",
    "launches": [
-    "10",
-    "3NATIVE",
     "ANAL",
+    "FADA",
     "GTAVI",
+    "JENSEN",
     "KURO",
     "MIDHOSKY",
+    "MOONBIT",
     "OIN",
-    "POPPY"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-606a1d07",
-   "launches": [
-    "ANAL",
-    "DARK",
-    "FLY",
-    "MARKGG",
-    "NSNEK",
-    "OIN",
-    "SCRAW"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-74cb7e4c",
-   "launches": [
-    "KURO",
     "POPPY",
-    "QUANT",
-    "SCRAW"
+    "SNATCH"
    ],
-   "at": "2026-11-21T21:11:15Z"
+   "at": "2026-11-29T09:11:37Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-79620ea4",
+   "wallet": "w-4bb04f1c",
    "launches": [
+    "CASHCAT",
+    "MOONBIT",
+    "SNATCH"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-63c87102",
+   "launches": [
+    "3NATIVE",
+    "BEPE",
+    "DARK",
+    "MOONBIT"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-6f64ecef",
+   "launches": [
+    "BREAD",
+    "FADA",
+    "LONELY",
+    "MEKE",
+    "MOONBIT",
+    "NJAK",
+    "RFLIP",
+    "SNATCH",
+    "TOMZOEY"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-a49db809",
+   "launches": [
+    "3NATIVE",
+    "FLY",
+    "MOONBIT",
+    "SNATCH"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-b90abe62",
+   "launches": [
+    "3NATIVE",
+    "CC",
+    "FERRET",
+    "FLY",
+    "MOONBIT",
+    "NSNEK",
+    "QUANT"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "DARK",
+    "FERRET",
     "FLY",
     "GTADA",
-    "GTAVI",
-    "HOSKIM",
-    "KURO",
-    "MIDHOSKY",
+    "MOONBIT",
     "POPPY",
-    "PRINCESS",
-    "TEMP",
-    "YY"
+    "RFLIP"
    ],
-   "at": "2026-11-21T21:11:15Z"
+   "at": "2026-11-29T09:11:37Z"
   },
   {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-ac850ced",
-   "launches": [
-    "DARK",
-    "MOGE",
-    "POPPY"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-ba24280f",
-   "launches": [
-    "BULL",
-    "POPPY"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-c419c9ca",
-   "launches": [
-    "ANAL",
-    "OIN"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-cd6c25d5",
-   "launches": [
-    "BULL",
-    "POPPY"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-cdebdf68",
-   "launches": [
-    "ANAL",
-    "QUANT"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-d06a9beb",
-   "launches": [
-    "POPPY",
-    "QUANT"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-e87d53fa",
-   "launches": [
-    "GTAVI",
-    "HOSKIM",
-    "OIN",
-    "POPPY",
-    "TEMP"
-   ],
-   "at": "2026-11-21T21:11:15Z"
-  },
+   "kind": "sniper_full_exit",
+   "ticker": "MOONBIT",
+   "wallet": "w-fa2334ff",
+   "tags": [],
+   "at": "2026-11-29T09:11:37Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-f7844f67",
@@ -3405,10 +3416,169 @@
    "value_basis": "ada_leg",
    "pct": 0.2,
    "at": "2026-11-29T07:11:06Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "MOONBIT",
+   "wallets": [
+    "w-03f22a75",
+    "w-13c490fc",
+    "w-1b715b99",
+    "w-391e7b1c",
+    "w-4bb04f1c",
+    "w-54a8ad9b",
+    "w-5c2440fa",
+    "w-6e9a5ed4",
+    "w-6f64ecef",
+    "w-918a0f5e",
+    "w-93b741f6",
+    "w-ae5d6bbd",
+    "w-ea9156ed",
+    "w-f5e48cfe",
+    "w-f7844f67",
+    "w-fa2334ff"
+   ],
+   "window_s": 120,
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "MOONBIT",
+   "wallets": [
+    "w-13c490fc",
+    "w-1b715b99",
+    "w-54a8ad9b",
+    "w-5c2440fa",
+    "w-6e9a5ed4",
+    "w-918a0f5e",
+    "w-93b741f6",
+    "w-ae5d6bbd",
+    "w-ea9156ed"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-03f22a75",
+   "launches": [
+    "CC",
+    "KURO",
+    "MHOSKY",
+    "MOONBIT",
+    "NJAK",
+    "OIN",
+    "POPPY",
+    "RAVEN",
+    "RWA",
+    "TEMP"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "ANAL",
+    "FADA",
+    "GTAVI",
+    "JENSEN",
+    "KURO",
+    "MIDHOSKY",
+    "MOONBIT",
+    "OIN",
+    "POPPY",
+    "SNATCH"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4bb04f1c",
+   "launches": [
+    "CASHCAT",
+    "MOONBIT",
+    "SNATCH"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-63c87102",
+   "launches": [
+    "3NATIVE",
+    "BEPE",
+    "DARK",
+    "MOONBIT"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-6f64ecef",
+   "launches": [
+    "BREAD",
+    "FADA",
+    "LONELY",
+    "MEKE",
+    "MOONBIT",
+    "NJAK",
+    "RFLIP",
+    "SNATCH",
+    "TOMZOEY"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-a49db809",
+   "launches": [
+    "3NATIVE",
+    "FLY",
+    "MOONBIT",
+    "SNATCH"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-b90abe62",
+   "launches": [
+    "3NATIVE",
+    "CC",
+    "FERRET",
+    "FLY",
+    "MOONBIT",
+    "NSNEK",
+    "QUANT"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "DARK",
+    "FERRET",
+    "FLY",
+    "GTADA",
+    "MOONBIT",
+    "POPPY",
+    "RFLIP"
+   ],
+   "at": "2026-11-29T09:11:37Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "MOONBIT",
+   "wallet": "w-fa2334ff",
+   "tags": [],
+   "at": "2026-11-29T09:11:37Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 16
  },
  "thresholds": {
   "enabled": true,
