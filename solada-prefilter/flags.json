@@ -1,129 +1,47 @@
 {
- "at": "2026-11-28T23:11:14Z",
+ "at": "2026-11-29T01:11:17Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "watch_tags_early_buyers",
-   "ticker": "GSPOT",
-   "tags": [
-    "u9534d4g"
-   ],
-   "roles": [
-    "first_block_sniper"
-   ],
-   "at": "2026-11-28T23:11:14Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "GSPOT",
-   "wallets": [
-    "w-24b88f52",
-    "w-295e7733",
-    "w-57a45bbd",
-    "w-699642ae",
-    "w-8db7d813",
-    "w-a23b338c",
-    "w-b301676d",
-    "w-e9387042",
-    "w-f35a0031"
-   ],
-   "window_s": 120,
-   "at": "2026-11-28T23:11:14Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "GSPOT",
-   "wallets": [
-    "w-295e7733",
-    "w-57a45bbd",
-    "w-a23b338c",
-    "w-b301676d",
-    "w-e9387042",
-    "w-f35a0031"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-28T23:11:14Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-24b88f52",
-   "launches": [
-    "BULL",
-    "GSPOT"
-   ],
-   "at": "2026-11-28T23:11:14Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "GSPOT",
-   "wallet": "w-f35a0031",
-   "tags": [],
-   "at": "2026-11-28T23:11:14Z"
+   "kind": "whale_move",
+   "ticker": "SNEK",
+   "tag": "w-f3186187",
+   "delta": -2828649,
+   "decimals": 0,
+   "qty": -2828649.0,
+   "ada_equiv": 8138,
+   "value_basis": "ada_leg_rate",
+   "pct": 21.2,
+   "at": "2026-11-29T01:11:17Z"
   },
   {
    "kind": "whale_move",
    "ticker": "SURGE",
    "tag": "w-f3186187",
-   "delta": 18984214767,
+   "delta": 23333982711,
    "decimals": 6,
-   "qty": 18984.2148,
-   "ada_equiv": 727,
+   "qty": 23333.9827,
+   "ada_equiv": 929,
    "value_basis": "ada_leg",
-   "pct": 18.8,
-   "at": "2026-11-28T23:11:14Z"
+   "pct": 19.4,
+   "at": "2026-11-29T01:11:17Z"
   },
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
    "tag": "w-f3186187",
-   "delta": 677639724,
+   "delta": 180854088,
    "decimals": 6,
-   "qty": 677.6397,
-   "ada_equiv": 1006,
-   "value_basis": "ada_leg",
-   "pct": 0.2,
-   "at": "2026-11-28T23:11:14Z"
+   "qty": 180.8541,
+   "ada_equiv": 272,
+   "value_basis": "ada_leg_rate",
+   "pct": 0.1,
+   "at": "2026-11-29T01:11:17Z"
   }
  ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 333187316,
-   "decimals": 6,
-   "qty": 333.1873,
-   "ada_equiv": 500,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.1,
-   "at": "2026-11-21T15:10:35Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 1367546271,
-   "decimals": 6,
-   "qty": 1367.5463,
-   "ada_equiv": 2063,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.4,
-   "at": "2026-11-21T17:11:08Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-5eda4ac1",
-   "launches": [
-    "10",
-    "BULL",
-    "HOSKIM",
-    "OIN",
-    "YY"
-   ],
-   "at": "2026-11-21T19:10:39Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "YY",
@@ -3511,11 +3429,46 @@
    "value_basis": "ada_leg",
    "pct": 0.2,
    "at": "2026-11-28T23:11:14Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SNEK",
+   "tag": "w-f3186187",
+   "delta": -2828649,
+   "decimals": 0,
+   "qty": -2828649.0,
+   "ada_equiv": 8138,
+   "value_basis": "ada_leg_rate",
+   "pct": 21.2,
+   "at": "2026-11-29T01:11:17Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SURGE",
+   "tag": "w-f3186187",
+   "delta": 23333982711,
+   "decimals": 6,
+   "qty": 23333.9827,
+   "ada_equiv": 929,
+   "value_basis": "ada_leg",
+   "pct": 19.4,
+   "at": "2026-11-29T01:11:17Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 180854088,
+   "decimals": 6,
+   "qty": 180.8541,
+   "ada_equiv": 272,
+   "value_basis": "ada_leg_rate",
+   "pct": 0.1,
+   "at": "2026-11-29T01:11:17Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 12
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
