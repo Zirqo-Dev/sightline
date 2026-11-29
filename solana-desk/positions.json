@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1795948231,
+ "last_run_ts": 1795950042,
  "voids": [
   {
    "ts": "2026-10-31T02:00:29Z",
@@ -687,20 +687,27 @@
    "why": [
     "data_failures_over_10pct"
    ]
+  },
+  {
+   "ts": "2026-11-29T11:00:42Z",
+   "run_id": "20261129T1100",
+   "why": [
+    "data_failures_over_10pct"
+   ]
   }
  ],
  "books": {
   "F": {
-   "cash": 7.66388524821664,
+   "cash": 8.004443485172375,
    "open": {
     "F-20261129T0000-ZeWQpump": {
      "entry": 0.022431361998841052,
-     "peak": 0.04393735483468236,
-     "steps": 1,
+     "peak": 0.04611732090965961,
+     "steps": 2,
      "liq0": 662.2746,
      "opened": 1795910436,
-     "frac": 0.6666666666666667,
-     "last_mark": 0.04274071316076804,
+     "frac": 0.3333333333333334,
+     "last_mark": 0.04611732090965961,
      "stale": 0,
      "no_route_count": 0,
      "mint": "ZeWQZaZgYu6J89QgDisoyUvkPYKbsSSTYkbGWxcpump",
@@ -709,8 +716,8 @@
      "run_id": "20261129T0000",
      "why": "pass",
      "book": "F",
-     "pnl": 0.08026775002197303,
-     "gross_pnl": 0.08282842100000001,
+     "pnl": 0.25312455346572316,
+     "gross_pnl": 0.2588168348410196,
      "entry_haircut": 0.006188601071917965,
      "entry_cost": 0.5031043005359589,
      "cost_model": "v3-exit-aware",
@@ -720,9 +727,9 @@
      "entry_token_reserve": 28806305.0,
      "entry_k": 19077684121.353,
      "entry_reserve_error": null,
-     "last_sol_reserve": 932.0386,
-     "last_token_reserve": 21262319.0,
-     "last_k": 19817302033.5134,
+     "last_sol_reserve": 949.1951,
+     "last_token_reserve": 20898020.0,
+     "last_k": 19836298183.702,
      "last_reserve_error": null,
      "reserve_snaps": [
       {
@@ -878,6 +885,13 @@
        "token": 21262319.0,
        "k": 19817302033.5134,
        "pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn"
+      },
+      {
+       "t": "2026-11-29T11:00:42Z",
+       "sol": 949.1951,
+       "token": 20898020.0,
+       "k": 19836298183.702,
+       "pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn"
       }
      ],
      "entry_pool": "CA2YSRWEPKT4ZYztwETe28fEoJLzTBefu1vFuQezaGDn",
@@ -889,16 +903,16 @@
      "entry_quote_px": 0.022431361998841052,
      "entry_quote_impact": 0.006222360927985439,
      "entry_quote_error": null,
-     "max_price_held": 0.04393735483468236,
+     "max_price_held": 0.04611732090965961,
      "min_price_held": 0.021781928308996126,
-     "max_price_held_pct": 95.8747,
+     "max_price_held_pct": 105.593,
      "min_price_held_pct": -2.8952,
-     "exit_haircut": 0.006170245298906592
+     "exit_haircut": 0.006090216286470524
     }
    },
    "fills_day": "2026-11-29",
    "fills_today": 4,
-   "realized_pnl": -16.413961896300336,
+   "realized_pnl": -16.241105092856586,
    "closed": [
     {
      "id": "F-20261028T1330-96AUWRAY",
@@ -13751,7 +13765,7 @@
     }
    ],
    "peak_equity": 10.044230735849519,
-   "realized_gross": -12.18249245899434
+   "realized_gross": -12.006504045153319
   },
   "R": {
    "cash": 4.8170427386356724,
