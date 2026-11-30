@@ -138,7 +138,7 @@ def _empty_series() -> dict:
         "null_reserve_share": None,
         "priced_snap_rows": 0,
         "obs_span": {"mints": 0, "median_h": None, "p90_h": None},
-        "slot_coverage": {"snap_rows": 0, "priced_rows": 0, "share": None},
+        "priced_share": {"snap_rows": 0, "priced_rows": 0, "share": None},
         "skipped_death_files": 0,
         "skipped_rows": 0,
         "scan_headers": 0,
@@ -180,6 +180,7 @@ def audit_series(path) -> dict:
 
     Does not open book files, death logs, or anything under lst-count-data.
     """
+    path = Path(path)
     report = _empty_series()
     spans: dict[str, list[int]] = {}
     for item in _series_files(path):
@@ -224,7 +225,7 @@ def audit_series(path) -> dict:
         "median_h": _quantile(hours, 0.5),
         "p90_h": _quantile(hours, 0.9),
     }
-    report["slot_coverage"] = {
+    report["priced_share"] = {
         "snap_rows": report["snap_rows"],
         "priced_rows": report["priced_snap_rows"],
         "share": _share(report["priced_snap_rows"], report["snap_rows"]),

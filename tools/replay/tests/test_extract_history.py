@@ -3,6 +3,7 @@
 import inspect
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -157,9 +158,10 @@ class Extract(unittest.TestCase):
     def test_cli_clock_and_no_override(self):
         repo = self._success_repo()
         src = (ROOT / "tools" / "replay" / "extract_history.py").read_text(encoding="utf-8")
-        self.assertNotIn("os.environ", src)
         self.assertNotIn("getenv", src)
         self.assertNotIn("FAKETIME", src)
+        self.assertIn('env.pop("GIT_DIR", None)', src)
+        self.assertIn('env.pop("GIT_WORK_TREE", None)', src)
         self.assertNotIn("--allow", src)
         self.assertNotIn("--clock", src)
         self.assertNotIn("--now", src)
@@ -360,6 +362,124 @@ class Extract(unittest.TestCase):
         public = extract_prefilter(repo)
         self.assertEqual(len(public["lines"]), 2)
         self.assertNotIn("SYNTHWALLET", json.dumps(public))
+
+    def test_repo_must_be_the_git_top_level(self):
+        repo = self._success_repo()
+        nested = repo / "notes"
+        nested.mkdir()
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(nested, datetime(2026, 11, 25, 15, 0, 1, tzinfo=timezone.utc))
+        self.assertIn("top level", str(caught.exception))
+        _no_money(str(caught.exception))
+
+    def test_desk_root_and_history_only_v2_are_refused(self):
+        later = datetime(2026, 11, 25, 15, 0, 1, tzinfo=timezone.utc)
+        root = self._dir()
+        v2_repo = root / "solana-desk" / "v2"
+        _init(v2_repo)
+        (v2_repo / "positions.json").write_text(json.dumps({
+            "last_run_ts": 1, "cash": 4.25, "books": {"F": {"open": {"SYNTH": {"pnl": 98765.4321}}}},
+        }), encoding="utf-8")
+        _commit(v2_repo, "history only v2")
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(v2_repo, later)
+        self.assertIn("v2", str(caught.exception))
+        _no_money(str(caught.exception))
+
+        desk_repo = root / "Solana-Desk"
+        _init(desk_repo)
+        case_v2 = desk_repo / "V2"
+        case_v2.mkdir()
+        (case_v2 / "positions.json").write_text(json.dumps({"cash": 4.25, "pnl": 98765.4321}), encoding="utf-8")
+        _commit(desk_repo, "case variant desk")
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(desk_repo, later)
+        text = str(caught.exception)
+        self.assertTrue("solana-desk" in text or "v2" in text)
+        _no_money(text)
+
+        plain = root / "plain"
+        _init(plain)
+        hidden = plain / "Solana-Desk" / "V2"
+        hidden.mkdir(parents=True)
+        (hidden / "paper.json").write_text(json.dumps({
+            "schema_version": 2, "open": [{"pnl": 98765.4321}], "closed": [], "cash": 4.25,
+        }), encoding="utf-8")
+        _commit(plain, "case v2 inside")
+        (hidden / "paper.json").unlink()
+        _commit(plain, "removed from worktree")
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(plain, later)
+        self.assertIn("v2", str(caught.exception))
+        _no_money(str(caught.exception))
+
+    def test_only_the_exact_desk_book_paths_are_read(self):
+        repo = self._dir() / "repo"
+        _init(repo)
+        _write_books(repo, 1_700_000_000, 1, 0, 1, "2026-11-26T00:00:00Z")
+        other = {
+            "schema_version": 2,
+            "generated_at": "2099-01-01T00:00:00Z",
+            "open": [{} for _ in range(9)],
+            "closed": [],
+            "books": {"F": {"open": 9, "closed": 9, "fills_today": 9}},
+        }
+        for rel in ("nft/paper.json", "solada/paper.json", "solada/pumpfun/paper.json", "Solana-Desk/paper.json"):
+            path = repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(other), encoding="utf-8")
+        _commit(repo, "extra books")
+        report = _extract_books(repo, datetime(2026, 11, 25, 15, 0, 0, tzinfo=timezone.utc))
+        self.assertEqual(len(report["lines"]), 1)
+        line = report["lines"][0]
+        self.assertEqual(line["sources"], ["solana-desk/paper.json", "solana-desk/positions.json"])
+        self.assertEqual(line["paper"]["open_n"], 1)
+        self.assertEqual(line["paper"]["generated_at"], "2026-11-26T00:00:00Z")
+        self.assertEqual(line["positions"]["books"]["F"]["open_n"], 1)
+        blob = json.dumps(report)
+        self.assertNotIn("2099-01-01", blob)
+        self.assertNotIn("nft/paper.json", blob)
+        _no_money(blob)
+
+    def test_literal_cutoff_symlink_and_lst_repo(self):
+        repo = self._success_repo()
+        before = datetime(2026, 11, 25, 14, 59, 59, tzinfo=timezone.utc)
+        at = datetime(2026, 11, 25, 15, 0, 0, tzinfo=timezone.utc)
+        after = datetime(2026, 11, 25, 15, 0, 1, tzinfo=timezone.utc)
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(repo, before)
+        self.assertIn("cutoff", str(caught.exception))
+        self.assertEqual(len(_extract_books(repo, at)["lines"]), 2)
+        self.assertEqual(len(_extract_books(repo, after)["lines"]), 2)
+        self.assertEqual(_extract_books(repo, after)["cutoff"], "2026-11-25T15:00:00Z")
+
+        with patch.dict(os.environ, {"GIT_DIR": "/tmp/not-a-git-dir", "GIT_WORK_TREE": "/tmp/not-a-work-tree"}):
+            poisoned = _extract_books(repo, after)
+        self.assertEqual(len(poisoned["lines"]), 2)
+
+        lst = self._dir() / "lst-count-data"
+        _init(lst)
+        (lst / "status.json").write_text("{}\n", encoding="utf-8")
+        _commit(lst, "lst repo")
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(lst, after)
+        self.assertIn("lst-count-data", str(caught.exception))
+
+        root = self._dir()
+        outside = root / "outside" / "solana-desk" / "v2"
+        outside.mkdir(parents=True)
+        (outside / "paper.json").write_text(json.dumps({"cash": 4.25, "open": []}), encoding="utf-8")
+        linked = root / "linked"
+        _init(linked)
+        desk = linked / "solana-desk"
+        desk.mkdir()
+        (desk / "paper.json").symlink_to(Path("..") / ".." / "outside" / "solana-desk" / "v2" / "paper.json")
+        _commit(linked, "relative symlink")
+        with self.assertRaises(ReplayRefused) as caught:
+            _extract_books(linked, after)
+        text = str(caught.exception)
+        self.assertIn("v2", text)
+        _no_money(text)
 
 
 if __name__ == "__main__":

@@ -134,9 +134,10 @@ class Coverage(unittest.TestCase):
         self.assertEqual(report["obs_span"]["mints"], 2)
         self.assertAlmostEqual(report["obs_span"]["median_h"], 1.5)
         self.assertAlmostEqual(report["obs_span"]["p90_h"], 1.9)
-        self.assertEqual(report["slot_coverage"]["snap_rows"], 4)
-        self.assertEqual(report["slot_coverage"]["priced_rows"], 3)
-        self.assertAlmostEqual(report["slot_coverage"]["share"], 0.75)
+        self.assertEqual(report["priced_share"]["snap_rows"], 4)
+        self.assertEqual(report["priced_share"]["priced_rows"], 3)
+        self.assertAlmostEqual(report["priced_share"]["share"], 0.75)
+        self.assertNotIn("slot_coverage", report)
         self.assertEqual(report["skipped_rows"], 2)
         self.assertNotIn("death_rate", report)
 
@@ -201,6 +202,24 @@ class Coverage(unittest.TestCase):
                 main(["--series", str(root), "--allow-books"])
             code = main(["--lst-status", str(root / "status.json")])
         self.assertEqual(code, 0)
+
+    def test_series_flag_accepts_a_string_path(self):
+        root = self._dir()
+        (root / "manifest-synth.jsonl").write_text(
+            _line({"type": "candidate", "mint": MINT_A, "t_s": T0, "pool_lookup": "not_attempted"}) + "\n",
+            encoding="utf-8",
+        )
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(["--series", str(root)])
+        self.assertEqual(code, 0, err.getvalue())
+        body = json.loads(out.getvalue())
+        self.assertEqual(body["series"]["candidate_rows"], 1)
+        self.assertEqual(body["series"]["not_attempted_rows"], 1)
+        self.assertEqual(body["series"]["priced_share"]["snap_rows"], 0)
+        self.assertNotIn("slot_coverage", body["series"])
+        direct = audit_series(str(root))
+        self.assertEqual(direct["candidate_rows"], 1)
 
 
 if __name__ == "__main__":

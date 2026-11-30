@@ -39,8 +39,7 @@ from tools.replay.load import ReplayRefused, _LOCKED_FIELD, _realpath, _under_so
 CUTOFF = datetime(2026, 11, 25, 15, 0, tzinfo=timezone.utc)
 CUTOFF_S = "2026-11-25T15:00:00Z"
 
-# positions.json / paper.json only. ledger.TRADE_COLS stay unread.
-_BOOK_NAMES = frozenset({"positions.json", "paper.json"})
+# Exact v6.5 book paths only. ledger.TRADE_COLS stay unread.
 _BOOK_LETTERS = ("F", "R", "S")
 _BLOB = re.compile(r"^[0-9a-f]{40}$")
 _PREFILTER_KEYS = ("id", "ticker", "unit", "price_ada", "ada_side", "mcap_ada", "holders", "verdict")
@@ -57,12 +56,21 @@ def _utc_now() -> datetime:
     return now
 
 
+def _git_env() -> dict:
+    """Drop caller git overrides so -C is the checkout that was named."""
+    env = os.environ.copy()
+    env.pop("GIT_DIR", None)
+    env.pop("GIT_WORK_TREE", None)
+    return env
+
+
 def _git(repo: Path, args: list[str]) -> subprocess.CompletedProcess:
     try:
         proc = subprocess.run(
             ["git", "-C", str(repo), *args],
             check=False,
             capture_output=True,
+            env=_git_env(),
         )
     except OSError as exc:
         raise ReplayRefused("refused: git history cannot be read") from exc
@@ -71,19 +79,52 @@ def _git(repo: Path, args: list[str]) -> subprocess.CompletedProcess:
     return proc
 
 
+def _lower_parts(path: Path) -> list[str]:
+    return [part.lower() for part in path.parts]
+
+
+def _desk_root_refusal(path: Path) -> str | None:
+    parts = _lower_parts(path)
+    if len(parts) >= 2 and parts[-2] == "solana-desk" and parts[-1] == "v2":
+        return "refused: solana-desk/v2 book path"
+    if parts and parts[-1] == "solana-desk":
+        return "refused: solana-desk is not an extract source"
+    return None
+
+
 def _refuse_repo(repo: Path) -> Path:
-    if "lst-count-data" in Path(repo).parts:
+    given = Path(repo)
+    if "lst-count-data" in given.parts:
         raise ReplayRefused("refused: lst-count-data is not an extract source")
-    resolved = _realpath(repo)
+    for label in (_desk_root_refusal(given),):
+        if label:
+            raise ReplayRefused(label)
+    resolved = _realpath(given)
     if "lst-count-data" in resolved.parts:
         raise ReplayRefused("refused: lst-count-data is not an extract source")
+    desk = _desk_root_refusal(resolved)
+    if desk:
+        raise ReplayRefused(desk)
     if not resolved.is_dir():
         raise ReplayRefused("refused: extract source is not a directory")
+    top_text = _git(resolved, ["rev-parse", "--show-toplevel"]).stdout.decode("utf-8", "replace").strip()
+    if not top_text:
+        raise ReplayRefused("refused: git history cannot be read")
+    if _realpath(Path(top_text)) != resolved:
+        raise ReplayRefused("refused: repo is not the git top level")
     return resolved
 
 
+def _v2_parts(parts) -> bool:
+    lowered = [part.lower() for part in parts]
+    for i in range(len(lowered) - 1):
+        if lowered[i] == "solana-desk" and lowered[i + 1] == "v2":
+            return True
+    return False
+
+
 def _v2(path: Path) -> bool:
-    return _under_solana_v2(path) or _under_solana_v2(_realpath(path))
+    return _v2_parts(path.parts) or _v2_parts(_realpath(path).parts) or _under_solana_v2(path)
 
 
 def _commits(repo: Path) -> list[str]:
@@ -122,14 +163,32 @@ def _blob(repo: Path, sha: str) -> bytes:
     return _git(repo, ["cat-file", "-p", sha]).stdout
 
 
+_EXACT_BOOKS = {
+    "solana-desk/positions.json": "positions",
+    "solana-desk/paper.json": "paper",
+}
+_BOOK_FILE_NAMES = frozenset({"positions.json", "paper.json"})
+
+
+def _posix(rel: str) -> str:
+    return rel.replace("\\", "/").strip()
+
+
 def _under_v2_rel(rel: str) -> bool:
-    return _under_solana_v2(Path(rel))
+    return _v2_parts(Path(_posix(rel)).parts)
+
+
+def _is_v2_book(rel: str) -> bool:
+    parts = Path(_posix(rel)).parts
+    if not parts or parts[-1].lower() not in _BOOK_FILE_NAMES:
+        return False
+    return _v2_parts(parts)
 
 
 def _link_is_v2(repo: Path, rel: str, target: str) -> bool:
     raw = Path(target.strip())
     joined = raw if raw.is_absolute() else Path(rel).parent / raw
-    if _under_solana_v2(Path(os.path.normpath(joined))):
+    if _v2_parts(Path(os.path.normpath(joined)).parts):
         return True
     work = Path(repo) / rel
     if work.exists() or work.is_symlink():
@@ -217,27 +276,30 @@ def _text_field(doc: dict, key: str):
 
 
 def _book_line(repo: Path, rev: str, entries: list[tuple[str, str, str]]) -> dict | None:
-    picked = [row for row in entries if Path(row[2]).name in _BOOK_NAMES]
+    for _mode, _sha, rel in entries:
+        if _is_v2_book(rel):
+            raise ReplayRefused("refused: solana-desk/v2 book path")
+    picked = [row for row in entries if _posix(row[2]) in _EXACT_BOOKS]
     if not picked:
         return None
     for mode, sha, rel in picked:
         _refuse_v2_entry(repo, mode, sha, rel)
         if "lst-count-data" in Path(rel).parts:
             raise ReplayRefused("refused: lst-count-data is not an extract source")
-    line = {"commit": rev, "sources": sorted(rel for _mode, _sha, rel in picked)}
+    line = {"commit": rev, "sources": sorted(_posix(rel) for _mode, _sha, rel in picked)}
     for mode, sha, rel in picked:
         if mode == "120000":
             raise ReplayRefused("refused: book path is a symlink")
-        name = Path(rel).name
-        doc = _load_json(name, _blob(repo, sha))
-        if name == "positions.json":
+        kind = _EXACT_BOOKS[_posix(rel)]
+        doc = _load_json(Path(rel).name, _blob(repo, sha))
+        if kind == "positions":
             last = doc.get("last_run_ts")
             line["positions"] = {
                 "cfg_version": _text_field(doc, "cfg_version"),
                 "last_run_ts": last if isinstance(last, int) and not isinstance(last, bool) else None,
                 "books": _position_books(doc),
             }
-        elif name == "paper.json":
+        elif kind == "paper":
             schema = doc.get("schema_version")
             line["paper"] = {
                 "cfg_version": _text_field(doc, "cfg_version"),

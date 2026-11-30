@@ -10,7 +10,7 @@ A manifest file is `manifest-*.jsonl`. A snap file is `pool-snaps-*.jsonl`. `dea
 
 A row is priced when both `sol` and `token` are numbers. The lookup is the row, then `inputs`, then `reserve`. A missing number is a null reserve. `not_attempted` is a candidate whose `pool_lookup` is `not_attempted`. Shares are those counts over candidate rows or snap rows. They are not returns.
 
-Observation span is per mint, on snap rows with a numeric `t_s`: last minus first, in hours. One snap is a span of 0. The report's median is the 0.5 quantile and p90 is the 0.9 quantile, linear between the sorted spans. Slot coverage here is priced snap rows over snap rows.
+Observation span is per mint, on snap rows with a numeric `t_s`: last minus first, in hours. One snap is a span of 0. The report's median is the 0.5 quantile and p90 is the 0.9 quantile, linear between the sorted spans. Priced share is priced snap rows over snap rows.
 
 The 23 Nov 2026 audit, about 22 Nov, reported 1,521 of 2,097 manifest rows `not_attempted` and without reserves, and a snap span with median 2.0 h and p90 2.01 h, with 311 of 812 snap rows carrying null reserves. Those live gaps are not fixed in this dictionary.
 
