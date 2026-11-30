@@ -475,7 +475,10 @@ def _universe_weeks(universe):
             slug = member.get("slug")
             if slug:
                 slugs.add(slug)
-        weeks.append((_gate_day(snap["frozen_at"]), slugs))
+        frozen = _gate_day(snap["frozen_at"])
+        if any(start == frozen for start, _slugs in weeks):
+            raise ValueError("universe freeze")
+        weeks.append((frozen, slugs))
     weeks.sort(key=lambda item: item[0])
     return weeks
 
@@ -502,12 +505,11 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
     error. Exact duplicates collapse. USEFUL means at least 8 collections
     have 7 or more rows and a median of at least 5. Other qualifying
     collections do not cancel those eight. Otherwise the verdict is THIN.
-    `info_pooled_median` is not read by the gate.
     """
     if window_start is None:
         raise ValueError("gate window")
     requested = _gate_day(window_start)
-    if requested < FIRST_B1_FREEZE:
+    if requested != FIRST_B1_FREEZE:
         raise ValueError("gate window")
     if window_end is None or _gate_day(window_end) > GATE_END:
         raise ValueError("gate window")
@@ -522,7 +524,7 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
         posts = row.get("on_topic_posts")
         if posts is None or not row.get("date"):
             continue
-        if isinstance(posts, bool) or not isinstance(posts, (int, float)):
+        if isinstance(posts, bool) or not isinstance(posts, int):
             raise ValueError("count")
         if posts < 0:
             raise ValueError("negative count")
@@ -541,14 +543,10 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
     for slug, _day in order:
         by_slug.setdefault(slug, []).append(chosen[(slug, _day)])
     qualifying = sorted(slug for slug, values in by_slug.items() if len(values) >= GATE_MIN_ROWS)
-    if len(qualifying) > GATE_MAX_COLLECTIONS:
-        raise ValueError("gate universe")
     per_median = {}
-    pooled_values = []
     clearing = []
     for slug in qualifying:
         values = by_slug[slug]
-        pooled_values.extend(values)
         per_median[slug] = statistics.median(values)
         if per_median[slug] >= GATE_MEDIAN_ON_TOPIC:
             clearing.append(slug)
@@ -564,7 +562,6 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
         "median_by_collection": per_median,
         "useful": useful,
         "verdict": "USEFUL" if useful else "THIN",
-        "info_pooled_median": statistics.median(pooled_values) if pooled_values else None,
     }
 
 
