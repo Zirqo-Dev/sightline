@@ -37,6 +37,44 @@ def solana_address(text):
         pad += 1
     body = b"" if n == 0 else n.to_bytes((n.bit_length() + 7) // 8, "big")
     return len(b"\x00" * pad + body) == 32
+
+
+# The privacy guard flags 0x and 40 hex digits. The tag names that shape only.
+_OX40 = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
+
+
+def rejected_mint_tag(text):
+    """Shape label for a tokenAddress that is not a Solana address.
+
+    The raw string is not returned. A 0x prefix and 40 hex digits is
+    invalid:0x40. Any other string is invalid:len<N>. Empty and non-strings
+    are blank.
+    """
+    if not isinstance(text, str) or not text:
+        return ""
+    if _OX40.fullmatch(text):
+        return "invalid:0x40"
+    return "invalid:len%d" % len(text)
+
+
+def _seen_for_log(seen):
+    """Lead page for the v2 log. A rejected mint is its shape tag, not the raw string.
+
+    The tag is not a Solana address, so the v2 log omits that row.
+    """
+    out = []
+    for item in seen or []:
+        try:
+            mint, source = item
+        except (TypeError, ValueError):
+            out.append(item)
+            continue
+        if not solana_address(mint):
+            mint = rejected_mint_tag(mint)
+        out.append((mint, source))
+    return out
+
+
 RUNS_PER_DAY = 48  # every 30 min on GitHub Actions
 SLOT_S = 1800
 
@@ -806,12 +844,14 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
         src = ls[i][1]
         # Fail closed before DexScreener, RugCheck, or Jupiter. An address that
         # is not 32 bytes is unknown, not a pass, and not an HTTP status.
+        # The cell is a shape tag. The raw tokenAddress is not stored.
         if not solana_address(mint):
+            label = rejected_mint_tag(mint)
             st["checks"] += 1
             st["data_failures"] += 1
-            run_leads.append(dict(mint=mint, stype="data", reason="invalid_mint", quote=None, pair=None))
+            run_leads.append(dict(mint=label, stype="data", reason="invalid_mint", quote=None, pair=None))
             ledger.task(data_dir, dict(
-                time=int(now), run_id=run_id, agent="scanner", task="scan", mint=mint, book="",
+                time=int(now), run_id=run_id, agent="scanner", task="scan", mint=label, book="",
                 result="skip", skip_type="data", reason="invalid_mint", source=src,
                 check_delay_s=0, cfg_version=C.CFG_VERSION, seed=seed, error_src="",
                 fail_reason=_skip_fail_reason("invalid_mint"),
@@ -960,7 +1000,7 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
     if v2_on:
         try:
             v2log.record(
-                data_dir, seen_mints, v2_fetched, now, run_id,
+                data_dir, _seen_for_log(seen_mints), v2_fetched, now, run_id,
                 sources=LEAD_PATHS, pre_filters=LEAD_PRE_FILTERS,
                 fetch_pairs=lambda ms, _get=get: best_pairs(_follow_get(_get, v2log.FOLLOW_CALL_TIMEOUT_S), ms),
                 sleep=sleep, leads_per_run=C.LEADS_PER_RUN, log_errors=v2_errors,

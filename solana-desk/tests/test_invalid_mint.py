@@ -4,7 +4,12 @@ Desk-data 64fbb37 run 20261105T1930 has one tasks.csv mint of length 42 that
 contains the character 0. That cell is not copied. The stand-in has the same
 defect. A string of 44 ones is base58 and 44 characters, and it decodes to
 44 zero bytes, so length alone is not an address.
+
+A chainId of solana can still carry an EVM-style 0x address. The skip row
+keeps a shape tag. The raw string is not stored or printed.
 """
+import os
+import re
 import tempfile
 import unittest
 
@@ -16,6 +21,18 @@ BAD = "Mint" + ("0" * 38)
 # Base58, 44 characters, 44 zero bytes. Not a 32-byte address.
 COARSE = "1" * 44
 VALID = run.SOL
+# Synthetic. 0x and forty a's. Not a wallet.
+EVM = "0x" + ("a" * 40)
+_OX40 = re.compile(r"0x[0-9a-fA-F]{40}")
+
+
+def _written_text(path):
+    parts = []
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            with open(os.path.join(root, name), encoding="utf-8", errors="replace") as fh:
+                parts.append(fh.read())
+    return "\n".join(parts)
 
 
 def _b58(raw):
@@ -44,12 +61,25 @@ class SolanaAddress(unittest.TestCase):
         self.assertFalse(run.solana_address(""))
         self.assertFalse(run.solana_address(None))
 
+    def test_rejected_mint_tag_hides_the_string(self):
+        self.assertEqual(run.rejected_mint_tag(EVM), "invalid:0x40")
+        self.assertEqual(run.rejected_mint_tag("0X" + ("a" * 40)), "invalid:0x40")
+        self.assertNotIn("a" * 40, run.rejected_mint_tag(EVM))
+        self.assertIsNone(_OX40.search(run.rejected_mint_tag(EVM)))
+        self.assertEqual(run.rejected_mint_tag(BAD), "invalid:len42")
+        self.assertEqual(run.rejected_mint_tag(COARSE), "invalid:len44")
+        self.assertEqual(run.rejected_mint_tag(EVM + "b"), "invalid:len43")
+        self.assertNotIn("a" * 40, run.rejected_mint_tag(EVM + "b"))
+        self.assertNotIn(BAD, run.rejected_mint_tag(BAD))
+        self.assertEqual(run.rejected_mint_tag(""), "")
+        self.assertEqual(run.rejected_mint_tag(None), "")
+
     def _get(self, leads, calls):
         now = 1_793_500_000
 
         def get(url, headers=None):
             calls.append(url)
-            if BAD in url or COARSE in url:
+            if BAD in url or COARSE in url or EVM in url:
                 raise AssertionError("invalid mint was requested")
             if "token-profiles" in url:
                 return [{"chainId": "solana", "tokenAddress": m} for m in leads]
@@ -80,12 +110,15 @@ class SolanaAddress(unittest.TestCase):
         return get, now
 
     def test_invalid_mint_is_not_requested_and_does_not_pass(self):
+        import contextlib
         import csv
-        import os
+        import io
         calls = []
         get, now = self._get([BAD, COARSE, VALID], calls)
         d = tempfile.mkdtemp()
-        run.scan(d, get, key=None, now=now, mode="scan", sleep=lambda s: None)
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            run.scan(d, get, key=None, now=now, mode="scan", sleep=lambda s: None, v2_log=True)
         self.assertTrue(any("rugcheck" in url and VALID in url for url in calls))
         self.assertTrue(any("jup.ag" in url and VALID in url for url in calls))
         self.assertFalse(any(BAD in url or COARSE in url for url in calls))
@@ -93,12 +126,20 @@ class SolanaAddress(unittest.TestCase):
             rows = list(csv.DictReader(fh))
         invalid = [row for row in rows if row["reason"] == "invalid_mint"]
         self.assertEqual(len(invalid), 2)
+        self.assertEqual([row["mint"] for row in invalid], ["invalid:len42", "invalid:len44"])
         for row in invalid:
             self.assertEqual(row["result"], "skip")
             self.assertEqual(row["skip_type"], "data")
             self.assertEqual(row["fail_reason"], "skip:invalid_mint")
             self.assertFalse(row["fail_reason"].startswith(("rugcheck:", "jupiter:", "dexscreener:")))
+            self.assertNotIn(BAD, ",".join(row.values()))
+            self.assertNotIn(COARSE, ",".join(row.values()))
         self.assertTrue(any(row["mint"] == VALID and row["result"] == "pass" for row in rows))
+        blob = _written_text(d) + out.getvalue() + err.getvalue()
+        self.assertNotIn(BAD, blob)
+        self.assertNotIn(COARSE, blob)
+        with open(os.path.join(d, "v2", "seen.json"), encoding="utf-8") as fh:
+            self.assertIn(VALID, fh.read())
 
     def test_invalid_mint_is_not_paper_traded(self):
         import csv
@@ -122,3 +163,64 @@ class SolanaAddress(unittest.TestCase):
         self.assertTrue(any("rugcheck" in url for url in calls))
         self.assertTrue(any("jup.ag" in url for url in calls))
         self.assertEqual(h["fill"]["open"]["F"], 1)
+
+    def test_evm_shaped_mint_is_tagged_and_not_logged(self):
+        import contextlib
+        import csv
+        import io
+        calls = []
+        get, now = self._get([EVM, VALID], calls)
+        d = tempfile.mkdtemp()
+        seen = {}
+        real = run.fills.step
+
+        def step(*args, **kwargs):
+            seen["leads"] = [dict(row) for row in args[4]]
+            return real(*args, **kwargs)
+
+        run.fills.step = step
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                h = run.scan(d, get, key=None, now=now, mode="fill", sleep=lambda s: None, v2_log=True)
+        finally:
+            run.fills.step = real
+        self.assertFalse(any(EVM in url for url in calls))
+        self.assertTrue(any(VALID in url for url in calls))
+        with open(os.path.join(d, "tasks.csv"), newline="") as fh:
+            rows = list(csv.DictReader(fh))
+        invalid = [row for row in rows if row["reason"] == "invalid_mint"]
+        self.assertEqual(len(invalid), 1)
+        row = invalid[0]
+        self.assertEqual(row["mint"], "invalid:0x40")
+        self.assertEqual(row["result"], "skip")
+        self.assertEqual(row["skip_type"], "data")
+        self.assertEqual(row["fail_reason"], "skip:invalid_mint")
+        joined = ",".join(row.values())
+        self.assertNotIn(EVM, joined)
+        self.assertNotIn("a" * 40, joined)
+        self.assertIsNone(_OX40.search(joined))
+        self.assertIsNone(re.search(r"[0-9a-fA-F]{40}", joined))
+        passed = [item for item in rows if item["mint"] == VALID]
+        self.assertEqual(len(passed), 1)
+        self.assertEqual(passed[0]["mint"], VALID)
+        self.assertNotEqual(passed[0]["mint"], "invalid:0x40")
+        tagged = [item for item in seen["leads"] if item["reason"] == "invalid_mint"]
+        self.assertEqual([(item["mint"], item["reason"]) for item in tagged], [("invalid:0x40", "invalid_mint")])
+        self.assertTrue(any(item["mint"] == VALID for item in seen["leads"]))
+        self.assertNotIn(EVM, repr(seen["leads"]))
+        blob = _written_text(d) + out.getvalue() + err.getvalue()
+        self.assertNotIn(EVM, blob)
+        self.assertNotIn("a" * 40, blob)
+        self.assertIsNone(_OX40.search(blob))
+        self.assertIn(VALID, blob)
+        v2 = _written_text(os.path.join(d, "v2"))
+        self.assertTrue(v2)
+        self.assertNotIn(EVM, v2)
+        self.assertNotIn("a" * 40, v2)
+        self.assertIsNone(_OX40.search(v2))
+        self.assertIn(VALID, v2)
+        self.assertNotIn(EVM, out.getvalue())
+        self.assertIn("pass", {item["result"] for item in passed})
+        self.assertEqual(h["leads_this_run"], 2)
+        self.assertEqual(h["checks"], 2)
