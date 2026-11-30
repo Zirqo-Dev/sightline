@@ -50,9 +50,6 @@ GATE_MAX_COLLECTIONS = 30
 GATE_END = date(2026, 12, 21)
 # The gate always opens on this date. A caller cannot start earlier.
 FIRST_B1_FREEZE = date(2026, 11, 30)
-# "weekly": a row counts only if that date's B1 freeze listed the collection.
-# "ever": a row counts if the collection appears in any B1 freeze. One-line switch.
-GATE_MEMBERSHIP = "weekly"
 
 
 def wilson_lower(successes, total, z=WILSON_Z):
@@ -484,8 +481,7 @@ def _universe_weeks(universe):
 
 
 def _listed_on(slug, day, weeks):
-    if GATE_MEMBERSHIP == "ever":
-        return any(slug in slugs for _start, slugs in weeks)
+    """True only when the weekly B1 freeze covering `day` lists `slug`."""
     covering = None
     for start, slugs in weeks:
         if start <= day:

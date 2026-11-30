@@ -1178,6 +1178,8 @@ class ChallengerTests(XBuzzCase):
         ]
         covered = run.counts_for_gate(dated, [week_one, week_two], window_start="2026-11-30")
         self.assertEqual(covered["rows_by_collection"], {"only-early": 1, "only-late": 1})
+        with open(run.__file__, encoding="utf-8") as fh:
+            self.assertNotIn("GATE_MEMBERSHIP", fh.read())
 
         even = [0, 1, 2, 4, 5, 9, 9, 9]
         even_rows = []
