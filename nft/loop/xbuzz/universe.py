@@ -301,22 +301,30 @@ def _select(eligible, previous_slugs):
     return ranked, rank_of, chosen, overflow
 
 
-def _arm_rows(rows):
-    kept = []
-    for row in rows or []:
-        if isinstance(row, dict) and same_arm(row):
-            kept.append(deepcopy(row))
-    return kept
+def _split_carried(previous):
+    """Carry only stamped B1 members. Report every member that was dropped."""
+    if not isinstance(previous, dict):
+        return [], [], []
+    document_ok = same_arm(previous)
+    carried = []
+    dropped = []
+    for row in previous.get("members") or []:
+        if not isinstance(row, dict):
+            dropped.append(None)
+            continue
+        slug = row.get("slug")
+        public_slug = slug if names.slug_ok(slug if isinstance(slug, str) else "") else None
+        if document_ok and same_arm(row):
+            carried.append(deepcopy(row))
+        else:
+            dropped.append(public_slug)
+    formers = deepcopy(previous.get("formers") or []) if document_ok else []
+    return carried, formers, dropped
 
 
 def _blank(now, status, source, reason, previous):
-    # An option A list is not relabelled as B1. Only a stamped B1 list is carried.
-    if same_arm(previous):
-        carried = _arm_rows((previous or {}).get("members"))
-        formers = deepcopy((previous or {}).get("formers") or [])
-    else:
-        carried = []
-        formers = []
+    # An option A list is not relabelled as B1. Dropped members are reported.
+    carried, formers, dropped = _split_carried(previous)
     return {
         "script_version": VERSION,
         "universe_version": UNIVERSE_VERSION,
@@ -343,6 +351,7 @@ def _blank(now, status, source, reason, previous):
         "exited": [],
         "formers": formers,
         "rejected_unsafe_slug": 0,
+        "dropped_unstamped": dropped,
         "reason": reason,
     }
 
@@ -417,6 +426,7 @@ def build_snapshot(sources, previous, now, rwa=None):
             by_slug[item["slug"]] = item
 
     eligible = [item for item in by_slug.values() if item["eligible"] and item.get("public")]
+    freeze_day = as_utc(now).date()
     previous_members = _b1_members(previous)
     previous_slugs = []
     seen_prev = set()
@@ -430,11 +440,19 @@ def build_snapshot(sources, previous, now, rwa=None):
     chosen_set = set(chosen_slugs)
     public_by_slug = {item["slug"]: item["public"] for item in eligible}
     previous_by_slug = {member["slug"]: member for member in previous_members}
+    former_identity = {}
+    for old_former in (previous or {}).get("formers") or []:
+        if not isinstance(old_former, dict) or not old_former.get("slug") or not old_former.get("former_until"):
+            continue
+        if old_former["slug"] in previous_by_slug:
+            continue
+        if freeze_day <= datetime.fromisoformat(old_former["former_until"]).date():
+            former_identity[old_former["slug"]] = old_former
 
     members = []
     for slug in chosen_slugs:
         fresh = dict(public_by_slug[slug])
-        old = previous_by_slug.get(slug)
+        old = previous_by_slug.get(slug) or former_identity.get(slug)
         if old:
             changed = old.get("query") != fresh.get("query") or old.get("safe_name") != fresh.get("safe_name")
             for field in _FROZEN_IDENTITY:
@@ -442,6 +460,8 @@ def build_snapshot(sources, previous, now, rwa=None):
                     fresh[field] = deepcopy(old[field])
             if "aliases" not in old and old.get("safe_name"):
                 fresh["aliases"] = [old["safe_name"]]
+            if "onchain_name" not in old:
+                fresh["onchain_name"] = old.get("safe_name")
             fresh["identity_changed"] = bool(changed)
         else:
             fresh["identity_changed"] = False
@@ -470,7 +490,6 @@ def build_snapshot(sources, previous, now, rwa=None):
             reasons = ["not_in_ranking"]
         exits.append({"slug": slug, "reasons": reasons})
 
-    freeze_day = as_utc(now).date()
     former_by_slug = {}
     for old in (previous or {}).get("formers") or []:
         if not isinstance(old, dict) or not old.get("slug") or not old.get("former_until"):
@@ -483,19 +502,18 @@ def build_snapshot(sources, previous, now, rwa=None):
     exited = []
     for item in exits:
         until = (freeze_day + timedelta(days=FORMER_DAYS)).isoformat()
+        source = previous_by_slug.get(item["slug"]) or {}
         record = {
             "slug": item["slug"],
             "reasons": item["reasons"],
             "exited_on": freeze_day.isoformat(),
             "former_until": until,
         }
+        for field in _FROZEN_IDENTITY:
+            if field in source:
+                record[field] = deepcopy(source[field])
         exited.append(record)
-        former_by_slug[item["slug"]] = {
-            "slug": item["slug"],
-            "reasons": list(item["reasons"]),
-            "exited_on": freeze_day.isoformat(),
-            "former_until": until,
-        }
+        former_by_slug[item["slug"]] = deepcopy(record)
     exited.sort(key=lambda item: item["slug"])
     formers = [former_by_slug[slug] for slug in sorted(former_by_slug)]
 
@@ -534,12 +552,28 @@ def build_snapshot(sources, previous, now, rwa=None):
     return snapshot
 
 
+def _week_has_record(now, history):
+    start = week_start(now)
+    for record in history or []:
+        if isinstance(record, dict) and record.get("frozen_at") and as_utc(record["frozen_at"]) >= start:
+            return True
+    return False
+
+
 def freeze_week(now, sources, previous, history, rwa=None):
-    """One freeze per Monday-started week. A second call does not replace members."""
-    if not should_freeze(now, history):
+    """One freeze per Monday-started week. A second call does not replace members.
+
+    If Monday 00:00 UTC passed with no freeze, append a MISSED record that carries
+    the previous list. The miss is not silent.
+    """
+    if should_freeze(now, history):
+        snapshot = build_snapshot(sources, previous, now, rwa=rwa)
+        return {"appended": True, "status": snapshot["status"], "snapshot": snapshot}
+    if _week_has_record(now, history):
         return {"appended": False, "status": "NOT_DUE", "snapshot": previous}
-    snapshot = build_snapshot(sources, previous, now, rwa=rwa)
-    return {"appended": True, "status": snapshot["status"], "snapshot": snapshot}
+    missed = _blank(now, "MISSED", "carried", "freeze_missed", previous)
+    assert_public(missed)
+    return {"appended": True, "status": "MISSED", "snapshot": missed}
 
 
 def _has_volume(row):

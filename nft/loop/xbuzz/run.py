@@ -13,6 +13,7 @@ non_monday: an unnamed collection is name_missing.
 from __future__ import annotations
 
 import math
+import statistics
 from copy import deepcopy
 from datetime import date, datetime, timedelta, timezone
 
@@ -40,6 +41,11 @@ from .stamps import (
     same_arm,
 )
 from .universe import as_utc
+
+# Dec 21 preregistered gate. Bars do not move.
+GATE_MIN_ROWS = 7
+GATE_MIN_COLLECTIONS = 8
+GATE_MEDIAN_ON_TOPIC = 5
 
 
 def wilson_lower(successes, total, z=WILSON_Z):
@@ -426,13 +432,39 @@ def _pages_held(payloads):
 
 
 def counts_for_gate(rows):
-    """Dec 21 counts. ERROR rows are not daily rows and are not in the median."""
-    kept = [row for row in rows or [] if isinstance(row, dict) and row.get("status") != "ERROR"]
-    measurable = [row for row in kept if row.get("status") == "MEASURABLE"]
+    """Dec 21 gate, per collection.
+
+    Only MEASURABLE rows with a non-null on-topic count are daily rows.
+    RATE_LIMITED, CAPPED, SKIPPED, FORMER, ERROR, and bad_slug rows are not.
+    A collection qualifies with at least 7 such rows. USEFUL needs at least 8
+    qualifying collections and a median of at least 5 on-topic posts a day.
+    """
+    by_slug = {}
+    counted = []
+    for row in rows or []:
+        if not isinstance(row, dict) or row.get("status") != "MEASURABLE":
+            continue
+        posts = row.get("on_topic_posts")
+        if posts is None:
+            continue
+        slug = row.get("slug")
+        by_slug.setdefault(slug, []).append(posts)
+        counted.append(posts)
+    qualifying = sorted(slug for slug, values in by_slug.items() if slug and len(values) >= GATE_MIN_ROWS)
+    median = statistics.median(counted) if counted else None
     return {
-        "daily_rows": len(kept),
-        "measurable": len(measurable),
-        "on_topic_posts": [row.get("on_topic_posts") for row in measurable if row.get("on_topic_posts") is not None],
+        "daily_rows": len(counted),
+        "measurable": len(by_slug),
+        "on_topic_posts": counted,
+        "rows_by_collection": {slug: len(values) for slug, values in by_slug.items()},
+        "qualifying": qualifying,
+        "qualifying_collections": len(qualifying),
+        "median_on_topic": median,
+        "useful": (
+            len(qualifying) >= GATE_MIN_COLLECTIONS
+            and median is not None
+            and median >= GATE_MEDIAN_ON_TOPIC
+        ),
     }
 
 
@@ -569,7 +601,7 @@ def execute_run(
             "views_7d": views,
             "second_page": second_page,
             "author_cap": AUTHOR_POST_CAP,
-            "gate_counts": status != "ERROR",
+            "gate_counts": status == "MEASURABLE" and counted is not None,
         })
         rows.append(row)
         by_slug[item["slug"]] = reads
@@ -595,7 +627,7 @@ def execute_run(
             "views_7d": None,
             "second_page": None,
             "author_cap": AUTHOR_POST_CAP,
-            "gate_counts": True,
+            "gate_counts": False,
         }))
 
     member_slugs = {item["slug"] for item in resolved}
@@ -628,7 +660,7 @@ def execute_run(
             "views_7d": None,
             "second_page": None,
             "author_cap": AUTHOR_POST_CAP,
-            "gate_counts": True,
+            "gate_counts": False,
             "former_until": until,
         }))
 

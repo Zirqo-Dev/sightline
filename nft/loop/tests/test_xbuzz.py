@@ -894,8 +894,20 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(recovered["rows"][0]["reads_used"], 2)
         self.assertEqual(recovered["rows"][0]["on_topic_posts"], 1)
         gate = run.counts_for_gate(result["rows"])
-        self.assertEqual(gate["daily_rows"], 2)
+        self.assertEqual(gate["daily_rows"], 1)
         self.assertEqual(gate["measurable"], 1)
+        blocked = run.execute_run(
+            daily([meas("denied", 1)]),
+            {"denied": {"pages": [{"attempts": [
+                {"status": 403, "posts": [labelled()]},
+                {"status": 200, "posts": [labelled()]},
+            ]}]}},
+            TUESDAY,
+        )
+        self.assertEqual(run._http_class(403), "error")
+        self.assertEqual(blocked["rows"][0]["status"], "ERROR")
+        self.assertEqual(blocked["rows"][0]["reads_used"], 1)
+        self.assertIsNone(blocked["rows"][0]["on_topic_posts"])
 
     def test_incumbent_query_stays_frozen_when_the_title_changes(self):
         frozen_query = '(alpha OR "Frozen Name") -is:retweet -is:reply'
@@ -935,6 +947,7 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(failed["status"], "SNAPSHOT_FAILED")
         self.assertEqual(failed["universe_version"], "B1")
         self.assertEqual(failed["members"], [])
+        self.assertEqual(failed["dropped_unstamped"], ["a-only"])
         self.assertNotIn("a-only", json.dumps(failed["members"]))
 
     def test_window_duplicates_bad_slug_and_freeze_instant(self):
@@ -973,12 +986,74 @@ class ChallengerTests(XBuzzCase):
         pooled = run.execute_run(daily([named_unknown("pool", 1)]), {"pool": {"pages": [page(pool)]}}, MONDAY)
         self.assertEqual(pooled["state"]["pool"]["label_n"], 40)
         snap = freeze([coll("lil-bangers-", name="Lil Bangers")])
+        self.assertIn("lil-bangers-", names.BY_SLUG)
+        self.assertNotIn("lil_bangers", names.BY_SLUG)
         self.assertEqual(snap["members"][0]["slug"], "lil-bangers-")
-        self.assertTrue(snap["members"][0]["query"].startswith('(lil-bangers- OR "Lil Bangers"'))
+        self.assertEqual(
+            snap["members"][0]["query"],
+            '(lil-bangers- OR "Lil Bangers" OR "Lil\' Bangers") -is:retweet -is:reply',
+        )
+        self.assertNotIn("lil_bangers", snap["members"][0]["query"])
         buyers = freeze([coll("nobuyers", unique_buyers_7d=None, top3_wallet_share=0.1)])
         self.assertEqual(buyers["members"][0]["flags"], ["WASH_UNCHECKED"])
         self.assertEqual(buyers["members"][0]["buyers_check"], "unchecked")
         self.assertIsNone(buyers["members"][0]["unique_buyers_7d"])
+
+    def test_gate_is_per_collection_and_ignores_no_data_rows(self):
+        rows = [{"slug": "kept", "status": "MEASURABLE", "on_topic_posts": 6}]
+        for status in ("RATE_LIMITED", "CAPPED", "SKIPPED", "FORMER", "ERROR"):
+            rows.append({"slug": status.lower(), "status": status, "on_topic_posts": None, "reason": "bad_slug"})
+        gate = run.counts_for_gate(rows)
+        self.assertEqual(gate["daily_rows"], 1)
+        self.assertEqual(gate["measurable"], 1)
+        self.assertEqual(gate["qualifying"], [])
+        thin = [{"slug": "thin", "status": "MEASURABLE", "on_topic_posts": 5} for _ in range(6)]
+        ready = [{"slug": "ready", "status": "MEASURABLE", "on_topic_posts": 5} for _ in range(7)]
+        partial = run.counts_for_gate(thin + ready)
+        self.assertEqual(partial["rows_by_collection"]["thin"], 6)
+        self.assertEqual(partial["qualifying"], ["ready"])
+        self.assertEqual(run.GATE_MIN_ROWS, 7)
+        self.assertEqual(run.GATE_MIN_COLLECTIONS, 8)
+        useful_rows = []
+        for index in range(8):
+            useful_rows.extend(
+                {"slug": "c%d" % index, "status": "MEASURABLE", "on_topic_posts": 5}
+                for _ in range(7)
+            )
+        useful = run.counts_for_gate(useful_rows)
+        self.assertEqual(useful["qualifying_collections"], 8)
+        self.assertEqual(useful["median_on_topic"], 5)
+        self.assertTrue(useful["useful"])
+        self.assertFalse(run.counts_for_gate(useful_rows[: 7 * 7])["useful"])
+
+    def test_missed_monday_is_logged_and_a_former_keeps_its_name(self):
+        previous = daily([b1_member("kept", safe_name="Kept")])
+        missed = universe.freeze_week("2026-11-30T18:00:00Z", {"primary": {"ok": False}}, previous, [])
+        self.assertTrue(missed["appended"])
+        self.assertEqual(missed["status"], "MISSED")
+        self.assertEqual(missed["snapshot"]["reason"], "freeze_missed")
+        self.assertEqual([member["slug"] for member in missed["snapshot"]["members"]], ["kept"])
+        again = universe.freeze_week(
+            "2026-11-30T19:00:00Z", {"primary": {"ok": False}}, missed["snapshot"], [missed["snapshot"]],
+        )
+        self.assertFalse(again["appended"])
+        self.assertEqual(again["status"], "NOT_DUE")
+        frozen_query = '(back OR "Frozen Name") -is:retweet -is:reply'
+        carried = daily([], formers=[{
+            "slug": "back",
+            "reasons": ["rank_beyond_hysteresis"],
+            "exited_on": "2026-11-23",
+            "former_until": "2026-12-07",
+            "safe_name": "Frozen Name",
+            "query": frozen_query,
+        }])
+        snap = freeze([coll("back", name="Other Title", onchain_name="Other Title")], carried)
+        member = snap["members"][0]
+        self.assertEqual(member["query"], frozen_query)
+        self.assertEqual(member["safe_name"], "Frozen Name")
+        self.assertTrue(member["identity_changed"])
+        self.assertNotIn("Other Title", json.dumps(member))
+        self.assertNotIn("back", [row["slug"] for row in snap["formers"]])
 
 
 if __name__ == "__main__":
