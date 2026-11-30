@@ -67,6 +67,14 @@ TUESDAY_AT = "2026-11-30T12:00:00Z"
 MONDAY_AT = "2026-12-06T12:00:00Z"
 
 
+def _snap(slugs, frozen_at="2026-11-30T00:00:00Z"):
+    doc = dict(ARM)
+    doc["members"] = [b1_member(slug) for slug in slugs]
+    doc["formers"] = []
+    doc["frozen_at"] = frozen_at
+    return doc
+
+
 def daily(members, formers=None, **extra):
     doc = dict(ARM)
     doc["members"] = members
@@ -895,14 +903,14 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(recovered["rows"][0]["on_topic_posts"], 1)
         gate = run.counts_for_gate(
             result["rows"],
-            [row["slug"] for row in result["rows"]],
+            _snap([row["slug"] for row in result["rows"]]),
             window_start="2026-11-30",
         )
         self.assertEqual(gate["daily_rows"], 1)
         self.assertEqual(gate["measurable"], 1)
         self.assertFalse(gate["useful"])
         self.assertEqual(gate["verdict"], "THIN")
-        self.assertEqual(gate["useful_pooled_note"], "diagnostic only; not the gate")
+        self.assertNotIn("useful_pooled", gate)
         blocked = run.execute_run(
             daily([meas("denied", 1)]),
             {"denied": {"pages": [{"attempts": [
@@ -1015,8 +1023,11 @@ class ChallengerTests(XBuzzCase):
     def _days(self, count, start=date(2026, 12, 1)):
         return [(start + timedelta(days=offset)).isoformat() for offset in range(count)]
 
-    def _gate(self, rows, slugs, start="2026-11-30"):
-        return run.counts_for_gate(rows, slugs, window_start=start)
+    def _gate(self, rows, slugs, start="2026-11-30", end=None):
+        kwargs = {"window_start": start}
+        if end is not None:
+            kwargs["window_end"] = end
+        return run.counts_for_gate(rows, _snap(slugs) if isinstance(slugs, list) and (not slugs or isinstance(slugs[0], str)) else slugs, **kwargs)
 
     def test_gate_dedupes_dates_stamps_window_and_both_readings(self):
         week = self._days(7)
@@ -1027,7 +1038,6 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(repeats["qualifying"], [])
         self.assertFalse(repeats["useful"])
         self.assertEqual(repeats["verdict"], "THIN")
-        self.assertFalse(repeats["useful_pooled"])
         four = self._days(4)
         mixed = [self._gate_row("solo", 5, day) for day in four]
         mixed += [self._gate_row("solo", 5, four[0]) for _ in range(3)]
@@ -1073,8 +1083,7 @@ class ChallengerTests(XBuzzCase):
             high.extend(self._gate_row("h%d" % index, 5, day) for day in week)
         pooled = self._gate(high + lows, ["h%d" % index for index in range(7)] + ["low"])
         self.assertEqual(pooled["qualifying_collections"], 8)
-        self.assertEqual(pooled["median_on_topic"], 5)
-        self.assertTrue(pooled["useful_pooled"])
+        self.assertEqual(pooled["info_pooled_median"], 5)
         self.assertFalse(pooled["useful"])
         self.assertEqual(pooled["verdict"], "THIN")
         self.assertLess(pooled["median_by_collection"]["low"], 5)
@@ -1084,18 +1093,21 @@ class ChallengerTests(XBuzzCase):
             dragged.extend(self._gate_row("z%d" % index, 0, day) for day in self._days(6))
         clean = [self._gate_row("q%d" % index, 5, day) for index in range(8) for day in week]
         slugs = ["q%d" % index for index in range(8)] + ["z%d" % index for index in range(10)]
-        self.assertEqual(self._gate(clean + dragged, slugs)["median_on_topic"], 5)
+        clean_gate = self._gate(clean + dragged, slugs)
+        self.assertEqual(clean_gate["info_pooled_median"], 5)
+        self.assertTrue(clean_gate["useful"])
+        self.assertEqual(clean_gate["verdict"], "USEFUL")
 
         mean_trap = []
         for index in range(8):
             for offset, posts in enumerate([0, 0, 0, 4, 20, 20, 20]):
                 mean_trap.append(self._gate_row("m%d" % index, posts, week[offset]))
         trap = self._gate(mean_trap, ["m%d" % index for index in range(8)])
-        self.assertEqual(trap["median_on_topic"], 4)
-        self.assertFalse(trap["useful_pooled"])
+        self.assertEqual(trap["median_by_collection"]["m0"], 4)
         self.assertFalse(trap["useful"])
         self.assertEqual(trap["verdict"], "THIN")
         self.assertGreater(sum(trap["on_topic_posts"]) / len(trap["on_topic_posts"]), 5)
+        self.assertEqual(trap["info_pooled_median"], 4)
 
         split = []
         for index in range(4):
@@ -1104,9 +1116,68 @@ class ChallengerTests(XBuzzCase):
         split_slugs = ["high%d" % index for index in range(4)] + ["low%d" % index for index in range(4)]
         halves = self._gate(split, split_slugs)
         self.assertEqual(halves["qualifying_collections"], 8)
-        self.assertTrue(halves["useful_pooled"])
+        self.assertGreaterEqual(halves["info_pooled_median"], 5)
         self.assertFalse(halves["useful"])
         self.assertEqual(halves["verdict"], "THIN")
+        self.assertNotIn("useful_pooled", halves)
+        self.assertNotIn("useful_per_collection", halves)
+
+        eight = [self._gate_row("c%d" % index, 5, day) for index in range(8) for day in week]
+        eight_gate = self._gate(eight, ["c%d" % index for index in range(8)])
+        self.assertTrue(eight_gate["useful"])
+        self.assertEqual(eight_gate["verdict"], "USEFUL")
+        seven = [self._gate_row("s%d" % index, 5, day) for index in range(7) for day in week]
+        self.assertFalse(self._gate(seven, ["s%d" % index for index in range(7)])["useful"])
+        extra = eight + [self._gate_row("tail", 1, day) for day in week]
+        extra_gate = self._gate(extra, ["c%d" % index for index in range(8)] + ["tail"])
+        self.assertEqual(extra_gate["qualifying_collections"], 9)
+        self.assertTrue(extra_gate["useful"])
+        self.assertEqual(extra_gate["verdict"], "USEFUL")
+        zeros = eight + [self._gate_row("z%d" % index, 0, day) for index in range(4) for day in week]
+        zero_slugs = ["c%d" % index for index in range(8)] + ["z%d" % index for index in range(4)]
+        self.assertTrue(self._gate(zeros, zero_slugs)["useful"])
+
+        inclusive = [self._gate_row("edge21", 5, day) for day in self._days(6, date(2026, 12, 15))]
+        inclusive.append(self._gate_row("edge21", 5, "2026-12-21"))
+        self.assertIn("edge21", self._gate(inclusive, ["edge21"])["qualifying"])
+        with self.assertRaises(ValueError):
+            self._gate(inclusive, ["edge21"], end="2026-12-22")
+        with self.assertRaises(ValueError):
+            self._gate(week and [], ["kept"], start="2026-11-29")
+        with self.assertRaises(ValueError):
+            run.counts_for_gate([], _snap(["kept"]), window_start=None)
+        with self.assertRaises(ValueError):
+            run.counts_for_gate(
+                [self._gate_row("kept", 5, "2026-12-01"), self._gate_row("kept", 1, "2026-12-01")],
+                _snap(["kept"]),
+                window_start="2026-11-30",
+            )
+        same = [self._gate_row("kept", 5, "2026-12-01"), self._gate_row("kept", 5, "2026-12-01")]
+        self.assertEqual(self._gate(same, ["kept"])["daily_rows"], 1)
+        self.assertEqual(self._gate(same, ["kept"])["on_topic_posts"], [5])
+        with self.assertRaises(ValueError):
+            self._gate([self._gate_row("kept", -1, "2026-12-01")], ["kept"])
+        with self.assertRaises(ValueError):
+            run.counts_for_gate([], {"members": [b1_member("kept")], "frozen_at": "2026-11-30T00:00:00Z"}, window_start="2026-11-30")
+        option_a_universe = _snap(["kept"])
+        option_a_universe["universe_version"] = "A"
+        option_a_universe["names_version"] = "v1"
+        option_a_universe["query_version"] = "v1"
+        with self.assertRaises(ValueError):
+            run.counts_for_gate([], option_a_universe, window_start="2026-11-30")
+        early_freeze = _snap(["later"], frozen_at="2026-11-16T00:00:00Z")
+        november = [self._gate_row("later", 9, "2026-11-20")]
+        self.assertEqual(run.counts_for_gate(november, early_freeze, window_start="2026-11-30")["daily_rows"], 0)
+        week_one = _snap(["only-early"], frozen_at="2026-11-30T00:00:00Z")
+        week_two = _snap(["only-late"], frozen_at="2026-12-07T00:00:00Z")
+        dated = [
+            self._gate_row("only-early", 5, "2026-12-03"),
+            self._gate_row("only-early", 5, "2026-12-08"),
+            self._gate_row("only-late", 5, "2026-12-03"),
+            self._gate_row("only-late", 5, "2026-12-08"),
+        ]
+        covered = run.counts_for_gate(dated, [week_one, week_two], window_start="2026-11-30")
+        self.assertEqual(covered["rows_by_collection"], {"only-early": 1, "only-late": 1})
 
         even = [0, 1, 2, 4, 5, 9, 9, 9]
         even_rows = []

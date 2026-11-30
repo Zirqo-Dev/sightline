@@ -48,6 +48,11 @@ GATE_MIN_COLLECTIONS = 8
 GATE_MEDIAN_ON_TOPIC = 5
 GATE_MAX_COLLECTIONS = 30
 GATE_END = date(2026, 12, 21)
+# The gate always opens on this date. A caller cannot start earlier.
+FIRST_B1_FREEZE = date(2026, 11, 30)
+# "weekly": a row counts only if that date's B1 freeze listed the collection.
+# "ever": a row counts if the collection appears in any B1 freeze. One-line switch.
+GATE_MEMBERSHIP = "weekly"
 
 
 def wilson_lower(successes, total, z=WILSON_Z):
@@ -444,51 +449,95 @@ def _gate_day(value):
     return date.fromisoformat(text[:10])
 
 
-def _frozen_slugs(universe):
+def _universe_weeks(universe):
+    """Stamped weekly B1 snapshots. A bare slug list, option A, or 31 names is refused."""
     if isinstance(universe, dict):
-        found = []
-        for member in universe.get("members") or []:
-            if isinstance(member, dict) and member.get("slug"):
-                found.append(member["slug"])
-        return found
-    return [slug for slug in universe or [] if slug]
+        snaps = [universe]
+    elif (
+        isinstance(universe, (list, tuple))
+        and universe
+        and isinstance(universe[0], dict)
+        and "members" in universe[0]
+    ):
+        snaps = list(universe)
+    else:
+        raise ValueError("universe stamps")
+    weeks = []
+    for snap in snaps:
+        if not same_arm(snap):
+            raise ValueError("universe stamps")
+        members = snap.get("members") or []
+        if len(members) > GATE_MAX_COLLECTIONS:
+            raise ValueError("universe size")
+        if not snap.get("frozen_at"):
+            raise ValueError("universe freeze")
+        slugs = set()
+        for member in members:
+            if not isinstance(member, dict) or not same_arm(member):
+                raise ValueError("universe stamps")
+            slug = member.get("slug")
+            if slug:
+                slugs.add(slug)
+        weeks.append((_gate_day(snap["frozen_at"]), slugs))
+    weeks.sort(key=lambda item: item[0])
+    return weeks
+
+
+def _listed_on(slug, day, weeks):
+    if GATE_MEMBERSHIP == "ever":
+        return any(slug in slugs for _start, slugs in weeks)
+    covering = None
+    for start, slugs in weeks:
+        if start <= day:
+            covering = slugs
+        else:
+            break
+    return covering is not None and slug in covering
 
 
 def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
-    """Dec 21 gate for universe B. The owner picked the per-collection reading.
+    """Dec 21 gate for universe B.
 
-    Count a row only when it is MEASURABLE, stamped B1 / v4 / v2, has a non-null
-    on-topic count, falls on a unique (collection, date), sits in the frozen
-    30, and falls from the first B freeze through Dec 21. A null count is left
-    out and is not stored as 0. A real 0 counts. One date repeated seven times
-    is one row. For an even number of rows, the median is the mean of the two
-    middle values. USEFUL means at least 8 qualifying collections, each with
-    its own median of at least 5. Anything else is THIN. `useful_pooled` is a
-    diagnostic median across those collections and is not the gate.
+    A row counts when it is MEASURABLE, stamped B1 / v4 / v2, has a non-null
+    on-topic count, and its collection is in the weekly B1 list that covers
+    that date. The window always opens on the first B1 freeze and closes on
+    Dec 21 inclusive. A null count is dropped, not stored as 0. A real 0
+    counts. The same collection and date with two different counts is an
+    error. Exact duplicates collapse. USEFUL means at least 8 collections
+    have 7 or more rows and a median of at least 5. Other qualifying
+    collections do not cancel those eight. Otherwise the verdict is THIN.
+    `info_pooled_median` is not read by the gate.
     """
-    allowed = set(_frozen_slugs(universe))
-    if window_start is None and isinstance(universe, dict) and universe.get("frozen_at"):
-        window_start = universe["frozen_at"]
     if window_start is None:
         raise ValueError("gate window")
-    start = _gate_day(window_start)
+    requested = _gate_day(window_start)
+    if requested < FIRST_B1_FREEZE:
+        raise ValueError("gate window")
+    if window_end is None or _gate_day(window_end) > GATE_END:
+        raise ValueError("gate window")
+    start = FIRST_B1_FREEZE
     end = _gate_day(window_end)
+    weeks = _universe_weeks(universe)
     chosen = {}
     order = []
     for row in rows or []:
         if not isinstance(row, dict) or row.get("status") != "MEASURABLE" or not same_arm(row):
             continue
         posts = row.get("on_topic_posts")
-        if posts is None or isinstance(posts, bool) or not row.get("date"):
+        if posts is None or not row.get("date"):
             continue
+        if isinstance(posts, bool) or not isinstance(posts, (int, float)):
+            raise ValueError("count")
+        if posts < 0:
+            raise ValueError("negative count")
         slug = row.get("slug")
-        if slug not in allowed:
-            continue
         day = _gate_day(row["date"])
-        if day < start or day > end:
+        if day < start or day > end or not _listed_on(slug, day, weeks):
             continue
         key = (slug, day)
         if key in chosen:
+            if chosen[key] != posts:
+                raise ValueError("duplicate count")
             continue
         chosen[key] = posts
         order.append(key)
@@ -498,16 +547,16 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
     qualifying = sorted(slug for slug, values in by_slug.items() if len(values) >= GATE_MIN_ROWS)
     if len(qualifying) > GATE_MAX_COLLECTIONS:
         raise ValueError("gate universe")
-    qualifying_values = []
     per_median = {}
+    pooled_values = []
+    clearing = []
     for slug in qualifying:
         values = by_slug[slug]
-        qualifying_values.extend(values)
+        pooled_values.extend(values)
         per_median[slug] = statistics.median(values)
-    pooled = statistics.median(qualifying_values) if qualifying_values else None
-    enough = len(qualifying) >= GATE_MIN_COLLECTIONS
-    each_ok = bool(qualifying) and all(per_median[slug] >= GATE_MEDIAN_ON_TOPIC for slug in qualifying)
-    useful = enough and each_ok
+        if per_median[slug] >= GATE_MEDIAN_ON_TOPIC:
+            clearing.append(slug)
+    useful = len(clearing) >= GATE_MIN_COLLECTIONS
     return {
         "daily_rows": len(chosen),
         "measurable": len(by_slug),
@@ -515,12 +564,11 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
         "rows_by_collection": {slug: len(values) for slug, values in by_slug.items()},
         "qualifying": qualifying,
         "qualifying_collections": len(qualifying),
-        "median_on_topic": pooled,
+        "clearing": clearing,
         "median_by_collection": per_median,
         "useful": useful,
         "verdict": "USEFUL" if useful else "THIN",
-        "useful_pooled": enough and pooled is not None and pooled >= GATE_MEDIAN_ON_TOPIC,
-        "useful_pooled_note": "diagnostic only; not the gate",
+        "info_pooled_median": statistics.median(pooled_values) if pooled_values else None,
     }
 
 
