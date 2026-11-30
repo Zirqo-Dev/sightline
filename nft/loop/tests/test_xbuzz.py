@@ -1,0 +1,798 @@
+"""NH-05 option B xbuzz. Fixture only: no live HTTP."""
+import json
+import os
+import re
+import sys
+import tempfile
+import unittest
+import urllib.request
+from datetime import date
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import opensea
+import pricing as P
+import xbuzz
+from xbuzz import names, run, universe
+from xbuzz.cli import main
+from xbuzz.public import assert_public
+
+NOW = "2026-11-30T00:00:00Z"
+TUESDAY = "2026-12-01"
+MONDAY = "2026-12-07"
+
+
+def coll(slug, volume=10, **extra):
+    row = {
+        "slug": slug,
+        "chain": extra.pop("chain", "ethereum"),
+        "name": extra.pop("name", "Name " + slug),
+        "safelist_status": extra.pop("safelist_status", "verified"),
+        "is_disabled": extra.pop("is_disabled", False),
+        "total_supply": extra.pop("total_supply", 1000),
+        "num_owners": extra.pop("num_owners", 500),
+        "volume_7d": extra.pop("volume_7d", volume),
+        "sales_7d": extra.pop("sales_7d", 40),
+        "unique_buyers_7d": extra.pop("unique_buyers_7d", 20),
+        "top3_wallet_share": extra.pop("top3_wallet_share", 0.1),
+        "redeemable": extra.pop("redeemable", False),
+    }
+    row.update(extra)
+    return row
+
+
+def primary(rows, bodies=None):
+    return {
+        "ok": True,
+        "key_health": "ok",
+        "endpoint": "/api/v2/collections",
+        "params": {"order_by": "seven_day_volume", "chains": ["ethereum", "base"], "limit": 100},
+        "collections": rows,
+        "bodies": bodies if bodies is not None else rows,
+    }
+
+
+def freeze(rows, previous=None, now=NOW, sources=None):
+    if sources is None:
+        sources = {"primary": primary(rows)}
+    return universe.build_snapshot(sources, previous or {"members": [], "formers": []}, now)
+
+
+def meas(slug, rank=1, **extra):
+    row = {
+        "slug": slug,
+        "rank": rank,
+        "chain": "ethereum",
+        "safe_name": extra.pop("safe_name", "Name " + slug),
+        "measurement": extra.pop("measurement", "MEASURABLE"),
+    }
+    row.update(extra)
+    return row
+
+
+def named_unknown(slug, rank=1):
+    return meas(slug, rank, measurement="UNKNOWN")
+
+
+def unnamed(slug, rank=1):
+    return {"slug": slug, "rank": rank, "chain": "ethereum", "safe_name": None, "measurement": "UNKNOWN"}
+
+
+def page(posts, full=False, status=200):
+    return {"posts": posts, "full": full, "status": status}
+
+
+def labelled(on=True):
+    return {"on_topic": on, "evidence": "label"}
+
+
+class XBuzzCase(unittest.TestCase):
+    def setUp(self):
+        self._urlopen = urllib.request.urlopen
+
+        def blocked(*_args, **_kwargs):
+            raise AssertionError("live call")
+
+        urllib.request.urlopen = blocked
+
+    def tearDown(self):
+        urllib.request.urlopen = self._urlopen
+
+    def rows_by(self, result):
+        return {row["slug"]: row for row in result["rows"]}
+
+
+class VersionTests(XBuzzCase):
+    def test_stamps_and_existing_snapshot_order(self):
+        self.assertEqual(xbuzz.__version__, "nh05-xbuzz-v1")
+        self.assertEqual(xbuzz.UNIVERSE_VERSION, "B1")
+        self.assertEqual(xbuzz.NAMES_VERSION, "v4")
+        self.assertEqual(xbuzz.QUERY_VERSION, "v2")
+        self.assertEqual(xbuzz.DAILY_READ_CAP, 40)
+        self.assertEqual(P.ORDER_BY, "market_cap")
+        self.assertEqual(universe.CHAINS, P.CHAINS)
+        self.assertNotIn("solana", universe.CHAINS)
+        self.assertFalse(xbuzz.stamps.FEEDS_CALL)
+        root = os.path.join(os.path.dirname(__file__), "..", "xbuzz", "VERSION")
+        with open(root, encoding="utf-8") as fh:
+            self.assertEqual(fh.read().strip(), "nh05-xbuzz-v1")
+
+
+class NameTests(XBuzzCase):
+    def test_alias_queries_are_v2_and_have_no_account(self):
+        cases = {
+            "clonex": '(clonex OR "CloneX") -is:retweet -is:reply',
+            "pudgy-present": '(pudgy-present OR "Pudgy Present" OR "PudgyPresent" OR "Pudgy Rods") -is:retweet -is:reply',
+            "potatoz": '(potatoz OR "Potatoz") -is:retweet -is:reply',
+            "otherdeed": '(otherdeed OR "Otherdeed") -is:retweet -is:reply',
+            "lil-bangers-": '(lil-bangers- OR "Lil Bangers" OR "Lil\' Bangers") -is:retweet -is:reply',
+            "hytopia-worlds": (
+                '(hytopia-worlds OR "HYTOPIA Worlds" OR "TOPIA") '
+                "(nft OR opensea OR floor OR mint OR hytopia-worlds) -is:retweet -is:reply"
+            ),
+        }
+        names_for = {
+            "clonex": "CloneX",
+            "pudgy-present": "Pudgy Present",
+            "potatoz": "Potatoz",
+            "otherdeed": "Otherdeed",
+            "lil-bangers-": "Lil Bangers",
+            "hytopia-worlds": "HYTOPIA Worlds",
+        }
+        for slug, query in cases.items():
+            snap = freeze([coll(slug, name=names_for[slug], onchain_name=names_for[slug])])
+            member = snap["members"][0]
+            self.assertEqual(member["query"], query, slug)
+            self.assertNotIn("@", member["query"])
+            self.assertNotIn("-from:", member["query"])
+            self.assertEqual(member["names_version"], "v4")
+            self.assertEqual(member["query_version"], "v2")
+            self.assertNotIn("pudgy-rods", member["query"])
+        hytopia = freeze([coll("hytopia-worlds", name="HYTOPIA Worlds")])["members"][0]
+        self.assertTrue(hytopia["needs_coterm"])
+        self.assertFalse(freeze([coll("potatoz", name="Potatoz")])["members"][0]["needs_coterm"])
+
+    def test_lookalike_slug_stays_out(self):
+        snap = freeze([coll("pudgy-rods", name="Pudgy Rods", volume=500), coll("keeper", volume=1)])
+        slugs = [member["slug"] for member in snap["members"]]
+        self.assertNotIn("pudgy-rods", slugs)
+        reasons = {row["slug"]: row["reasons"] for row in snap["exclusions"]}
+        self.assertEqual(reasons["pudgy-rods"], ["lookalike"])
+
+    def test_box_query_is_not_part_of_the_public_snapshot(self):
+        public = names.build_query("clonex", "CloneX", ["CloneX"], False)
+        token = "not-an-account"
+        private = names.box_query(public, exclude_from=[token])
+        self.assertIn("-from:" + token, private)
+        snap = freeze([coll("clonex", name="CloneX")])
+        self.assertNotIn("-from:", json.dumps(snap))
+        assert_public(snap)
+
+
+class UniverseTests(XBuzzCase):
+    def test_hysteresis_keeps_rank_40_and_drops_rank_41(self):
+        rows = [coll("n%02d" % index, volume=1000 - index) for index in range(1, 40)]
+        rows.append(coll("held", volume=1000 - 40))
+        rows.append(coll("extra", volume=1000 - 41))
+        previous = {"members": [{"slug": "held", "safe_name": "Name held"}, {"slug": "extra", "safe_name": "Name extra"}], "formers": []}
+        snap = freeze(rows, previous)
+        slugs = [member["slug"] for member in snap["members"]]
+        self.assertEqual(len(slugs), 30)
+        self.assertIn("held", slugs)
+        self.assertNotIn("extra", slugs)
+        self.assertNotIn("n30", slugs)
+        self.assertIn("n29", slugs)
+        held = next(member for member in snap["members"] if member["slug"] == "held")
+        self.assertEqual(held["rank"], 40)
+        exited = {item["slug"]: item for item in snap["exited"]}
+        self.assertEqual(exited["extra"]["reasons"], ["rank_beyond_hysteresis"])
+        self.assertEqual(exited["extra"]["former_until"], "2026-12-14")
+        self.assertNotIn("held", exited)
+        self.assertNotIn("n30", [row["slug"] for row in snap["exclusions"]])
+
+    def test_ties_break_on_sales_then_slug(self):
+        snap = freeze([
+            coll("aaa", 10, sales_7d=30),
+            coll("ccc", 10, sales_7d=50),
+            coll("bbb", 10, sales_7d=50),
+        ])
+        self.assertEqual([member["slug"] for member in snap["members"]], ["bbb", "ccc", "aaa"])
+
+    def test_size_is_30(self):
+        snap = freeze([coll("c%02d" % index, volume=100 - index) for index in range(31)])
+        slugs = [member["slug"] for member in snap["members"]]
+        self.assertEqual(len(slugs), 30)
+        self.assertNotIn("c30", slugs)
+        self.assertNotIn("c30", [row["slug"] for row in snap["exclusions"]])
+
+    def test_exclusions_and_wash_flag(self):
+        creator = "Widgets " + "by " + "marker"
+        rows = [
+            coll("keeper", volume=5),
+            coll("unchecked", volume=4, top3_wallet_share=None),
+            coll("courtyard", name="Courtyard", volume=99),
+            coll("redeem-pass", name="Redeem Pass", redeemable=True, volume=98),
+            coll("pudgy-rods", name="Pudgy Rods", volume=97),
+            coll("approved", safelist_status="approved", volume=96),
+            coll("thin", sales_7d=24, volume=95),
+            coll("edge-sales", sales_7d=25, volume=3),
+            coll("few-buyers", unique_buyers_7d=9, volume=94),
+            coll("edge-buyers", unique_buyers_7d=10, volume=2),
+            coll("concentrated", num_owners=40, total_supply=1000, volume=93),
+            coll("edge-ratio", num_owners=50, total_supply=1000, volume=1),
+            coll("washed", top3_wallet_share=0.51, volume=92),
+            coll("wash-edge", top3_wallet_share=0.50, volume=6),
+            coll("disabled", is_disabled=True, volume=91),
+            coll("sol-watch", chain="solana", volume=1000),
+            coll("widgets", name=creator, volume=90),
+            coll("no-stats", volume_7d=None, volume=89),
+            coll("both", safelist_status="approved", sales_7d=1, volume=88),
+        ]
+        snap = freeze(rows)
+        slugs = {member["slug"] for member in snap["members"]}
+        self.assertIn("keeper", slugs)
+        self.assertIn("unchecked", slugs)
+        self.assertIn("edge-sales", slugs)
+        self.assertIn("edge-buyers", slugs)
+        self.assertIn("edge-ratio", slugs)
+        self.assertIn("wash-edge", slugs)
+        self.assertNotIn("sol-watch", slugs)
+        flags = next(member["flags"] for member in snap["members"] if member["slug"] == "unchecked")
+        self.assertEqual(flags, ["WASH_UNCHECKED"])
+        self.assertEqual(next(member["flags"] for member in snap["members"] if member["slug"] == "wash-edge"), [])
+        reasons = {row["slug"]: row["reasons"] for row in snap["exclusions"]}
+        self.assertEqual(reasons["courtyard"], ["rwa_exclude"])
+        self.assertEqual(reasons["redeem-pass"], ["rwa_exclude"])
+        self.assertEqual(reasons["pudgy-rods"], ["lookalike"])
+        self.assertEqual(reasons["approved"], ["unverified"])
+        self.assertEqual(reasons["thin"], ["low_sales"])
+        self.assertEqual(reasons["few-buyers"], ["low_unique_buyers"])
+        self.assertEqual(reasons["concentrated"], ["owner_ratio"])
+        self.assertEqual(reasons["washed"], ["wash"])
+        self.assertEqual(reasons["disabled"], ["delisted"])
+        self.assertEqual(reasons["sol-watch"], ["chain_out"])
+        self.assertEqual(reasons["widgets"], ["creator_attributed"])
+        self.assertIn("stats_missing", reasons["no-stats"])
+        self.assertIn("unverified", reasons["both"])
+        self.assertIn("low_sales", reasons["both"])
+        blob = json.dumps(snap)
+        self.assertNotIn("marker", blob)
+        self.assertNotIn(creator, blob)
+        incumbent = freeze(
+            [coll("old-verified", safelist_status="approved", volume=500), coll("replacement", volume=1)],
+            {"members": [{"slug": "old-verified", "safe_name": "Name old-verified"}], "formers": []},
+        )
+        self.assertNotIn("old-verified", [member["slug"] for member in incumbent["members"]])
+        self.assertEqual(incumbent["exited"][0]["reasons"], ["unverified"])
+        daily = run.execute_run(snap, {}, TUESDAY)
+        self.assertNotIn("sol-watch", [row["slug"] for row in daily["rows"]])
+
+    def test_snapshot_failure_carries_the_previous_list(self):
+        previous = {
+            "members": [{"slug": "kept", "safe_name": "Kept"}],
+            "formers": [{"slug": "old", "former_until": "2026-12-20", "reasons": ["rank_beyond_hysteresis"]}],
+        }
+        sources = {
+            "primary": {"ok": False, "key_health": "failed", "collections": [coll("guessed", 100)]},
+            "fallback": {"ok": False, "collections": [coll("also-guessed", 90)]},
+        }
+        snap = freeze([], previous=previous, sources=sources)
+        self.assertEqual(snap["status"], "SNAPSHOT_FAILED")
+        self.assertEqual(snap["source"], "carried")
+        self.assertTrue(snap["carried"])
+        self.assertEqual(snap["members"], previous["members"])
+        self.assertEqual(snap["entered"], [])
+        self.assertEqual(snap["exited"], [])
+        self.assertEqual(snap["formers"], previous["formers"])
+        blob = json.dumps(snap)
+        self.assertNotIn("guessed", blob)
+        self.assertNotIn("also-guessed", blob)
+
+    def test_fallback_is_disclosed_and_primary_wins(self):
+        both = freeze([], sources={
+            "primary": primary([coll("alpha", 10)]),
+            "fallback": {"ok": True, "collections": [coll("beta", 99)]},
+        })
+        self.assertEqual(both["source"], "primary")
+        self.assertIsNone(both["pool_disclosure"])
+        self.assertEqual([member["slug"] for member in both["members"]], ["alpha"])
+        fallen = freeze([], sources={
+            "primary": {"ok": False, "key_health": "failed"},
+            "fallback": {"ok": True, "collections": [coll("from-pool", 8)]},
+        })
+        self.assertEqual(fallen["source"], "fallback")
+        self.assertEqual(fallen["pool_disclosure"], "market_cap_bounded")
+        self.assertEqual([member["slug"] for member in fallen["members"]], ["from-pool"])
+        self.assertEqual(fallen["status"], "ok")
+
+    def test_sha256_and_interval_stats(self):
+        bodies = [{"page": 1, "collections": ["alpha"]}]
+        snap = freeze([coll("alpha")], sources={"primary": primary([coll("alpha")], bodies=bodies)})
+        self.assertEqual(snap["response_sha256"], universe.response_sha256(bodies))
+        again = freeze([coll("alpha")], sources={"primary": primary([coll("alpha")], bodies=bodies)})
+        self.assertEqual(again["response_sha256"], snap["response_sha256"])
+        interval = {
+            "collection": "interval-set",
+            "name": "Interval Set",
+            "chain": "ethereum",
+            "safelist_status": "verified",
+            "total_supply": 1000,
+            "top3_wallet_share": 0.2,
+            "stats": {
+                "total": {"num_owners": 400},
+                "intervals": [{"interval": "seven_day", "volume": 9, "sales": 30, "unique_buyers": 12}],
+            },
+        }
+        parsed = freeze([interval])
+        member = parsed["members"][0]
+        self.assertEqual(member["slug"], "interval-set")
+        self.assertEqual(member["volume_7d"], 9)
+        self.assertEqual(member["sales_7d"], 30)
+
+    def test_week_gate_is_monday_utc_and_does_not_refreeze(self):
+        self.assertEqual(date(2026, 11, 30).weekday(), 0)
+        self.assertEqual(date(2026, 11, 29).weekday(), 6)
+        history = [{"frozen_at": "2026-11-23T00:00:00Z", "status": "ok"}]
+        self.assertFalse(universe.should_freeze("2026-11-29T23:00:00Z", history))
+        self.assertTrue(universe.should_freeze("2026-11-30T00:00:00Z", history))
+        previous = {"members": [], "formers": []}
+        sources = {"primary": primary([coll("alpha")])}
+        first = universe.freeze_week(NOW, sources, previous, [])
+        self.assertTrue(first["appended"])
+        second = universe.freeze_week("2026-11-30T18:00:00Z", sources, first["snapshot"], [first["snapshot"]])
+        self.assertFalse(second["appended"])
+        self.assertEqual(second["status"], "NOT_DUE")
+        nxt = universe.freeze_week("2026-12-07T00:00:00Z", sources, first["snapshot"], [first["snapshot"]])
+        self.assertTrue(nxt["appended"])
+
+    def test_client_helper_strips_private_fields_and_reports_auth(self):
+        class Fake:
+            key = "do-not-leak-this-token"
+
+            def __init__(self, fail=None):
+                self.fail = fail
+                self.calls = []
+
+            def request(self, path, params):
+                self.calls.append((path, dict(params)))
+                if self.fail == "auth":
+                    raise opensea.AuthError()
+                if str(path).endswith("/stats"):
+                    return {"seven_day": {"volume": 12, "sales": 30}, "total": {"num_owners": 800}}
+                chain = params.get("chain") or "ethereum"
+                return {
+                    "next": None,
+                    "collections": [{
+                        "collection": "clonex",
+                        "name": "CloneX",
+                        "safelist_status": "verified",
+                        "is_disabled": False,
+                        "total_supply": 1000,
+                        "contracts": [{"chain": chain, "address": "0x" + "11" * 20}],
+                        "twitter_username": "do-not-keep",
+                        "owner": "0x" + "22" * 20,
+                    }],
+                }
+
+        fake = Fake()
+        got = universe.primary_from_client(fake)
+        self.assertNotIn(fake.key, json.dumps(got))
+        snap = freeze([], sources={"primary": got})
+        blob = json.dumps(snap)
+        self.assertNotIn("do-not-keep", blob)
+        self.assertNotIn(fake.key, blob)
+        self.assertNotIn("0x" + "11" * 20, blob)
+        self.assertEqual(snap["members"][0]["safe_name"], "CloneX")
+        self.assertEqual(snap["members"][0]["flags"], ["WASH_UNCHECKED"])
+        self.assertTrue(any(params.get("order_by") == "seven_day_volume" for _path, params in fake.calls))
+        self.assertEqual(P.ORDER_BY, "market_cap")
+        failed = universe.primary_from_client(Fake(fail="auth"))
+        self.assertFalse(failed["ok"])
+        self.assertEqual(failed["key_health"], "failed")
+        self.assertNotIn(Fake.key, json.dumps(failed))
+
+
+class RunTests(XBuzzCase):
+    def test_zero_day_names_no_reads(self):
+        self.assertNotEqual(date.fromisoformat(TUESDAY).weekday(), 0)
+        snapshot = {"members": [named_unknown("known", 1), unnamed("blank", 2)], "formers": [], "status": "ok"}
+        result = run.execute_run(snapshot, {}, TUESDAY, prior_rows=[])
+        self.assertEqual(result["ledger"]["reads_issued"], 0)
+        rows = self.rows_by(result)
+        self.assertEqual(rows["known"]["status"], "UNKNOWN")
+        self.assertEqual(rows["known"]["reason"], "non_monday")
+        self.assertEqual(rows["known"]["reads_used"], 0)
+        self.assertEqual(rows["blank"]["reason"], "name_missing")
+        self.assertEqual(rows["blank"]["reads_used"], 0)
+        self.assertTrue(all(row["reads_used"] == 0 for row in result["rows"]))
+
+    def test_partial_day_counts_second_pages_and_skips_weekday_unknowns(self):
+        members = [
+            meas("m-full", 1),
+            meas("m-short", 2),
+            named_unknown("known", 3),
+            unnamed("blank", 4),
+        ]
+        payloads = {
+            "m-full": {"pages": [page([labelled()], full=True), page([labelled()], full=False)], "views_7d": 7},
+            "m-short": {"pages": [page([labelled()], full=False)]},
+        }
+        result = run.execute_run({"members": members, "formers": [], "status": "ok"}, payloads, TUESDAY)
+        rows = self.rows_by(result)
+        self.assertEqual(rows["m-full"]["reads_used"], 2)
+        self.assertEqual(rows["m-full"]["second_page"], "read")
+        self.assertEqual(rows["m-full"]["status"], "MEASURABLE")
+        self.assertEqual(rows["m-full"]["views_7d"], 7)
+        self.assertEqual(rows["m-full"]["views_note"], "not for inference")
+        self.assertEqual(rows["m-short"]["reads_used"], 1)
+        self.assertEqual(rows["m-short"]["second_page"], "not_full")
+        self.assertEqual(rows["known"]["reads_used"], 0)
+        self.assertEqual(rows["known"]["reason"], "non_monday")
+        self.assertEqual(rows["blank"]["reason"], "name_missing")
+        self.assertEqual(result["ledger"]["reads_issued"], 3)
+        self.assertEqual(result["state"]["m-full"]["label_n"], 0)
+
+    def test_new_entrant_without_a_prior_row_is_name_missing(self):
+        snapshot = {"members": [unnamed("fresh", 1), named_unknown("named-new", 2)], "formers": []}
+        stale = [{"slug": "fresh", "status": "UNKNOWN", "reason": "non_monday_no_reads_for_unknown"}]
+        for prior in ([], stale):
+            result = run.execute_run(snapshot, {}, TUESDAY, prior_rows=prior)
+            rows = self.rows_by(result)
+            self.assertEqual(rows["fresh"]["reason"], "name_missing", prior)
+            self.assertNotEqual(rows["fresh"]["reason"], "non_monday")
+            self.assertEqual(rows["named-new"]["reason"], "non_monday")
+        monday = run.execute_run(
+            snapshot,
+            {"named-new": {"pages": [page([labelled(False)])]}},
+            MONDAY,
+            prior_rows=[],
+        )
+        rows = self.rows_by(monday)
+        self.assertEqual(rows["fresh"]["reason"], "name_missing")
+        self.assertEqual(rows["fresh"]["reads_used"], 0)
+        self.assertEqual(rows["named-new"]["reads_used"], 1)
+        self.assertNotEqual(rows["named-new"]["reason"], "non_monday")
+
+    def test_monday_recheck_reads_named_unknown_only(self):
+        self.assertEqual(date.fromisoformat(MONDAY).weekday(), 0)
+        snapshot = {"members": [named_unknown("known", 1), unnamed("blank", 2)], "formers": []}
+        result = run.execute_run(
+            snapshot,
+            {"known": {"pages": [page([labelled(False)])]}},
+            MONDAY,
+        )
+        rows = self.rows_by(result)
+        self.assertEqual(rows["known"]["reads_used"], 1)
+        self.assertEqual(rows["known"]["reason"], "monday_recheck")
+        self.assertEqual(rows["known"]["status"], "UNKNOWN")
+        self.assertEqual(rows["blank"]["reads_used"], 0)
+        self.assertEqual(rows["blank"]["reason"], "name_missing")
+
+    def test_cap_and_skip_order(self):
+        self.assertEqual(run.DAILY_READ_CAP, 40)
+        members = [meas("m%02d" % index, index) for index in range(1, 42)]
+        payloads = {
+            member["slug"]: {"pages": [page([labelled()], full=False)]}
+            for member in members
+        }
+        capped = run.execute_run({"members": members, "formers": []}, payloads, TUESDAY)
+        rows = self.rows_by(capped)
+        self.assertEqual(rows["m01"]["status"], "MEASURABLE")
+        self.assertEqual(rows["m40"]["reads_used"], 1)
+        self.assertEqual(rows["m41"]["status"], "CAPPED")
+        self.assertEqual(rows["m41"]["reason"], "cap")
+        self.assertEqual(rows["m41"]["reads_used"], 0)
+        self.assertEqual(capped["ledger"]["reads_issued"], 40)
+
+        ordered = [
+            meas("m-full", 1),
+            meas("m-next", 2),
+            named_unknown("later", 3),
+        ]
+        payloads = {
+            "m-full": {"pages": [page([labelled()], full=True), page([labelled()], full=False)]},
+            "m-next": {"pages": [page([labelled()], full=False)]},
+            "later": {"pages": [page([labelled(False)])]},
+        }
+        tight = run.execute_run({"members": ordered, "formers": []}, payloads, MONDAY, budget=2)
+        rows = self.rows_by(tight)
+        self.assertEqual(rows["m-full"]["reads_used"], 1)
+        self.assertEqual(rows["m-full"]["status"], "MEASURABLE")
+        self.assertEqual(rows["m-full"]["second_page"], "skipped_cap")
+        self.assertEqual(rows["m-next"]["reads_used"], 1)
+        self.assertEqual(rows["later"]["status"], "CAPPED")
+        self.assertEqual(rows["later"]["reads_used"], 0)
+        self.assertEqual(tight["ledger"]["reads_issued"], 2)
+        tasks = run.build_tasks(
+            run.resolve_members(ordered, {}, {}),
+            True,
+            {"m-full"},
+        )
+        self.assertEqual([task["kind"] for task in tasks], ["first", "first", "recheck", "second"])
+        self.assertEqual([task["slug"] for task in tasks], ["m-full", "m-next", "later", "m-full"])
+
+    def test_rate_limit_retries_once_then_continues(self):
+        members = [meas("first", 1), meas("second", 2)]
+        payloads = {
+            "first": {"pages": [{"attempts": [{"status": 429}, {"status": 429}]}]},
+            "second": {"pages": [{"attempts": [
+                {"status": 429},
+                {"status": 200, "posts": [labelled()], "full": False},
+            ]}]},
+        }
+        result = run.execute_run({"members": members, "formers": []}, payloads, TUESDAY)
+        rows = self.rows_by(result)
+        self.assertEqual(rows["first"]["status"], "RATE_LIMITED")
+        self.assertEqual(rows["first"]["reason"], "rate_limited")
+        self.assertEqual(rows["first"]["reads_used"], 2)
+        self.assertIsNone(rows["first"]["on_topic_posts"])
+        self.assertEqual(rows["second"]["status"], "MEASURABLE")
+        self.assertEqual(rows["second"]["reads_used"], 2)
+        self.assertEqual(rows["second"]["on_topic_posts"], 1)
+        self.assertEqual(result["ledger"]["reads_issued"], 4)
+
+    def test_query_terms_are_not_on_topic_evidence(self):
+        posts = [
+            {"text": "sample floor mint opensea", "author_key": "zz-author-term"},
+            {"text": "sample floor mint", "on_topic": True, "evidence": "query_term_only", "author_key": "zz-author-only"},
+            {"text": "sample", "on_topic": False, "evidence": "label"},
+            {"on_topic": True, "evidence": "label", "author_key": "zz-author-real"},
+        ]
+        result = run.execute_run(
+            {"members": [meas("sample", 1)], "formers": []},
+            {"sample": {"pages": [page(posts, full=False)]}},
+            TUESDAY,
+        )
+        row = result["rows"][0]
+        self.assertEqual(row["posts_labelled"], 4)
+        self.assertEqual(row["on_topic_posts"], 1)
+        self.assertNotEqual(row["on_topic_posts"], row["posts_labelled"])
+        blob = json.dumps(result)
+        self.assertNotIn("zz-author-term", blob)
+        self.assertNotIn("floor mint", blob)
+        self.assertNotIn("query_term_only", blob)
+
+    def test_wilson_bar_and_monday_promotion(self):
+        self.assertTrue(run.meets_measurable_bar(28, 40))
+        self.assertFalse(run.meets_measurable_bar(14, 20))
+        self.assertEqual(run.wilson_lower(0, 0), 0.0)
+        perfect = [labelled(True) for _ in range(20)]
+        promoted = run.execute_run(
+            {"members": [named_unknown("ready", 1)], "formers": []},
+            {"ready": {"pages": [page(perfect)]}},
+            MONDAY,
+        )
+        self.assertEqual(promoted["rows"][0]["status"], "MEASURABLE")
+        self.assertEqual(promoted["state"]["ready"]["label_n"], 20)
+        self.assertEqual(promoted["state"]["ready"]["label_on_topic"], 20)
+        mixed = [labelled(True) for _ in range(14)] + [labelled(False) for _ in range(6)]
+        held = run.execute_run(
+            {"members": [named_unknown("early", 1)], "formers": []},
+            {"early": {"pages": [page(mixed)]}},
+            MONDAY,
+        )
+        self.assertEqual(held["rows"][0]["status"], "UNKNOWN")
+        self.assertEqual(held["rows"][0]["on_topic_posts"], 14)
+        self.assertEqual(held["state"]["early"]["measurement"], "UNKNOWN")
+
+    def test_author_cap_window_and_shared_ledger(self):
+        posts = [{"on_topic": True, "evidence": "label", "author_key": "zz-author-ax"} for _ in range(6)]
+        posts += [{"on_topic": True, "evidence": "label", "author_key": "zz-author-cx"} for _ in range(5)]
+        posts.append({"on_topic": True, "evidence": "label", "author_key": "zz-author-bx"})
+        posts.append({
+            "on_topic": True, "evidence": "label", "author_key": "zz-author-out",
+            "created_at": "2026-11-29T12:00:00Z",
+        })
+        posts.append({
+            "on_topic": True, "evidence": "label", "author_key": "zz-author-in",
+            "created_at": "2026-11-30T12:00:00Z",
+        })
+        result = run.execute_run(
+            {"members": [meas("crowd", 1)], "formers": []},
+            {"crowd": {"pages": [page(posts)]}},
+            TUESDAY,
+        )
+        row = result["rows"][0]
+        # ax has 6 and is out. cx has 5. bx has 1. in-window extra author counts. out-of-window does not.
+        self.assertEqual(row["authors_independent"], 3)
+        self.assertEqual(row["score_note"], "not for inference")
+        blob = json.dumps(result)
+        self.assertNotIn("zz-author-ax", blob)
+        self.assertNotIn("zz-author-out", blob)
+        skipped = run.execute_run(
+            {"members": [meas("crowd", 1)], "formers": []},
+            {"crowd": {"pages": [page([labelled()])]}},
+            TUESDAY,
+            shared_reads=701,
+        )
+        self.assertEqual(skipped["rows"][0]["status"], "SKIPPED")
+        self.assertEqual(skipped["rows"][0]["reason"], "shared_ledger_above_700")
+        self.assertEqual(skipped["rows"][0]["reads_used"], 0)
+        self.assertTrue(skipped["ledger"]["skipped_shared_budget"])
+        self.assertEqual(skipped["ledger"]["reads_issued"], 0)
+        allowed = run.execute_run(
+            {"members": [meas("crowd", 1)], "formers": []},
+            {"crowd": {"pages": [page([labelled()])]}},
+            TUESDAY,
+            shared_reads=700,
+        )
+        self.assertEqual(allowed["rows"][0]["reads_used"], 1)
+        self.assertFalse(allowed["ledger"]["skipped_shared_budget"])
+
+    def test_pace_and_live_path_refused(self):
+        slept = []
+
+        def clock():
+            return 0.0
+
+        def sleep(seconds):
+            slept.append(seconds)
+
+        run.pace_x_read(lambda: "ok", sleep, clock, last_at=0.0)
+        self.assertEqual(slept, [run.MIN_X_PACE_SECONDS])
+        self.assertGreaterEqual(run.MIN_X_PACE_SECONDS, 3)
+        with self.assertRaises(RuntimeError):
+            run.execute_run({"members": [], "formers": []}, {}, TUESDAY, live=True)
+
+    def test_former_window_is_logged_without_a_read(self):
+        snapshot = {
+            "members": [meas("kept", 1)],
+            "formers": [{
+                "slug": "old-one",
+                "reasons": ["rank_beyond_hysteresis"],
+                "exited_on": "2026-12-01",
+                "former_until": "2026-12-15",
+            }],
+            "status": "ok",
+        }
+        inside = run.execute_run(snapshot, {"kept": {"pages": [page([labelled()])]}}, "2026-12-15")
+        rows = self.rows_by(inside)
+        self.assertEqual(rows["old-one"]["status"], "FORMER")
+        self.assertEqual(rows["old-one"]["reason"], "former_window")
+        self.assertEqual(rows["old-one"]["reads_used"], 0)
+        self.assertEqual(rows["old-one"]["membership"], "former")
+        outside = run.execute_run(snapshot, {"kept": {"pages": [page([labelled()])]}}, "2026-12-16")
+        self.assertNotIn("old-one", [row["slug"] for row in outside["rows"]])
+
+    def test_prior_measurable_is_read_and_rows_carry_stamps(self):
+        snapshot = {"members": [{
+            "slug": "carry", "rank": 1, "chain": "ethereum", "safe_name": "Name carry",
+        }], "formers": []}
+        prior = [{"slug": "carry", "status": "MEASURABLE"}]
+        result = run.execute_run(
+            snapshot,
+            {"carry": {"pages": [page([labelled()])]}},
+            TUESDAY,
+            prior_rows=prior,
+        )
+        row = result["rows"][0]
+        self.assertEqual(row["status"], "MEASURABLE")
+        self.assertEqual(row["reads_used"], 1)
+        self.assertNotEqual(row["reason"], "non_monday")
+        self.assertEqual(row["script_version"], "nh05-xbuzz-v1")
+        self.assertEqual(row["universe_version"], "B1")
+        self.assertEqual(row["names_version"], "v4")
+        self.assertEqual(row["query_version"], "v2")
+        self.assertFalse(row["feeds_call"])
+        self.assertTrue(row["descriptive_only"])
+        self.assertEqual(row["item_9"], "NOT_ARMED")
+        self.assertEqual(row["lead_lag"], "not_part_of_nh05")
+        self.assertEqual(result["ledger"]["live_x"], False)
+        self.assertEqual(result["ledger"]["pace_seconds"], 3)
+
+
+class PrivacyTests(XBuzzCase):
+    def test_clonex_title_and_private_post_fields_stay_out(self):
+        hidden = "hidetitle"
+        unsafe = "CloneX " + "by " + hidden
+        snap = freeze([coll(
+            "clonex",
+            name=unsafe,
+            onchain_name="CloneX",
+            twitter_username="do-not-keep",
+            owner="0x" + "33" * 20,
+        )])
+        blob = json.dumps(snap)
+        self.assertIn("CloneX", blob)
+        self.assertNotIn(hidden, blob)
+        self.assertNotIn("do-not-keep", blob)
+        self.assertNotIn("0x" + "33" * 20, blob)
+        self.assertTrue(snap["members"][0]["title_redacted"])
+        self.assertEqual(snap["members"][0]["safe_name"], "CloneX")
+        snap["members"][0]["measurement"] = "MEASURABLE"
+        posts = [{
+            "post_id": "post-99",
+            "author_id": "author-99",
+            "author_key": "zz-author-hidden",
+            "text": "secret post text",
+            "on_topic": True,
+            "evidence": "label",
+        }]
+        result = run.execute_run(
+            {"members": snap["members"], "formers": [], "status": snap["status"]},
+            {"clonex": {"pages": [page(posts)]}},
+            TUESDAY,
+        )
+        dumped = json.dumps(result)
+        for forbidden in ("post-99", "author-99", "zz-author-hidden", "secret post text", hidden, "do-not-keep"):
+            self.assertNotIn(forbidden, dumped)
+        self.assertEqual(result["rows"][0]["safe_name"], "CloneX")
+        self.assertFalse(result["rows"][0]["feeds_call"])
+
+    def test_package_files_have_no_handles_or_founder_wording(self):
+        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "xbuzz"))
+        handle = re.compile(r'"@[A-Za-z0-9_]{2,}"')
+        for dirpath, dirs, files in os.walk(root):
+            dirs[:] = [name for name in dirs if name != "__pycache__"]
+            for name in files:
+                if not (name.endswith(".py") or name.endswith(".json") or name == "VERSION"):
+                    continue
+                path = os.path.join(dirpath, name)
+                with open(path, encoding="utf-8") as fh:
+                    text = fh.read()
+                self.assertNotIn("founder", text.lower(), path)
+                self.assertIsNone(handle.search(text), path)
+                if name.endswith(".json") or name == "VERSION":
+                    self.assertNotIn("-from:", text, path)
+                    self.assertNotIn("0x", text, path)
+                    self.assertIsNone(re.search(r"(?<![0-9A-Za-z])[0-9a-fA-F]{64}(?![0-9a-fA-F])", text), path)
+
+
+class CliTests(XBuzzCase):
+    def test_cli_freeze_is_append_only_and_run_uses_the_payload(self):
+        root = tempfile.mkdtemp()
+        previous_path = os.path.join(root, "previous.json")
+        primary_path = os.path.join(root, "primary.json")
+        history_path = os.path.join(root, "history.jsonl")
+        out_path = os.path.join(root, "universe.json")
+        with open(previous_path, "w", encoding="utf-8") as fh:
+            json.dump({"members": [], "formers": []}, fh)
+        with open(primary_path, "w", encoding="utf-8") as fh:
+            json.dump(primary([coll("alpha", 10)]), fh)
+        code = main([
+            "freeze", "--now", NOW, "--previous", previous_path, "--primary", primary_path,
+            "--history", history_path, "--out", out_path,
+        ])
+        self.assertEqual(code, 0)
+        with open(history_path, encoding="utf-8") as fh:
+            self.assertEqual(len(fh.read().splitlines()), 1)
+        code = main([
+            "freeze", "--now", "2026-11-30T12:00:00Z", "--previous", out_path, "--primary", primary_path,
+            "--history", history_path, "--out", out_path,
+        ])
+        self.assertEqual(code, 0)
+        with open(history_path, encoding="utf-8") as fh:
+            self.assertEqual(len(fh.read().splitlines()), 1)
+        code = main([
+            "freeze", "--now", "2026-12-07T00:00:00Z", "--previous", out_path, "--primary", primary_path,
+            "--history", history_path, "--out", out_path,
+        ])
+        self.assertEqual(code, 0)
+        with open(history_path, encoding="utf-8") as fh:
+            self.assertEqual(len(fh.read().splitlines()), 2)
+        payload_path = os.path.join(root, "payload.json")
+        state_path = os.path.join(root, "state.json")
+        rows_path = os.path.join(root, "rows.jsonl")
+        ledger_path = os.path.join(root, "ledger.json")
+        with open(payload_path, "w", encoding="utf-8") as fh:
+            json.dump({"alpha": {"pages": [page([labelled()])]}}, fh)
+        with open(state_path, "w", encoding="utf-8") as fh:
+            json.dump({"alpha": {"measurement": "MEASURABLE", "label_on_topic": 20, "label_n": 20}}, fh)
+        code = main([
+            "run", "--date", TUESDAY, "--universe", out_path, "--payload", payload_path,
+            "--state", state_path, "--out", rows_path, "--ledger", ledger_path,
+        ])
+        self.assertEqual(code, 0)
+        with open(rows_path, encoding="utf-8") as fh:
+            row = json.loads(fh.readline())
+        self.assertEqual(row["slug"], "alpha")
+        self.assertEqual(row["reads_used"], 1)
+        self.assertEqual(row["script_version"], "nh05-xbuzz-v1")
+        with open(ledger_path, encoding="utf-8") as fh:
+            ledger = json.load(fh)
+        self.assertEqual(ledger["reads_issued"], 1)
+        self.assertFalse(ledger["feeds_call"])
+
+
+if __name__ == "__main__":
+    unittest.main()
