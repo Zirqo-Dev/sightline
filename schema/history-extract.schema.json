@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zirqo-dev.github.io/sightline/schema/history-extract.schema.json",
+  "title": "Offline history extract",
+  "description": "Output of tools/replay/extract_history.py. Not a desk-data file. validate-desks.py does not load this schema. Book lines are counts. Cash and PnL are not fields. Prefilter rows keep only the listed keys.",
+  "oneOf": [
+    {"$ref": "#/$defs/book"},
+    {"$ref": "#/$defs/prefilter"}
+  ],
+  "$defs": {
+    "bookCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["open_n", "closed_n", "fills_today"],
+      "properties": {
+        "open_n": {"type": "integer", "minimum": 0},
+        "closed_n": {"type": "integer", "minimum": 0},
+        "fills_today": {"type": "integer", "minimum": 0}
+      }
+    },
+    "book": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "cutoff", "lines"],
+      "properties": {
+        "kind": {"const": "book"},
+        "cutoff": {"const": "2026-11-25T15:00:00Z"},
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["commit", "sources"],
+            "properties": {
+              "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+              "sources": {"type": "array", "items": {"type": "string"}},
+              "positions": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["books"],
+                "properties": {
+                  "cfg_version": {"type": ["string", "null"]},
+                  "last_run_ts": {"type": ["integer", "null"]},
+                  "books": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "F": {"$ref": "#/$defs/bookCounts"},
+                      "R": {"$ref": "#/$defs/bookCounts"},
+                      "S": {"$ref": "#/$defs/bookCounts"}
+                    }
+                  }
+                }
+              },
+              "paper": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "cfg_version": {"type": ["string", "null"]},
+                  "generated_at": {"type": ["string", "null"]},
+                  "schema_version": {"type": ["integer", "null"]},
+                  "desk": {"type": ["string", "null"]},
+                  "book": {"type": ["string", "null"]},
+                  "open_n": {"type": "integer", "minimum": 0},
+                  "closed_n": {"type": "integer", "minimum": 0},
+                  "books": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "F": {"$ref": "#/$defs/bookCounts"},
+                      "R": {"$ref": "#/$defs/bookCounts"},
+                      "S": {"$ref": "#/$defs/bookCounts"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "prefilterRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": ["string", "null"]},
+        "ticker": {"type": ["string", "null"]},
+        "unit": {"type": ["string", "null"]},
+        "price_ada": {"type": ["number", "null"]},
+        "ada_side": {"type": ["number", "null"]},
+        "mcap_ada": {"type": ["number", "null"]},
+        "holders": {"type": ["integer", "number", "null"]},
+        "verdict": {"type": ["string", "null"]}
+      }
+    },
+    "prefilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "universe", "lines"],
+      "properties": {
+        "kind": {"const": "prefilter"},
+        "universe": {"type": "string"},
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["commit", "universe", "source", "rows"],
+            "properties": {
+              "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+              "at": {"type": ["string", "null"]},
+              "universe": {"type": "string"},
+              "source": {"type": "string"},
+              "rows": {"type": "array", "items": {"$ref": "#/$defs/prefilterRow"}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

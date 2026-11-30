@@ -6,6 +6,7 @@ import sys
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.replay.engine import (
     C,
@@ -29,6 +30,25 @@ MINT_B = "SYNTHMINT00000000000000000000000002"
 T0 = 1_710_000_000
 BEFORE = datetime(2026, 11, 25, 14, 59, tzinfo=timezone.utc)
 AT = datetime(2026, 11, 25, 15, 0, tzinfo=timezone.utc)
+# One second before BLIND_UNTIL. The real UTC clock is past that constant.
+STILL_BLIND = datetime(2026, 11, 25, 14, 59, 59, tzinfo=timezone.utc)
+
+
+class _StillBlind(datetime):
+    """Pins datetime.now without adding a clock argument to the loader."""
+
+    @classmethod
+    def now(cls, tz=None):
+        return STILL_BLIND
+
+
+def _pin_blind_clock(test):
+    load_patch = patch("tools.replay.load.datetime", _StillBlind)
+    eng_patch = patch("tools.replay.engine.datetime", _StillBlind)
+    load_patch.start()
+    eng_patch.start()
+    test.addCleanup(load_patch.stop)
+    test.addCleanup(eng_patch.stop)
 
 
 def _bar(mint, t_s, sol, token=1000.0, rules=None, sells=2, age=3000, status=None, origin=None):
@@ -331,6 +351,7 @@ class Replay(unittest.TestCase):
     def test_blinding_guard_boundaries(self):
         import os
         import tempfile
+        _pin_blind_clock(self)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             early = root / "manifest-early.jsonl"
@@ -455,6 +476,7 @@ class Replay(unittest.TestCase):
     def test_run_book_guard_ignores_a_patched_clock(self):
         import tools.replay.engine as eng
         import tools.replay.load as load
+        _pin_blind_clock(self)
         saved = eng.BLIND_UNTIL, load.BLIND_UNTIL
         eng.BLIND_UNTIL = datetime(1999, 1, 1, tzinfo=timezone.utc)
         load.BLIND_UNTIL = eng.BLIND_UNTIL
@@ -491,6 +513,7 @@ class Replay(unittest.TestCase):
 
     def test_blind_guard_coerces_decimal_and_numpy(self):
         from decimal import Decimal
+        _pin_blind_clock(self)
         late = {"mint": MINT_A, "t_s": Decimal(BLIND_START_S), "sol": 100.0, "token": 1000.0,
                 "sells_h1": 2, "rules": {"s2": "pass"}}
         with self.assertRaises(RuleError):
@@ -578,6 +601,7 @@ class Replay(unittest.TestCase):
         self.assertNotIn("bootstrap_ci", row["baseline"])
 
     def test_infinity_and_missing_time_are_refusals(self):
+        _pin_blind_clock(self)
         rules = {"rules": [_rule("bad")]}
         live = {"mint": MINT_A, "sol": 100.0, "token": 1000.0, "sells_h1": 2, "rules": {"s2": "pass"}}
         for stamp in (float("inf"), float("-inf")):
@@ -595,6 +619,8 @@ class Replay(unittest.TestCase):
             "tools/replay/load.py",
             "tools/replay/engine.py",
             "tools/replay/__main__.py",
+            "tools/replay/extract_history.py",
+            "tools/collector_audit.py",
             "tools/idle_books_check.py",
         ):
             text = (ROOT / rel).read_text(encoding="utf-8")
