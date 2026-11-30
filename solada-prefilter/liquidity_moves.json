@@ -1,5 +1,5 @@
 {
- "at": "2026-11-30T07:14:30Z",
+ "at": "2026-11-30T09:14:50Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -80,10 +80,9 @@
    "policy_short": "49e42316",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~71183c8b",
-   "reserve_ada": 177281.42,
-   "reserve_qty": 44558481,
-   "asof": "2026-11-27T13:06:26Z",
-   "stale": true
+   "reserve_ada": 178033.72,
+   "reserve_qty": 44472603,
+   "asof": "2026-11-27T16:52:24Z"
   },
   {
    "ticker": "IAG",
@@ -93,7 +92,8 @@
    "pool_key": "minswap_v2~76ec391d",
    "reserve_ada": 423285.36,
    "reserve_qty": 4073107015447,
-   "asof": "2026-11-27T16:28:51Z"
+   "asof": "2026-11-27T16:28:51Z",
+   "stale": true
   },
   {
    "ticker": "IAG",
@@ -218,7 +218,7 @@
    "policy_short": "279c909f",
    "rank": 5,
    "unit_source": "cache",
-   "last_checked": "2026-11-30T01:14:17Z"
+   "last_checked": "2026-11-30T09:14:50Z"
   },
   {
    "ticker": "IAG",
@@ -232,7 +232,7 @@
    "policy_short": "49e42316",
    "rank": 8,
    "unit_source": "listed",
-   "last_checked": "2026-11-29T23:13:48Z"
+   "last_checked": "2026-11-30T09:14:50Z"
   },
   {
    "ticker": "SOLADA",
@@ -256,20 +256,15 @@
   }
  ],
  "coverage": {
-  "IAG": {
+  "COCK": {
    "read": 15,
    "complete": false,
    "pools": 1
   },
-  "COCK": {
-   "read": 0,
-   "complete": false,
-   "pools": 0
-  },
   "SNEK": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "SOLADA": {
    "read": 0,
@@ -300,10 +295,14 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "IAG": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "IAG",
   "COCK",
   "SNEK",
   "SOLADA",
@@ -311,9 +310,10 @@
   "NIGHT",
   "STRIKE",
   "CLOVE",
-  "MIN"
+  "MIN",
+  "IAG"
  ],
- "koios_calls": 5,
+ "koios_calls": 6,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
