@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -893,9 +893,14 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(recovered["rows"][0]["status"], "MEASURABLE")
         self.assertEqual(recovered["rows"][0]["reads_used"], 2)
         self.assertEqual(recovered["rows"][0]["on_topic_posts"], 1)
-        gate = run.counts_for_gate(result["rows"])
+        gate = run.counts_for_gate(
+            result["rows"],
+            [row["slug"] for row in result["rows"]],
+            window_start="2026-11-30",
+        )
         self.assertEqual(gate["daily_rows"], 1)
         self.assertEqual(gate["measurable"], 1)
+        self.assertNotIn("useful", gate)
         blocked = run.execute_run(
             daily([meas("denied", 1)]),
             {"denied": {"pages": [{"attempts": [
@@ -999,32 +1004,101 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(buyers["members"][0]["buyers_check"], "unchecked")
         self.assertIsNone(buyers["members"][0]["unique_buyers_7d"])
 
-    def test_gate_is_per_collection_and_ignores_no_data_rows(self):
-        rows = [{"slug": "kept", "status": "MEASURABLE", "on_topic_posts": 6}]
+    def _gate_row(self, slug, posts, day, status="MEASURABLE", **extra):
+        row = dict(ARM)
+        row.update(slug=slug, status=status, on_topic_posts=posts, date=day)
+        row.update(extra)
+        return row
+
+    def _days(self, count, start=date(2026, 12, 1)):
+        return [(start + timedelta(days=offset)).isoformat() for offset in range(count)]
+
+    def _gate(self, rows, slugs, start="2026-11-30"):
+        return run.counts_for_gate(rows, slugs, window_start=start)
+
+    def test_gate_dedupes_dates_stamps_window_and_both_readings(self):
+        week = self._days(7)
+        slugs = ["c%d" % index for index in range(8)]
+        repeated = [self._gate_row(slug, 5, "2026-12-01") for slug in slugs for _ in range(7)]
+        repeats = self._gate(repeated, slugs)
+        self.assertEqual(repeats["rows_by_collection"]["c0"], 1)
+        self.assertEqual(repeats["qualifying"], [])
+        self.assertFalse(repeats["useful_pooled"])
+        self.assertFalse(repeats["useful_per_collection"])
+        four = self._days(4)
+        mixed = [self._gate_row("solo", 5, day) for day in four]
+        mixed += [self._gate_row("solo", 5, four[0]) for _ in range(3)]
+        self.assertEqual(self._gate(mixed, ["solo"])["rows_by_collection"]["solo"], 4)
+
+        early = [self._gate_row("early", 9, "2026-11-%02d" % day) for day in range(10, 17)]
+        self.assertEqual(self._gate(early, ["early"])["daily_rows"], 0)
+        late = [self._gate_row("edge", 5, day) for day in self._days(6)]
+        late.append(self._gate_row("edge", 5, "2026-12-22"))
+        edge = self._gate(late, ["edge"])
+        self.assertEqual(edge["rows_by_collection"]["edge"], 6)
+        self.assertNotIn("edge", edge["qualifying"])
+        outsider = [self._gate_row("outsider", 5, day) for day in week]
+        self.assertEqual(self._gate(outsider, ["insider"])["daily_rows"], 0)
+
+        option_a = []
+        for day in week:
+            row = self._gate_row("a-only", 9, day)
+            row["universe_version"] = "A"
+            row["names_version"] = "v1"
+            row["query_version"] = "v1"
+            option_a.append(row)
+        self.assertEqual(self._gate(option_a, ["a-only"])["daily_rows"], 0)
+
+        no_data = [self._gate_row("kept", 6, week[0])]
         for status in ("RATE_LIMITED", "CAPPED", "SKIPPED", "FORMER", "ERROR"):
-            rows.append({"slug": status.lower(), "status": status, "on_topic_posts": None, "reason": "bad_slug"})
-        gate = run.counts_for_gate(rows)
-        self.assertEqual(gate["daily_rows"], 1)
-        self.assertEqual(gate["measurable"], 1)
-        self.assertEqual(gate["qualifying"], [])
-        thin = [{"slug": "thin", "status": "MEASURABLE", "on_topic_posts": 5} for _ in range(6)]
-        ready = [{"slug": "ready", "status": "MEASURABLE", "on_topic_posts": 5} for _ in range(7)]
-        partial = run.counts_for_gate(thin + ready)
-        self.assertEqual(partial["rows_by_collection"]["thin"], 6)
-        self.assertEqual(partial["qualifying"], ["ready"])
-        self.assertEqual(run.GATE_MIN_ROWS, 7)
-        self.assertEqual(run.GATE_MIN_COLLECTIONS, 8)
-        useful_rows = []
+            no_data.append(self._gate_row(status.lower(), 9, week[0], status=status))
+        no_data.append(self._gate_row("kept", None, week[1]))
+        thin = self._gate(no_data, ["kept", "rate_limited", "capped", "skipped", "former", "error"])
+        self.assertEqual(thin["daily_rows"], 1)
+        self.assertEqual(thin["measurable"], 1)
+        self.assertNotIn("kept", thin["qualifying"])
+
+        six = [self._gate_row("short", 5, day) for day in self._days(6)]
+        self.assertNotIn("short", self._gate(six, ["short"])["qualifying"])
+
+        ready = [self._gate_row("ready", 5, day) for day in week]
+        lows = []
+        for index, day in enumerate(week):
+            lows.append(self._gate_row("low", [0, 0, 0, 4, 20, 20, 20][index], day))
+        high = []
+        for index in range(7):
+            high.extend(self._gate_row("h%d" % index, 5, day) for day in week)
+        pooled = self._gate(high + lows, ["h%d" % index for index in range(7)] + ["low"])
+        self.assertEqual(pooled["qualifying_collections"], 8)
+        self.assertEqual(pooled["median_on_topic"], 5)
+        self.assertTrue(pooled["useful_pooled"])
+        self.assertFalse(pooled["useful_per_collection"])
+        self.assertNotIn("useful", pooled)
+        self.assertLess(pooled["median_by_collection"]["low"], 5)
+
+        dragged = []
+        for index in range(10):
+            dragged.extend(self._gate_row("z%d" % index, 0, day) for day in self._days(6))
+        clean = [self._gate_row("q%d" % index, 5, day) for index in range(8) for day in week]
+        slugs = ["q%d" % index for index in range(8)] + ["z%d" % index for index in range(10)]
+        self.assertEqual(self._gate(clean + dragged, slugs)["median_on_topic"], 5)
+
+        mean_trap = []
         for index in range(8):
-            useful_rows.extend(
-                {"slug": "c%d" % index, "status": "MEASURABLE", "on_topic_posts": 5}
-                for _ in range(7)
-            )
-        useful = run.counts_for_gate(useful_rows)
-        self.assertEqual(useful["qualifying_collections"], 8)
-        self.assertEqual(useful["median_on_topic"], 5)
-        self.assertTrue(useful["useful"])
-        self.assertFalse(run.counts_for_gate(useful_rows[: 7 * 7])["useful"])
+            for offset, posts in enumerate([0, 0, 0, 4, 20, 20, 20]):
+                mean_trap.append(self._gate_row("m%d" % index, posts, week[offset]))
+        trap = self._gate(mean_trap, ["m%d" % index for index in range(8)])
+        self.assertEqual(trap["median_on_topic"], 4)
+        self.assertFalse(trap["useful_pooled"])
+        self.assertFalse(trap["useful_per_collection"])
+        self.assertGreater(sum(trap["on_topic_posts"]) / len(trap["on_topic_posts"]), 5)
+
+        too_many = []
+        many = ["u%02d" % index for index in range(31)]
+        for slug in many:
+            too_many.extend(self._gate_row(slug, 5, day) for day in week)
+        with self.assertRaises(ValueError):
+            self._gate(too_many, many)
 
     def test_missed_monday_is_logged_and_a_former_keeps_its_name(self):
         previous = daily([b1_member("kept", safe_name="Kept")])
@@ -1038,22 +1112,28 @@ class ChallengerTests(XBuzzCase):
         )
         self.assertFalse(again["appended"])
         self.assertEqual(again["status"], "NOT_DUE")
-        frozen_query = '(back OR "Frozen Name") -is:retweet -is:reply'
-        carried = daily([], formers=[{
-            "slug": "back",
-            "reasons": ["rank_beyond_hysteresis"],
-            "exited_on": "2026-11-23",
-            "former_until": "2026-12-07",
-            "safe_name": "Frozen Name",
-            "query": frozen_query,
-        }])
-        snap = freeze([coll("back", name="Other Title", onchain_name="Other Title")], carried)
-        member = snap["members"][0]
+        first = freeze([
+            coll("alpha", name="Frozen Name", volume=80),
+            coll("keeper", volume=40),
+        ])
+        frozen_query = next(member["query"] for member in first["members"] if member["slug"] == "alpha")
+        second = freeze([coll("keeper", volume=90)], previous=first, now="2026-12-07T00:00:00Z")
+        self.assertNotIn("alpha", [member["slug"] for member in second["members"]])
+        former = next(row for row in second["formers"] if row["slug"] == "alpha")
+        self.assertEqual(former["former_until"], "2026-12-21")
+        self.assertEqual(former["query"], frozen_query)
+        self.assertEqual(former["safe_name"], "Frozen Name")
+        third = freeze(
+            [coll("alpha", name="Other Title", onchain_name="Other Title", volume=100), coll("keeper", volume=40)],
+            previous=second,
+            now="2026-12-14T00:00:00Z",
+        )
+        member = next(row for row in third["members"] if row["slug"] == "alpha")
         self.assertEqual(member["query"], frozen_query)
         self.assertEqual(member["safe_name"], "Frozen Name")
         self.assertTrue(member["identity_changed"])
         self.assertNotIn("Other Title", json.dumps(member))
-        self.assertNotIn("back", [row["slug"] for row in snap["formers"]])
+        self.assertNotIn("alpha", [row["slug"] for row in third["formers"]])
 
 
 if __name__ == "__main__":

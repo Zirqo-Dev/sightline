@@ -46,6 +46,8 @@ from .universe import as_utc
 GATE_MIN_ROWS = 7
 GATE_MIN_COLLECTIONS = 8
 GATE_MEDIAN_ON_TOPIC = 5
+GATE_MAX_COLLECTIONS = 30
+GATE_END = date(2026, 12, 21)
 
 
 def wilson_lower(successes, total, z=WILSON_Z):
@@ -431,40 +433,91 @@ def _pages_held(payloads):
     return total
 
 
-def counts_for_gate(rows):
-    """Dec 21 gate, per collection.
+def _gate_day(value):
+    if isinstance(value, datetime):
+        return as_utc(value).date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if "T" in text or text.endswith("Z"):
+        return as_utc(text).date()
+    return date.fromisoformat(text[:10])
 
-    Only MEASURABLE rows with a non-null on-topic count are daily rows.
-    RATE_LIMITED, CAPPED, SKIPPED, FORMER, ERROR, and bad_slug rows are not.
-    A collection qualifies with at least 7 such rows. USEFUL needs at least 8
-    qualifying collections and a median of at least 5 on-topic posts a day.
+
+def _frozen_slugs(universe):
+    if isinstance(universe, dict):
+        found = []
+        for member in universe.get("members") or []:
+            if isinstance(member, dict) and member.get("slug"):
+                found.append(member["slug"])
+        return found
+    return [slug for slug in universe or [] if slug]
+
+
+def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
+    """Dec 21 gate for universe B. The owner has not picked a single reading.
+
+    Count a row only when it is MEASURABLE, stamped B1 / v4 / v2, has a non-null
+    on-topic count, falls on a unique (collection, date), sits in the frozen
+    30, and falls from the first B freeze through Dec 21. One date repeated
+    seven times is one row. The median uses only collections with at least 7
+    rows. `useful_pooled` is one median across that set. `useful_per_collection`
+    requires each of those collections to clear the median on its own. There is
+    no single `useful` value until the owner picks one reading.
     """
-    by_slug = {}
-    counted = []
+    allowed = set(_frozen_slugs(universe))
+    if window_start is None and isinstance(universe, dict) and universe.get("frozen_at"):
+        window_start = universe["frozen_at"]
+    if window_start is None:
+        raise ValueError("gate window")
+    start = _gate_day(window_start)
+    end = _gate_day(window_end)
+    chosen = {}
+    order = []
     for row in rows or []:
-        if not isinstance(row, dict) or row.get("status") != "MEASURABLE":
+        if not isinstance(row, dict) or row.get("status") != "MEASURABLE" or not same_arm(row):
             continue
         posts = row.get("on_topic_posts")
-        if posts is None:
+        if posts is None or isinstance(posts, bool) or not row.get("date"):
             continue
         slug = row.get("slug")
-        by_slug.setdefault(slug, []).append(posts)
-        counted.append(posts)
-    qualifying = sorted(slug for slug, values in by_slug.items() if slug and len(values) >= GATE_MIN_ROWS)
-    median = statistics.median(counted) if counted else None
+        if slug not in allowed:
+            continue
+        day = _gate_day(row["date"])
+        if day < start or day > end:
+            continue
+        key = (slug, day)
+        if key in chosen:
+            continue
+        chosen[key] = posts
+        order.append(key)
+    by_slug = {}
+    for slug, _day in order:
+        by_slug.setdefault(slug, []).append(chosen[(slug, _day)])
+    qualifying = sorted(slug for slug, values in by_slug.items() if len(values) >= GATE_MIN_ROWS)
+    if len(qualifying) > GATE_MAX_COLLECTIONS:
+        raise ValueError("gate universe")
+    qualifying_values = []
+    per_median = {}
+    for slug in qualifying:
+        values = by_slug[slug]
+        qualifying_values.extend(values)
+        per_median[slug] = statistics.median(values)
+    pooled = statistics.median(qualifying_values) if qualifying_values else None
+    enough = len(qualifying) >= GATE_MIN_COLLECTIONS
+    pooled_ok = pooled is not None and pooled >= GATE_MEDIAN_ON_TOPIC
+    each_ok = bool(qualifying) and all(per_median[slug] >= GATE_MEDIAN_ON_TOPIC for slug in qualifying)
     return {
-        "daily_rows": len(counted),
+        "daily_rows": len(chosen),
         "measurable": len(by_slug),
-        "on_topic_posts": counted,
+        "on_topic_posts": [chosen[key] for key in order],
         "rows_by_collection": {slug: len(values) for slug, values in by_slug.items()},
         "qualifying": qualifying,
         "qualifying_collections": len(qualifying),
-        "median_on_topic": median,
-        "useful": (
-            len(qualifying) >= GATE_MIN_COLLECTIONS
-            and median is not None
-            and median >= GATE_MEDIAN_ON_TOPIC
-        ),
+        "median_on_topic": pooled,
+        "median_by_collection": per_median,
+        "useful_pooled": enough and pooled_ok,
+        "useful_per_collection": enough and each_ok,
     }
 
 
