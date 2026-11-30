@@ -1,18 +1,18 @@
 {
  "day": "2026-11-30",
  "loop_ran": true,
- "runs": 2,
+ "runs": 3,
  "expected_runs": 48,
- "checks": 24,
- "error_rate": 0.7083,
- "data_failure_rate": 0.7083,
+ "checks": 36,
+ "error_rate": 0.8056,
+ "data_failure_rate": 0.8056,
  "void_day": true,
  "ai": false,
  "eligibility_skips": 0,
  "mode": "fill",
  "cfg_version": "v1-v6.5",
  "frozen": true,
- "last_run_utc": "20261130T0030",
+ "last_run_utc": "20261130T0100",
  "leads_this_run": 12,
  "runner": "github-actions",
  "notes": [
@@ -20,9 +20,10 @@
  ],
  "run_times_utc": [
   "2026-11-30T00:00:39Z",
-  "2026-11-30T00:30:32Z"
+  "2026-11-30T00:30:32Z",
+  "2026-11-30T01:00:34Z"
  ],
- "max_gap_min": 29.9,
+ "max_gap_min": 30.0,
  "trigger": "workflow_dispatch",
  "fill": {
   "opened": 0,
@@ -47,12 +48,13 @@
   "sync": "ok"
  },
  "data_fail_by_source": {
-  "rugcheck": 17,
+  "rugcheck": 29,
   "jupiter": 0,
   "dexscreener": 0
  },
  "data_fail_by_reason": {
   "rugcheck:400": 11,
+  "rugcheck:5xx": 12,
   "rugcheck:timeout": 6
  },
  "provider_outages": 0,
