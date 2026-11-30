@@ -900,7 +900,9 @@ class ChallengerTests(XBuzzCase):
         )
         self.assertEqual(gate["daily_rows"], 1)
         self.assertEqual(gate["measurable"], 1)
-        self.assertNotIn("useful", gate)
+        self.assertFalse(gate["useful"])
+        self.assertEqual(gate["verdict"], "THIN")
+        self.assertEqual(gate["useful_pooled_note"], "diagnostic only; not the gate")
         blocked = run.execute_run(
             daily([meas("denied", 1)]),
             {"denied": {"pages": [{"attempts": [
@@ -1023,8 +1025,9 @@ class ChallengerTests(XBuzzCase):
         repeats = self._gate(repeated, slugs)
         self.assertEqual(repeats["rows_by_collection"]["c0"], 1)
         self.assertEqual(repeats["qualifying"], [])
+        self.assertFalse(repeats["useful"])
+        self.assertEqual(repeats["verdict"], "THIN")
         self.assertFalse(repeats["useful_pooled"])
-        self.assertFalse(repeats["useful_per_collection"])
         four = self._days(4)
         mixed = [self._gate_row("solo", 5, day) for day in four]
         mixed += [self._gate_row("solo", 5, four[0]) for _ in range(3)]
@@ -1072,8 +1075,8 @@ class ChallengerTests(XBuzzCase):
         self.assertEqual(pooled["qualifying_collections"], 8)
         self.assertEqual(pooled["median_on_topic"], 5)
         self.assertTrue(pooled["useful_pooled"])
-        self.assertFalse(pooled["useful_per_collection"])
-        self.assertNotIn("useful", pooled)
+        self.assertFalse(pooled["useful"])
+        self.assertEqual(pooled["verdict"], "THIN")
         self.assertLess(pooled["median_by_collection"]["low"], 5)
 
         dragged = []
@@ -1090,8 +1093,33 @@ class ChallengerTests(XBuzzCase):
         trap = self._gate(mean_trap, ["m%d" % index for index in range(8)])
         self.assertEqual(trap["median_on_topic"], 4)
         self.assertFalse(trap["useful_pooled"])
-        self.assertFalse(trap["useful_per_collection"])
+        self.assertFalse(trap["useful"])
+        self.assertEqual(trap["verdict"], "THIN")
         self.assertGreater(sum(trap["on_topic_posts"]) / len(trap["on_topic_posts"]), 5)
+
+        split = []
+        for index in range(4):
+            split.extend(self._gate_row("high%d" % index, 10, day) for day in week)
+            split.extend(self._gate_row("low%d" % index, 1, day) for day in week)
+        split_slugs = ["high%d" % index for index in range(4)] + ["low%d" % index for index in range(4)]
+        halves = self._gate(split, split_slugs)
+        self.assertEqual(halves["qualifying_collections"], 8)
+        self.assertTrue(halves["useful_pooled"])
+        self.assertFalse(halves["useful"])
+        self.assertEqual(halves["verdict"], "THIN")
+
+        even = [0, 1, 2, 4, 5, 9, 9, 9]
+        even_rows = []
+        even_days = self._days(8)
+        for index in range(8):
+            for offset, posts in enumerate(even):
+                even_rows.append(self._gate_row("e%d" % index, posts, even_days[offset]))
+            even_rows.append(self._gate_row("e%d" % index, None, "2026-12-20"))
+        even_gate = self._gate(even_rows, ["e%d" % index for index in range(8)])
+        self.assertEqual(even_gate["rows_by_collection"]["e0"], 8)
+        self.assertEqual(even_gate["median_by_collection"]["e0"], 4.5)
+        self.assertFalse(even_gate["useful"])
+        self.assertEqual(even_gate["verdict"], "THIN")
 
         too_many = []
         many = ["u%02d" % index for index in range(31)]

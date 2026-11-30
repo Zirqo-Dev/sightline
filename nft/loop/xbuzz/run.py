@@ -455,15 +455,16 @@ def _frozen_slugs(universe):
 
 
 def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
-    """Dec 21 gate for universe B. The owner has not picked a single reading.
+    """Dec 21 gate for universe B. The owner picked the per-collection reading.
 
     Count a row only when it is MEASURABLE, stamped B1 / v4 / v2, has a non-null
     on-topic count, falls on a unique (collection, date), sits in the frozen
-    30, and falls from the first B freeze through Dec 21. One date repeated
-    seven times is one row. The median uses only collections with at least 7
-    rows. `useful_pooled` is one median across that set. `useful_per_collection`
-    requires each of those collections to clear the median on its own. There is
-    no single `useful` value until the owner picks one reading.
+    30, and falls from the first B freeze through Dec 21. A null count is left
+    out and is not stored as 0. A real 0 counts. One date repeated seven times
+    is one row. For an even number of rows, the median is the mean of the two
+    middle values. USEFUL means at least 8 qualifying collections, each with
+    its own median of at least 5. Anything else is THIN. `useful_pooled` is a
+    diagnostic median across those collections and is not the gate.
     """
     allowed = set(_frozen_slugs(universe))
     if window_start is None and isinstance(universe, dict) and universe.get("frozen_at"):
@@ -505,8 +506,8 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
         per_median[slug] = statistics.median(values)
     pooled = statistics.median(qualifying_values) if qualifying_values else None
     enough = len(qualifying) >= GATE_MIN_COLLECTIONS
-    pooled_ok = pooled is not None and pooled >= GATE_MEDIAN_ON_TOPIC
     each_ok = bool(qualifying) and all(per_median[slug] >= GATE_MEDIAN_ON_TOPIC for slug in qualifying)
+    useful = enough and each_ok
     return {
         "daily_rows": len(chosen),
         "measurable": len(by_slug),
@@ -516,8 +517,10 @@ def counts_for_gate(rows, universe, window_start=None, window_end=GATE_END):
         "qualifying_collections": len(qualifying),
         "median_on_topic": pooled,
         "median_by_collection": per_median,
-        "useful_pooled": enough and pooled_ok,
-        "useful_per_collection": enough and each_ok,
+        "useful": useful,
+        "verdict": "USEFUL" if useful else "THIN",
+        "useful_pooled": enough and pooled is not None and pooled >= GATE_MEDIAN_ON_TOPIC,
+        "useful_pooled_note": "diagnostic only; not the gate",
     }
 
 
