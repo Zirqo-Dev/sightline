@@ -8,6 +8,7 @@ import sys
 
 from .public import PublicError, assert_public
 from .run import execute_run
+from .stamps import DAILY_READ_CAP
 from .universe import freeze_week
 
 
@@ -64,13 +65,22 @@ def _load_jsonl(path):
     return rows
 
 
-def _write(path, doc):
-    assert_public(doc)
-    text = json.dumps(doc, indent=2, sort_keys=True) + "\n"
+def _replace(path, text):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(text)
     os.replace(tmp, path)
+
+
+def _write(path, doc):
+    assert_public(doc)
+    _replace(path, json.dumps(doc, indent=2, sort_keys=True) + "\n")
+
+
+def _write_jsonl(path, rows):
+    for row in rows:
+        assert_public(row)
+    _replace(path, "".join(json.dumps(row, sort_keys=True) + "\n" for row in rows))
 
 
 def _append(path, doc):
@@ -102,6 +112,8 @@ def _freeze(args):
 
 
 def _run(args):
+    if args.budget < 0 or args.budget > DAILY_READ_CAP:
+        raise ValueError("budget")
     snapshot = _load(args.universe)
     payloads = _load(args.payload)
     prior = _load_jsonl(args.prior) if args.prior else []
@@ -117,10 +129,7 @@ def _run(args):
         window_start=args.window_start,
         window_end=args.window_end,
     )
-    with open(args.out, "w", encoding="utf-8") as fh:
-        for row in result["rows"]:
-            assert_public(row)
-            fh.write(json.dumps(row, sort_keys=True) + "\n")
+    _write_jsonl(args.out, result["rows"])
     _write(args.ledger, result["ledger"])
     if args.state_out:
         _write(args.state_out, result["state"])

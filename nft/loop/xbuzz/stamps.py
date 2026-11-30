@@ -37,3 +37,13 @@ SCORE_NOTE = "not for inference"
 # Descriptive log only. This arm does not open or feed a call.
 FEEDS_CALL = False
 DESCRIPTIVE_ONLY = True
+
+
+def same_arm(doc):
+    """True only for the frozen B arm. Option A stamps are not this arm."""
+    return (
+        isinstance(doc, dict)
+        and doc.get("universe_version") == UNIVERSE_VERSION
+        and doc.get("names_version") == NAMES_VERSION
+        and doc.get("query_version") == QUERY_VERSION
+    )

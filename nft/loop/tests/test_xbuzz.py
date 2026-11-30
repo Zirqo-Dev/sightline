@@ -58,14 +58,39 @@ def freeze(rows, previous=None, now=NOW, sources=None):
     return universe.build_snapshot(sources, previous or {"members": [], "formers": []}, now)
 
 
+ARM = {
+    "universe_version": "B1",
+    "names_version": "v4",
+    "query_version": "v2",
+}
+TUESDAY_AT = "2026-11-30T12:00:00Z"
+MONDAY_AT = "2026-12-06T12:00:00Z"
+
+
+def daily(members, formers=None, **extra):
+    doc = dict(ARM)
+    doc["members"] = members
+    doc["formers"] = formers or []
+    doc["status"] = "ok"
+    doc.update(extra)
+    return doc
+
+
+def b1_member(slug, **extra):
+    row = dict(ARM)
+    row["slug"] = slug
+    row.update(extra)
+    return row
+
+
 def meas(slug, rank=1, **extra):
-    row = {
-        "slug": slug,
-        "rank": rank,
-        "chain": "ethereum",
-        "safe_name": extra.pop("safe_name", "Name " + slug),
-        "measurement": extra.pop("measurement", "MEASURABLE"),
-    }
+    row = b1_member(
+        slug,
+        rank=rank,
+        chain="ethereum",
+        safe_name=extra.pop("safe_name", "Name " + slug),
+        measurement=extra.pop("measurement", "MEASURABLE"),
+    )
     row.update(extra)
     return row
 
@@ -75,15 +100,18 @@ def named_unknown(slug, rank=1):
 
 
 def unnamed(slug, rank=1):
-    return {"slug": slug, "rank": rank, "chain": "ethereum", "safe_name": None, "measurement": "UNKNOWN"}
+    return b1_member(slug, rank=rank, chain="ethereum", safe_name=None, measurement="UNKNOWN")
 
 
 def page(posts, full=False, status=200):
     return {"posts": posts, "full": full, "status": status}
 
 
-def labelled(on=True):
-    return {"on_topic": on, "evidence": "label"}
+def labelled(on=True, at=TUESDAY_AT):
+    row = {"on_topic": on, "evidence": "label"}
+    if at is not None:
+        row["created_at"] = at
+    return row
 
 
 class XBuzzCase(unittest.TestCase):
@@ -174,7 +202,10 @@ class UniverseTests(XBuzzCase):
         rows = [coll("n%02d" % index, volume=1000 - index) for index in range(1, 40)]
         rows.append(coll("held", volume=1000 - 40))
         rows.append(coll("extra", volume=1000 - 41))
-        previous = {"members": [{"slug": "held", "safe_name": "Name held"}, {"slug": "extra", "safe_name": "Name extra"}], "formers": []}
+        previous = daily([
+            b1_member("held", safe_name="Name held"),
+            b1_member("extra", safe_name="Name extra"),
+        ])
         snap = freeze(rows, previous)
         slugs = [member["slug"] for member in snap["members"]]
         self.assertEqual(len(slugs), 30)
@@ -260,18 +291,18 @@ class UniverseTests(XBuzzCase):
         self.assertNotIn(creator, blob)
         incumbent = freeze(
             [coll("old-verified", safelist_status="approved", volume=500), coll("replacement", volume=1)],
-            {"members": [{"slug": "old-verified", "safe_name": "Name old-verified"}], "formers": []},
+            daily([b1_member("old-verified", safe_name="Name old-verified")]),
         )
         self.assertNotIn("old-verified", [member["slug"] for member in incumbent["members"]])
         self.assertEqual(incumbent["exited"][0]["reasons"], ["unverified"])
-        daily = run.execute_run(snap, {}, TUESDAY)
-        self.assertNotIn("sol-watch", [row["slug"] for row in daily["rows"]])
+        scored = run.execute_run(snap, {}, TUESDAY)
+        self.assertNotIn("sol-watch", [row["slug"] for row in scored["rows"]])
 
     def test_snapshot_failure_carries_the_previous_list(self):
-        previous = {
-            "members": [{"slug": "kept", "safe_name": "Kept"}],
-            "formers": [{"slug": "old", "former_until": "2026-12-20", "reasons": ["rank_beyond_hysteresis"]}],
-        }
+        previous = daily(
+            [b1_member("kept", safe_name="Kept")],
+            formers=[{"slug": "old", "former_until": "2026-12-20", "reasons": ["rank_beyond_hysteresis"]}],
+        )
         sources = {
             "primary": {"ok": False, "key_health": "failed", "collections": [coll("guessed", 100)]},
             "fallback": {"ok": False, "collections": [coll("also-guessed", 90)]},
@@ -395,7 +426,7 @@ class UniverseTests(XBuzzCase):
 class RunTests(XBuzzCase):
     def test_zero_day_names_no_reads(self):
         self.assertNotEqual(date.fromisoformat(TUESDAY).weekday(), 0)
-        snapshot = {"members": [named_unknown("known", 1), unnamed("blank", 2)], "formers": [], "status": "ok"}
+        snapshot = daily([named_unknown("known", 1), unnamed("blank", 2)])
         result = run.execute_run(snapshot, {}, TUESDAY, prior_rows=[])
         self.assertEqual(result["ledger"]["reads_issued"], 0)
         rows = self.rows_by(result)
@@ -417,7 +448,7 @@ class RunTests(XBuzzCase):
             "m-full": {"pages": [page([labelled()], full=True), page([labelled()], full=False)], "views_7d": 7},
             "m-short": {"pages": [page([labelled()], full=False)]},
         }
-        result = run.execute_run({"members": members, "formers": [], "status": "ok"}, payloads, TUESDAY)
+        result = run.execute_run(daily(members), payloads, TUESDAY)
         rows = self.rows_by(result)
         self.assertEqual(rows["m-full"]["reads_used"], 2)
         self.assertEqual(rows["m-full"]["second_page"], "read")
@@ -433,8 +464,8 @@ class RunTests(XBuzzCase):
         self.assertEqual(result["state"]["m-full"]["label_n"], 0)
 
     def test_new_entrant_without_a_prior_row_is_name_missing(self):
-        snapshot = {"members": [unnamed("fresh", 1), named_unknown("named-new", 2)], "formers": []}
-        stale = [{"slug": "fresh", "status": "UNKNOWN", "reason": "non_monday_no_reads_for_unknown"}]
+        snapshot = daily([unnamed("fresh", 1), named_unknown("named-new", 2)])
+        stale = [b1_member("fresh", status="UNKNOWN", reason="non_monday_no_reads_for_unknown")]
         for prior in ([], stale):
             result = run.execute_run(snapshot, {}, TUESDAY, prior_rows=prior)
             rows = self.rows_by(result)
@@ -455,7 +486,7 @@ class RunTests(XBuzzCase):
 
     def test_monday_recheck_reads_named_unknown_only(self):
         self.assertEqual(date.fromisoformat(MONDAY).weekday(), 0)
-        snapshot = {"members": [named_unknown("known", 1), unnamed("blank", 2)], "formers": []}
+        snapshot = daily([named_unknown("known", 1), unnamed("blank", 2)])
         result = run.execute_run(
             snapshot,
             {"known": {"pages": [page([labelled(False)])]}},
@@ -475,7 +506,7 @@ class RunTests(XBuzzCase):
             member["slug"]: {"pages": [page([labelled()], full=False)]}
             for member in members
         }
-        capped = run.execute_run({"members": members, "formers": []}, payloads, TUESDAY)
+        capped = run.execute_run(daily(members), payloads, TUESDAY)
         rows = self.rows_by(capped)
         self.assertEqual(rows["m01"]["status"], "MEASURABLE")
         self.assertEqual(rows["m40"]["reads_used"], 1)
@@ -494,7 +525,7 @@ class RunTests(XBuzzCase):
             "m-next": {"pages": [page([labelled()], full=False)]},
             "later": {"pages": [page([labelled(False)])]},
         }
-        tight = run.execute_run({"members": ordered, "formers": []}, payloads, MONDAY, budget=2)
+        tight = run.execute_run(daily(ordered), payloads, MONDAY, budget=2)
         rows = self.rows_by(tight)
         self.assertEqual(rows["m-full"]["reads_used"], 1)
         self.assertEqual(rows["m-full"]["status"], "MEASURABLE")
@@ -504,7 +535,7 @@ class RunTests(XBuzzCase):
         self.assertEqual(rows["later"]["reads_used"], 0)
         self.assertEqual(tight["ledger"]["reads_issued"], 2)
         tasks = run.build_tasks(
-            run.resolve_members(ordered, {}, {}),
+            run.resolve_members(ordered, {}, {})[0],
             True,
             {"m-full"},
         )
@@ -520,7 +551,7 @@ class RunTests(XBuzzCase):
                 {"status": 200, "posts": [labelled()], "full": False},
             ]}]},
         }
-        result = run.execute_run({"members": members, "formers": []}, payloads, TUESDAY)
+        result = run.execute_run(daily(members), payloads, TUESDAY)
         rows = self.rows_by(result)
         self.assertEqual(rows["first"]["status"], "RATE_LIMITED")
         self.assertEqual(rows["first"]["reason"], "rate_limited")
@@ -533,13 +564,13 @@ class RunTests(XBuzzCase):
 
     def test_query_terms_are_not_on_topic_evidence(self):
         posts = [
-            {"text": "sample floor mint opensea", "author_key": "zz-author-term"},
-            {"text": "sample floor mint", "on_topic": True, "evidence": "query_term_only", "author_key": "zz-author-only"},
-            {"text": "sample", "on_topic": False, "evidence": "label"},
-            {"on_topic": True, "evidence": "label", "author_key": "zz-author-real"},
+            {"text": "sample floor mint opensea", "author_key": "zz-author-term", "created_at": TUESDAY_AT},
+            {"text": "sample floor mint", "on_topic": True, "evidence": "query_term_only", "author_key": "zz-author-only", "created_at": TUESDAY_AT},
+            {"text": "sample", "on_topic": False, "evidence": "label", "created_at": TUESDAY_AT},
+            {"on_topic": True, "evidence": "label", "author_key": "zz-author-real", "created_at": TUESDAY_AT},
         ]
         result = run.execute_run(
-            {"members": [meas("sample", 1)], "formers": []},
+            daily([meas("sample", 1)]),
             {"sample": {"pages": [page(posts, full=False)]}},
             TUESDAY,
         )
@@ -556,18 +587,18 @@ class RunTests(XBuzzCase):
         self.assertTrue(run.meets_measurable_bar(28, 40))
         self.assertFalse(run.meets_measurable_bar(14, 20))
         self.assertEqual(run.wilson_lower(0, 0), 0.0)
-        perfect = [labelled(True) for _ in range(20)]
+        perfect = [labelled(True, at=MONDAY_AT) for _ in range(20)]
         promoted = run.execute_run(
-            {"members": [named_unknown("ready", 1)], "formers": []},
+            daily([named_unknown("ready", 1)]),
             {"ready": {"pages": [page(perfect)]}},
             MONDAY,
         )
         self.assertEqual(promoted["rows"][0]["status"], "MEASURABLE")
         self.assertEqual(promoted["state"]["ready"]["label_n"], 20)
         self.assertEqual(promoted["state"]["ready"]["label_on_topic"], 20)
-        mixed = [labelled(True) for _ in range(14)] + [labelled(False) for _ in range(6)]
+        mixed = [labelled(True, at=MONDAY_AT) for _ in range(14)] + [labelled(False, at=MONDAY_AT) for _ in range(6)]
         held = run.execute_run(
-            {"members": [named_unknown("early", 1)], "formers": []},
+            daily([named_unknown("early", 1)]),
             {"early": {"pages": [page(mixed)]}},
             MONDAY,
         )
@@ -576,9 +607,13 @@ class RunTests(XBuzzCase):
         self.assertEqual(held["state"]["early"]["measurement"], "UNKNOWN")
 
     def test_author_cap_window_and_shared_ledger(self):
-        posts = [{"on_topic": True, "evidence": "label", "author_key": "zz-author-ax"} for _ in range(6)]
-        posts += [{"on_topic": True, "evidence": "label", "author_key": "zz-author-cx"} for _ in range(5)]
-        posts.append({"on_topic": True, "evidence": "label", "author_key": "zz-author-bx"})
+        def stamped(key, count):
+            return [{"on_topic": True, "evidence": "label", "author_key": key, "created_at": TUESDAY_AT} for _ in range(count)]
+
+        posts = stamped("zz-author-ax", 6)
+        posts += stamped("zz-author-cx", 5)
+        posts += stamped("zz-author-bx", 1)
+        posts.append({"on_topic": True, "evidence": "label", "author_key": "zz-author-bare"})
         posts.append({
             "on_topic": True, "evidence": "label", "author_key": "zz-author-out",
             "created_at": "2026-11-29T12:00:00Z",
@@ -588,19 +623,20 @@ class RunTests(XBuzzCase):
             "created_at": "2026-11-30T12:00:00Z",
         })
         result = run.execute_run(
-            {"members": [meas("crowd", 1)], "formers": []},
+            daily([meas("crowd", 1)]),
             {"crowd": {"pages": [page(posts)]}},
             TUESDAY,
         )
         row = result["rows"][0]
-        # ax has 6 and is out. cx has 5. bx has 1. in-window extra author counts. out-of-window does not.
+        # Untimed posts do not count. ax has 6 and is out. cx, bx, and the in-window author remain.
+        self.assertEqual(row["posts_labelled"], 13)
         self.assertEqual(row["authors_independent"], 3)
         self.assertEqual(row["score_note"], "not for inference")
         blob = json.dumps(result)
         self.assertNotIn("zz-author-ax", blob)
         self.assertNotIn("zz-author-out", blob)
         skipped = run.execute_run(
-            {"members": [meas("crowd", 1)], "formers": []},
+            daily([meas("crowd", 1)]),
             {"crowd": {"pages": [page([labelled()])]}},
             TUESDAY,
             shared_reads=701,
@@ -611,7 +647,7 @@ class RunTests(XBuzzCase):
         self.assertTrue(skipped["ledger"]["skipped_shared_budget"])
         self.assertEqual(skipped["ledger"]["reads_issued"], 0)
         allowed = run.execute_run(
-            {"members": [meas("crowd", 1)], "formers": []},
+            daily([meas("crowd", 1)]),
             {"crowd": {"pages": [page([labelled()])]}},
             TUESDAY,
             shared_reads=700,
@@ -635,16 +671,12 @@ class RunTests(XBuzzCase):
             run.execute_run({"members": [], "formers": []}, {}, TUESDAY, live=True)
 
     def test_former_window_is_logged_without_a_read(self):
-        snapshot = {
-            "members": [meas("kept", 1)],
-            "formers": [{
-                "slug": "old-one",
-                "reasons": ["rank_beyond_hysteresis"],
-                "exited_on": "2026-12-01",
-                "former_until": "2026-12-15",
-            }],
-            "status": "ok",
-        }
+        snapshot = daily([meas("kept", 1)], formers=[{
+            "slug": "old-one",
+            "reasons": ["rank_beyond_hysteresis"],
+            "exited_on": "2026-12-01",
+            "former_until": "2026-12-15",
+        }])
         inside = run.execute_run(snapshot, {"kept": {"pages": [page([labelled()])]}}, "2026-12-15")
         rows = self.rows_by(inside)
         self.assertEqual(rows["old-one"]["status"], "FORMER")
@@ -655,10 +687,10 @@ class RunTests(XBuzzCase):
         self.assertNotIn("old-one", [row["slug"] for row in outside["rows"]])
 
     def test_prior_measurable_is_read_and_rows_carry_stamps(self):
-        snapshot = {"members": [{
-            "slug": "carry", "rank": 1, "chain": "ethereum", "safe_name": "Name carry",
-        }], "formers": []}
-        prior = [{"slug": "carry", "status": "MEASURABLE"}]
+        carry = meas("carry", 1)
+        carry.pop("measurement")
+        snapshot = daily([carry])
+        prior = [b1_member("carry", status="MEASURABLE")]
         result = run.execute_run(
             snapshot,
             {"carry": {"pages": [page([labelled()])]}},
@@ -709,7 +741,7 @@ class PrivacyTests(XBuzzCase):
             "evidence": "label",
         }]
         result = run.execute_run(
-            {"members": snap["members"], "formers": [], "status": snap["status"]},
+            snap,
             {"clonex": {"pages": [page(posts)]}},
             TUESDAY,
         )
@@ -791,7 +823,162 @@ class CliTests(XBuzzCase):
         with open(ledger_path, encoding="utf-8") as fh:
             ledger = json.load(fh)
         self.assertEqual(ledger["reads_issued"], 1)
+        self.assertEqual(ledger["cap"], 40)
+        self.assertFalse(ledger["PREFETCH_OVER_CAP"])
         self.assertFalse(ledger["feeds_call"])
+        self.assertFalse(os.path.exists(rows_path + ".tmp"))
+        refused = main([
+            "run", "--date", TUESDAY, "--universe", out_path, "--payload", payload_path,
+            "--out", rows_path, "--ledger", ledger_path, "--budget", "100",
+        ])
+        self.assertEqual(refused, 2)
+
+
+class ChallengerTests(XBuzzCase):
+    def test_budget_above_the_cap_is_rejected_and_prefetch_is_counted(self):
+        self.assertEqual(run.DAILY_READ_CAP, 40)
+        with self.assertRaises(ValueError):
+            run.execute_run(daily([meas("one", 1)]), {}, TUESDAY, budget=41)
+        with self.assertRaises(ValueError):
+            run.plan_reads([meas("one", 1)], TUESDAY, budget=100)
+        pages = [{"posts": [labelled()], "status": 200, "full": False} for _ in range(41)]
+        result = run.execute_run(
+            daily([meas("one", 1)]),
+            {"one": {"pages": pages}},
+            TUESDAY,
+        )
+        self.assertEqual(result["ledger"]["cap"], 40)
+        self.assertEqual(result["ledger"]["pages_prefetched"], 41)
+        self.assertEqual(result["ledger"]["pages_scored"], 1)
+        self.assertTrue(result["ledger"]["PREFETCH_OVER_CAP"])
+        self.assertEqual(result["ledger"]["reads_issued"], 1)
+
+    def test_non_2xx_is_error_and_only_429_and_5xx_retry(self):
+        members = [meas("limit", 1), meas("crash", 2), meas("missing", 3), meas("blank", 4), meas("words", 5)]
+        payloads = {
+            "limit": {"pages": [{"attempts": [
+                {"status": 429},
+                {"status": 429},
+                {"status": 200, "posts": [labelled()], "full": False},
+            ]}]},
+            "crash": {"pages": [{"attempts": [{"status": 500}, {"status": 500}]}]},
+            "missing": {"pages": [{"attempts": [
+                {"status": 404, "posts": [labelled()]},
+                {"status": 200, "posts": [labelled()]},
+            ]}]},
+            "blank": {"pages": [page([])]},
+            "words": {"pages": [{"status": "nope", "posts": [labelled()]}]},
+        }
+        result = run.execute_run(daily(members), payloads, TUESDAY)
+        rows = self.rows_by(result)
+        self.assertEqual(rows["limit"]["status"], "RATE_LIMITED")
+        self.assertEqual(rows["limit"]["reads_used"], 2)
+        self.assertIsNone(rows["limit"]["on_topic_posts"])
+        self.assertNotEqual(rows["limit"]["status"], "MEASURABLE")
+        self.assertEqual(rows["crash"]["status"], "ERROR")
+        self.assertEqual(rows["crash"]["reads_used"], 2)
+        self.assertIsNone(rows["crash"]["on_topic_posts"])
+        self.assertFalse(rows["crash"]["gate_counts"])
+        self.assertEqual(rows["missing"]["status"], "ERROR")
+        self.assertEqual(rows["missing"]["reads_used"], 1)
+        self.assertEqual(rows["blank"]["status"], "MEASURABLE")
+        self.assertEqual(rows["blank"]["on_topic_posts"], 0)
+        self.assertEqual(rows["blank"]["posts_labelled"], 0)
+        self.assertEqual(rows["words"]["status"], "ERROR")
+        recovered = run.execute_run(
+            daily([meas("back", 1)]),
+            {"back": {"pages": [{"attempts": [{"status": 503}, {"status": 200, "posts": [labelled()], "full": False}]}]}},
+            TUESDAY,
+        )
+        self.assertEqual(recovered["rows"][0]["status"], "MEASURABLE")
+        self.assertEqual(recovered["rows"][0]["reads_used"], 2)
+        self.assertEqual(recovered["rows"][0]["on_topic_posts"], 1)
+        gate = run.counts_for_gate(result["rows"])
+        self.assertEqual(gate["daily_rows"], 2)
+        self.assertEqual(gate["measurable"], 1)
+
+    def test_incumbent_query_stays_frozen_when_the_title_changes(self):
+        frozen_query = '(alpha OR "Frozen Name") -is:retweet -is:reply'
+        previous = daily([b1_member("alpha", safe_name="Frozen Name", query=frozen_query, onchain_name="Frozen Name")])
+        snap = freeze([coll("alpha", name="Other Title", onchain_name="Other Title")], previous)
+        member = snap["members"][0]
+        self.assertEqual(member["query"], frozen_query)
+        self.assertEqual(member["safe_name"], "Frozen Name")
+        self.assertTrue(member["identity_changed"])
+        self.assertNotIn("Other Title", json.dumps(member))
+
+    def test_stamps_are_refused_and_an_a_list_is_not_carried(self):
+        with self.assertRaises(ValueError):
+            run.execute_run(
+                {"members": [meas("one", 1)], "formers": [], "universe_version": "A", "names_version": "v1", "query_version": "v1"},
+                {},
+                TUESDAY,
+            )
+        carry = meas("carry", 1)
+        carry.pop("measurement")
+        with self.assertRaises(ValueError):
+            run.execute_run(
+                daily([carry]),
+                {},
+                TUESDAY,
+                prior_rows=[{
+                    "slug": "carry", "status": "MEASURABLE",
+                    "universe_version": "A", "names_version": "v1", "query_version": "v1",
+                }],
+            )
+        a_list = {
+            "universe_version": "A", "names_version": "v1", "query_version": "v1",
+            "members": [dict(slug="a-only", safe_name="A Only", universe_version="A", names_version="v1", query_version="v1")],
+            "formers": [],
+        }
+        failed = freeze([], previous=a_list, sources={"primary": {"ok": False}, "fallback": {"ok": False}})
+        self.assertEqual(failed["status"], "SNAPSHOT_FAILED")
+        self.assertEqual(failed["universe_version"], "B1")
+        self.assertEqual(failed["members"], [])
+        self.assertNotIn("a-only", json.dumps(failed["members"]))
+
+    def test_window_duplicates_bad_slug_and_freeze_instant(self):
+        posts = [labelled(True, at=None), labelled()]
+        counted = run.execute_run(daily([meas("timed", 1)]), {"timed": {"pages": [page(posts)]}}, TUESDAY)
+        self.assertEqual(counted["rows"][0]["posts_labelled"], 1)
+        self.assertEqual(counted["rows"][0]["on_topic_posts"], 1)
+        dup = run.execute_run(daily([meas("dup", 1), meas("dup", 2)]), {"dup": {"pages": [page([labelled()])]}}, TUESDAY)
+        self.assertEqual([row["slug"] for row in dup["rows"]], ["dup"])
+        bad = run.execute_run(daily([{"slug": "Not Ok", "safe_name": "Nope", **ARM}]), {}, TUESDAY)
+        self.assertEqual(bad["rows"][0]["reason"], "bad_slug")
+        self.assertEqual(bad["rows"][0]["reads_used"], 0)
+        self.assertEqual(bad["rows"][0]["slug"], "Not Ok")
+        self.assertFalse(universe.should_freeze("2026-11-29T23:00:00Z", []))
+        self.assertFalse(universe.should_freeze("2026-11-30T00:00:01Z", []))
+        self.assertTrue(universe.should_freeze(NOW, []))
+        with self.assertRaises(ValueError):
+            freeze([coll("late")], now="2026-11-30T00:00:01Z")
+        made = freeze([coll("alpha")])
+        self.assertEqual(made["frozen_at"], NOW)
+
+    def test_mutation_pins(self):
+        self.assertFalse(run.meets_measurable_bar(27, 40))
+        self.assertTrue(run.meets_measurable_bar(28, 40))
+        self.assertEqual(run.PAGE_FULL, 20)
+        self.assertEqual(run.LABEL_POOL_MAX, 40)
+        nineteen = [{"posts": [labelled() for _ in range(19)], "status": 200}, {"posts": [labelled()], "status": 200}]
+        twenty = [{"posts": [labelled() for _ in range(20)], "status": 200}, {"posts": [labelled()], "status": 200}]
+        short = run.execute_run(daily([meas("short", 1)]), {"short": {"pages": nineteen}}, TUESDAY)
+        full = run.execute_run(daily([meas("full", 1)]), {"full": {"pages": twenty}}, TUESDAY)
+        self.assertEqual(short["rows"][0]["reads_used"], 1)
+        self.assertEqual(short["rows"][0]["second_page"], "not_full")
+        self.assertEqual(full["rows"][0]["reads_used"], 2)
+        self.assertEqual(full["rows"][0]["second_page"], "read")
+        pool = [labelled(True, at=MONDAY_AT) for _ in range(41)]
+        pooled = run.execute_run(daily([named_unknown("pool", 1)]), {"pool": {"pages": [page(pool)]}}, MONDAY)
+        self.assertEqual(pooled["state"]["pool"]["label_n"], 40)
+        snap = freeze([coll("lil-bangers-", name="Lil Bangers")])
+        self.assertEqual(snap["members"][0]["slug"], "lil-bangers-")
+        self.assertTrue(snap["members"][0]["query"].startswith('(lil-bangers- OR "Lil Bangers"'))
+        buyers = freeze([coll("nobuyers", unique_buyers_7d=None, top3_wallet_share=0.1)])
+        self.assertEqual(buyers["members"][0]["flags"], ["WASH_UNCHECKED"])
+        self.assertEqual(buyers["members"][0]["buyers_check"], "unchecked")
+        self.assertIsNone(buyers["members"][0]["unique_buyers_7d"])
 
 
 if __name__ == "__main__":

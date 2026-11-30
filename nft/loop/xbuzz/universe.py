@@ -33,6 +33,7 @@ from .stamps import (
     SIZE,
     UNIVERSE_VERSION,
     VERSION,
+    same_arm,
 )
 
 ENDPOINT = P.PAGE_ENDPOINT
@@ -75,8 +76,11 @@ def week_start(now):
 
 
 def should_freeze(now, history):
-    """True when this Monday-started week has no freeze record yet."""
-    start = week_start(now)
+    """True only at Monday 00:00 UTC, before that Monday's reads, and only once."""
+    dt = as_utc(now)
+    start = week_start(dt)
+    if dt != start:
+        return False
     for record in history or []:
         if not isinstance(record, dict) or not record.get("frozen_at"):
             continue
@@ -215,7 +219,8 @@ def classify(raw, rwa):
         reasons.append("owner_ratio")
     flags = []
     share = norm["top3_wallet_share"]
-    if share is None:
+    # A missing buyer count does not pass the check. Wash stays unchecked.
+    if share is None or buyers is None:
         flags.append("WASH_UNCHECKED")
     elif share > MAX_WASH_SHARE:
         reasons.append("wash")
@@ -234,7 +239,9 @@ def classify(raw, rwa):
             "volume_7d": norm["volume_7d"],
             "sales_7d": norm["sales_7d"],
             "unique_buyers_7d": buyers,
+            "buyers_check": "unchecked" if buyers is None else "checked",
             "flags": flags,
+            "universe_version": UNIVERSE_VERSION,
             "names_version": NAMES_VERSION,
             "query_version": QUERY_VERSION,
         }
@@ -294,9 +301,22 @@ def _select(eligible, previous_slugs):
     return ranked, rank_of, chosen, overflow
 
 
+def _arm_rows(rows):
+    kept = []
+    for row in rows or []:
+        if isinstance(row, dict) and same_arm(row):
+            kept.append(deepcopy(row))
+    return kept
+
+
 def _blank(now, status, source, reason, previous):
-    carried = deepcopy((previous or {}).get("members") or [])
-    formers = deepcopy((previous or {}).get("formers") or [])
+    # An option A list is not relabelled as B1. Only a stamped B1 list is carried.
+    if same_arm(previous):
+        carried = _arm_rows((previous or {}).get("members"))
+        formers = deepcopy((previous or {}).get("formers") or [])
+    else:
+        carried = []
+        formers = []
     return {
         "script_version": VERSION,
         "universe_version": UNIVERSE_VERSION,
@@ -331,8 +351,41 @@ def _usable(block):
     return isinstance(block, dict) and block.get("ok") is True and bool(block.get("collections"))
 
 
+_FROZEN_IDENTITY = (
+    "safe_name", "onchain_name", "aliases", "query", "needs_coterm",
+    "title_redacted", "universe_version", "names_version", "query_version",
+)
+
+
+def _b1_members(previous):
+    """Incumbents only when the carried list is already universe B1.
+
+    An empty previous is the first freeze. A non-empty list with any other
+    stamps is refused so option A cannot become an incumbent.
+    """
+    if not previous:
+        return []
+    rows = [row for row in (previous.get("members") or []) if isinstance(row, dict) and row.get("slug")]
+    if not rows:
+        return []
+    if not same_arm(previous):
+        raise ValueError("previous stamps")
+    kept = []
+    for row in rows:
+        if not same_arm(row):
+            raise ValueError("member stamps")
+        kept.append(row)
+    return kept
+
+
 def build_snapshot(sources, previous, now, rwa=None):
-    """Build one freeze from fixture or prefetched payloads. No network."""
+    """Build one freeze from fixture or prefetched payloads. No network.
+
+    The freeze instant is Monday 00:00 UTC, before that Monday's reads.
+    `frozen_at` is that actual time.
+    """
+    if as_utc(now) != week_start(now):
+        raise ValueError("freeze-before-Monday")
     sources = sources or {}
     rwa = rwa if rwa is not None else load_rwa()
     primary = sources.get("primary") if isinstance(sources.get("primary"), dict) else {}
@@ -364,17 +417,36 @@ def build_snapshot(sources, previous, now, rwa=None):
             by_slug[item["slug"]] = item
 
     eligible = [item for item in by_slug.values() if item["eligible"] and item.get("public")]
-    previous_members = (previous or {}).get("members") or []
-    previous_slugs = [m.get("slug") for m in previous_members if isinstance(m, dict) and m.get("slug")]
+    previous_members = _b1_members(previous)
+    previous_slugs = []
+    seen_prev = set()
+    for member in previous_members:
+        slug = member.get("slug")
+        if slug in seen_prev:
+            continue
+        seen_prev.add(slug)
+        previous_slugs.append(slug)
     _ranked, rank_of, chosen_slugs, overflow = _select(eligible, previous_slugs)
     chosen_set = set(chosen_slugs)
     public_by_slug = {item["slug"]: item["public"] for item in eligible}
+    previous_by_slug = {member["slug"]: member for member in previous_members}
 
     members = []
     for slug in chosen_slugs:
-        body = dict(public_by_slug[slug])
-        body["rank"] = rank_of[slug]
-        members.append(body)
+        fresh = dict(public_by_slug[slug])
+        old = previous_by_slug.get(slug)
+        if old:
+            changed = old.get("query") != fresh.get("query") or old.get("safe_name") != fresh.get("safe_name")
+            for field in _FROZEN_IDENTITY:
+                if field in old:
+                    fresh[field] = deepcopy(old[field])
+            if "aliases" not in old and old.get("safe_name"):
+                fresh["aliases"] = [old["safe_name"]]
+            fresh["identity_changed"] = bool(changed)
+        else:
+            fresh["identity_changed"] = False
+        fresh["rank"] = rank_of[slug]
+        members.append(fresh)
 
     exclusions = []
     for slug, item in sorted(by_slug.items()):

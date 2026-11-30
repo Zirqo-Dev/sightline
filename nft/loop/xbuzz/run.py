@@ -37,6 +37,7 @@ from .stamps import (
     VERSION,
     WILSON_MIN,
     WILSON_Z,
+    same_arm,
 )
 from .universe import as_utc
 
@@ -119,9 +120,10 @@ def _window(run_day, start, end):
 
 
 def _in_window(post, start, end):
-    raw = post.get("created_at")
+    """A post with no timestamp is outside the window. It is not counted."""
+    raw = post.get("created_at") if isinstance(post, dict) else None
     if raw is None:
-        return True
+        return False
     try:
         stamp = as_utc(raw)
     except (TypeError, ValueError):
@@ -137,18 +139,33 @@ def _prior_index(rows):
     return found
 
 
+def _require_arm(doc, label):
+    if not same_arm(doc):
+        raise ValueError(label)
+
+
 def resolve_members(members, state, prior):
-    """Measurement comes from state, the member, or a prior MEASURABLE row.
+    """Measurement comes from state, the member, or a prior B1 MEASURABLE row.
 
     A missing prior-day row must not become non_monday. Unnamed stays unnamed.
+    An option A prior row is refused, not treated as measurable. A duplicate slug
+    is kept once. A bad slug is returned so the run can log it.
     """
     resolved = []
+    bad = []
+    seen = set()
     for member in members or []:
         if not isinstance(member, dict):
+            bad.append(member)
             continue
         slug = member.get("slug")
         if not names.slug_ok(slug if isinstance(slug, str) else ""):
+            bad.append(member)
             continue
+        if slug in seen:
+            continue
+        seen.add(slug)
+        _require_arm(member, "member stamps")
         named = bool(member.get("safe_name"))
         bucket = state.get(slug) if isinstance(state.get(slug), dict) else {}
         measurement = bucket.get("measurement")
@@ -156,7 +173,9 @@ def resolve_members(members, state, prior):
             measurement = member.get("measurement")
         if measurement not in ("MEASURABLE", "UNKNOWN"):
             previous = prior.get(slug) or {}
-            # Only an explicit prior MEASURABLE seeds the flag. Absence does not.
+            if previous:
+                # Option A prior rows are not this arm, even when status says MEASURABLE.
+                _require_arm(previous, "prior stamps")
             measurement = "MEASURABLE" if previous.get("status") == "MEASURABLE" else "UNKNOWN"
         if not named:
             measurement = "UNNAMED"
@@ -170,7 +189,7 @@ def resolve_members(members, state, prior):
             "named": named,
             "measurement": measurement,
         })
-    return resolved
+    return resolved, bad
 
 
 def _page_at(payload, index):
@@ -183,6 +202,31 @@ def _page_at(payload, index):
     return page if isinstance(page, dict) else None
 
 
+def _status_code(attempt):
+    """Absent status is a normal fixture page. A non-numeric status is an error.
+
+    Booleans are not HTTP codes, even though bool is a subclass of int.
+    """
+    if not isinstance(attempt, dict) or "status" not in attempt:
+        return 200
+    raw = attempt.get("status")
+    if isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str) and raw.strip().isdigit():
+        return int(raw.strip())
+    return None
+
+
+def _http_class(code):
+    if isinstance(code, int) and not isinstance(code, bool) and 200 <= code <= 299:
+        return "ok"
+    if code == 429 or (isinstance(code, int) and not isinstance(code, bool) and 500 <= code <= 599):
+        return "retry"
+    return "error"
+
+
 def _successful_attempt(page):
     if not isinstance(page, dict):
         return None
@@ -190,12 +234,7 @@ def _successful_attempt(page):
     for attempt in attempts or []:
         if not isinstance(attempt, dict):
             continue
-        status = attempt.get("status", 200)
-        try:
-            status = int(status)
-        except (TypeError, ValueError):
-            status = 200
-        if status != 429:
+        if _http_class(_status_code(attempt)) == "ok":
             return attempt
     return None
 
@@ -233,12 +272,19 @@ def build_tasks(resolved, monday, full_slugs):
     return tasks
 
 
+def _check_budget(budget):
+    if budget is None:
+        return DAILY_READ_CAP
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget < 0 or budget > DAILY_READ_CAP:
+        raise ValueError("budget")
+    return budget
+
+
 def plan_reads(members, run_date, full_slugs=None, budget=None, state=None, prior_rows=None):
     """Tasks that fit in the cap, before a fetch. Each task costs one read at plan time."""
-    if budget is None:
-        budget = DAILY_READ_CAP
+    budget = _check_budget(budget)
     run_day = _run_date(run_date)
-    resolved = resolve_members(members, state or {}, _prior_index(prior_rows))
+    resolved, _bad = resolve_members(members, state or {}, _prior_index(prior_rows))
     tasks = build_tasks(resolved, run_day.weekday() == 0, full_slugs or [])
     kept, capped, left = [], [], budget
     for task in tasks:
@@ -250,32 +296,40 @@ def plan_reads(members, run_date, full_slugs=None, budget=None, state=None, prio
     return {"tasks": kept, "capped": capped, "monday": run_day.weekday() == 0, "budget": budget}
 
 
-def _take(page, left):
-    """One read, plus one retry when the first attempt is 429 and budget remains."""
+def _attempts(page):
+    """At most one retry. A third attempt is never issued."""
     if isinstance(page, dict) and "attempts" in page:
-        attempts = [item for item in (page.get("attempts") or []) if isinstance(item, dict)][:2]
-    elif isinstance(page, dict):
-        attempts = [page]
-    else:
-        attempts = []
+        return [item for item in (page.get("attempts") or []) if isinstance(item, dict)][:2]
+    if isinstance(page, dict):
+        return [page]
+    return []
+
+
+def _take(page, left):
+    """One read, plus one retry, and only when the first status is 429 or 5xx.
+
+    Any other non-2xx or non-numeric status is an error. Its posts are not used.
+    """
+    attempts = _attempts(page)
     used = 0
     chosen = None
-    limited = False
+    kind = "error"
     for attempt in attempts:
         if left - used <= 0:
             break
+        if used and kind != "retry":
+            break
         used += 1
         chosen = attempt
-        status = attempt.get("status", 200)
-        try:
-            status = int(status)
-        except (TypeError, ValueError):
-            status = 200
-        if status == 429:
-            limited = True
+        kind = _http_class(_status_code(attempt))
+        if kind == "ok":
+            return used, attempt, "ok"
+        if kind == "retry":
             continue
-        return used, attempt, False
-    return used, chosen, limited
+        return used, attempt, "error"
+    if kind == "retry" and _status_code(chosen) == 429:
+        return used, chosen, "rate_limited"
+    return used, chosen, "error"
 
 
 def _posts(attempt, start, end):
@@ -303,8 +357,11 @@ def _fresh():
         "posts": [],
         "cut": [],
         "rate_limited": False,
+        "error": False,
         "missing": False,
         "capped": False,
+        "scored": False,
+        "pages_ok": 0,
         "first_ok": False,
         "second": None,
     }
@@ -357,6 +414,34 @@ def _counts(posts):
     }
 
 
+def _pages_held(payloads):
+    total = 0
+    if not isinstance(payloads, dict):
+        return 0
+    for payload in payloads.values():
+        pages = payload.get("pages") if isinstance(payload, dict) else None
+        if isinstance(pages, list):
+            total += len(pages)
+    return total
+
+
+def counts_for_gate(rows):
+    """Dec 21 counts. ERROR rows are not daily rows and are not in the median."""
+    kept = [row for row in rows or [] if isinstance(row, dict) and row.get("status") != "ERROR"]
+    measurable = [row for row in kept if row.get("status") == "MEASURABLE"]
+    return {
+        "daily_rows": len(kept),
+        "measurable": len(measurable),
+        "on_topic_posts": [row.get("on_topic_posts") for row in measurable if row.get("on_topic_posts") is not None],
+    }
+
+
+def _public_slug(raw):
+    if not isinstance(raw, str) or not raw or "@" in raw or "0x" in raw.lower():
+        return None
+    return raw
+
+
 def execute_run(
     snapshot,
     payloads,
@@ -372,17 +457,18 @@ def execute_run(
     """Score one UTC day from prefetched pages. `live=True` is refused: no X credential."""
     if live:
         raise RuntimeError("live X reads are not enabled")
-    if budget is None:
-        budget = DAILY_READ_CAP
-    if budget < 0:
-        raise ValueError("budget")
+    budget = _check_budget(budget)
+    _require_arm(snapshot, "snapshot stamps")
+    for row in prior_rows or []:
+        if row:
+            _require_arm(row, "prior stamps")
     shared_reads = int(shared_reads or 0)
     run_day = _run_date(run_date)
     start, end = _window(run_day, window_start, window_end)
     monday = run_day.weekday() == 0
     state = deepcopy(state or {})
     prior = _prior_index(prior_rows)
-    resolved = resolve_members((snapshot or {}).get("members") or [], state, prior)
+    resolved, bad_members = resolve_members((snapshot or {}).get("members") or [], state, prior)
     payloads = payloads or {}
     for item in resolved:
         bucket = _bucket(state, item["slug"])
@@ -411,17 +497,28 @@ def execute_run(
             if page is None:
                 slot["missing"] = True
                 continue
-            used, attempt, limited = _take(page, left)
+            used, attempt, kind = _take(page, left)
             if used <= 0:
                 slot["missing"] = True
                 continue
             left -= used
             slot["reads"] += used
-            if limited:
+            if kind == "rate_limited":
                 slot["rate_limited"] = True
+                slot["posts"] = []
+                slot["scored"] = False
+                slot["pages_ok"] = 0
+                continue
+            if kind != "ok":
+                slot["error"] = True
+                slot["posts"] = []
+                slot["scored"] = False
+                slot["pages_ok"] = 0
                 continue
             posts = _posts(attempt, start, end)
             slot["posts"].extend(posts)
+            slot["scored"] = True
+            slot["pages_ok"] += 1
             if task["kind"] == "second":
                 slot["second"] = "read"
             else:
@@ -430,16 +527,16 @@ def execute_run(
             if "second" in slot["cut"] and slot["second"] != "read":
                 slot["second"] = "skipped_cap"
             cut = set(slot["cut"])
-            if slot["reads"] == 0 and not slot["rate_limited"] and cut.intersection(("first", "recheck")):
+            if slot["reads"] == 0 and not slot["rate_limited"] and not slot["error"] and cut.intersection(("first", "recheck")):
                 slot["capped"] = True
 
     rows = []
     by_slug = {}
     for item in sorted(resolved, key=lambda row: (row["rank"], row["slug"])):
         slot = slots[item["slug"]]
-        if monday and not slot["rate_limited"] and slot["posts"]:
+        if monday and slot["scored"] and not slot["error"] and not slot["rate_limited"]:
             _add_labels(state, item["slug"], slot["posts"])
-        counts = _counts(slot["posts"]) if slot["posts"] and not slot["rate_limited"] else None
+        counts = _counts(slot["posts"]) if slot["scored"] and not slot["error"] and not slot["rate_limited"] else None
         slot["posts"] = []
         bucket = _bucket(state, item["slug"])
         measurement = "MEASURABLE" if bucket.get("measurement") == "MEASURABLE" and item["named"] else "UNKNOWN"
@@ -472,9 +569,34 @@ def execute_run(
             "views_7d": views,
             "second_page": second_page,
             "author_cap": AUTHOR_POST_CAP,
+            "gate_counts": status != "ERROR",
         })
         rows.append(row)
         by_slug[item["slug"]] = reads
+
+    for member in bad_members:
+        raw = member.get("slug") if isinstance(member, dict) else None
+        rows.append(_stamp({
+            "date": run_day.isoformat(),
+            "window_start": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "window_end": end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "slug": _public_slug(raw),
+            "chain": member.get("chain") if isinstance(member, dict) else None,
+            "rank": None,
+            "safe_name": None,
+            "status": "UNKNOWN",
+            "reason": "bad_slug",
+            "reads_used": 0,
+            "membership": "member",
+            "measurement": "UNKNOWN",
+            "on_topic_posts": None,
+            "posts_labelled": None,
+            "authors_independent": None,
+            "views_7d": None,
+            "second_page": None,
+            "author_cap": AUTHOR_POST_CAP,
+            "gate_counts": True,
+        }))
 
     member_slugs = {item["slug"] for item in resolved}
     for former in sorted((snapshot or {}).get("formers") or [], key=lambda item: item.get("slug") or ""):
@@ -506,6 +628,7 @@ def execute_run(
             "views_7d": None,
             "second_page": None,
             "author_cap": AUTHOR_POST_CAP,
+            "gate_counts": True,
             "former_until": until,
         }))
 
@@ -518,9 +641,14 @@ def execute_run(
             "label_on_topic": int(bucket.get("label_on_topic") or 0),
             "label_n": int(bucket.get("label_n") or 0),
         }
+    pages_prefetched = _pages_held(payloads)
+    pages_scored = sum(slots[item["slug"]]["pages_ok"] for item in resolved)
     ledger = _stamp({
         "date": run_day.isoformat(),
         "reads_issued": sum(row["reads_used"] for row in rows),
+        "pages_prefetched": pages_prefetched,
+        "pages_scored": pages_scored,
+        "PREFETCH_OVER_CAP": pages_prefetched > DAILY_READ_CAP,
         "cap": budget,
         "shared_reads_today": shared_reads,
         "shared_skip_above": SHARED_LEDGER_SKIP_ABOVE,
@@ -542,6 +670,8 @@ def _would_read(item, monday):
 
 
 def _outcome(item, slot, monday, shared_skip, measurement, counts):
+    if slot.get("error"):
+        return "ERROR", "http_status", slot["reads"], None
     if shared_skip and _would_read(item, monday):
         return "SKIPPED", "shared_ledger_above_700", 0, None
     if slot["rate_limited"]:
