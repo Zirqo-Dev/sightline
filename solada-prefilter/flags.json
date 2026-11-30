@@ -1,205 +1,143 @@
 {
- "at": "2026-11-30T19:11:49Z",
+ "at": "2026-11-30T21:12:08Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "whale_move",
-   "ticker": "NIGHT",
-   "tag": "w-f3186187",
-   "delta": 9285854057,
-   "decimals": 6,
-   "qty": 9285.8541,
-   "ada_equiv": 3360,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.6,
-   "at": "2026-11-30T19:11:49Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHARKY",
-   "tag": "w-f3186187",
-   "delta": -2293645000000,
-   "decimals": 6,
-   "qty": -2293645.0,
-   "ada_equiv": 249,
-   "value_basis": "decimals_x_price",
-   "pct": 31.4,
-   "at": "2026-11-30T19:11:49Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SURGE",
-   "tag": "w-f3186187",
-   "delta": -54458000000,
-   "decimals": 6,
-   "qty": -54458.0,
-   "ada_equiv": 2121,
-   "value_basis": "decimals_x_price",
-   "pct": 35.3,
-   "at": "2026-11-30T19:11:49Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 1074959,
-   "decimals": 6,
-   "qty": 1.075,
-   "ada_equiv": 2,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-11-30T19:11:49Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": 175421,
-   "decimals": 6,
-   "qty": 0.1754,
-   "ada_equiv": 1,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-11-30T19:11:49Z"
-  }
- ],
- "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "GUINEA PIG",
-   "tag": "w-f3186187",
-   "delta": -5097151,
-   "pct": 20.3,
-   "at": "2026-11-22T15:11:26Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHARKY",
-   "tag": "w-f3186187",
-   "delta": 1991813318269,
-   "new_position": true,
-   "decimals": 6,
-   "qty": 1991813.3183,
-   "ada_equiv": 142,
-   "value_basis": "ada_leg",
-   "at": "2026-11-22T17:10:37Z"
+   "kind": "watch_tags_early_buyers",
+   "ticker": "SEIYAN",
+   "tags": [
+    "uxfernv7"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "coordinated_buys",
-   "ticker": "NJAK",
+   "ticker": "SEIYAN",
    "wallets": [
-    "w-03f22a75",
-    "w-07a373d6",
-    "w-11ae8e70",
-    "w-25209786",
-    "w-314559ec",
-    "w-3fa5ce81",
-    "w-47b2ab3b",
-    "w-4d4a8ac8",
-    "w-54a79282",
-    "w-6777343d",
-    "w-6f64ecef",
-    "w-7748cd2e",
-    "w-82f67a79",
-    "w-a1c5c54d",
-    "w-a2504504",
-    "w-acabe5e7",
-    "w-ad041de6",
-    "w-b87c20ea",
-    "w-c9cce331",
-    "w-db1f4ab3"
+    "w-31c738bf",
+    "w-3850d505",
+    "w-391e7b1c",
+    "w-5f106af4",
+    "w-79620ea4",
+    "w-93a92044",
+    "w-93cda7bd",
+    "w-9575676a",
+    "w-a839fda6",
+    "w-cc579dcb",
+    "w-d2958a30",
+    "w-ddf5e81d",
+    "w-f42ad216"
    ],
    "window_s": 120,
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "fresh_wallet_swarm",
-   "ticker": "NJAK",
+   "ticker": "SEIYAN",
    "wallets": [
-    "w-07a373d6",
-    "w-11ae8e70",
-    "w-25209786",
-    "w-3fa5ce81",
-    "w-47b2ab3b",
-    "w-4d4a8ac8",
-    "w-54a79282",
-    "w-6777343d",
-    "w-82f67a79",
-    "w-a2504504",
-    "w-acabe5e7",
-    "w-ad041de6",
-    "w-b87c20ea",
-    "w-c9cce331"
+    "w-31c738bf",
+    "w-5f106af4",
+    "w-d2958a30",
+    "w-f42ad216"
    ],
    "max_age_blocks": 4320,
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-03f22a75",
+   "wallet": "w-391e7b1c",
    "launches": [
-    "3NATIVE",
+    "GTAVI",
+    "JENSEN",
     "KURO",
-    "MHOSKY",
-    "NJAK",
+    "MIDHOSKY",
+    "MOONBIT",
     "OIN",
     "POPPY",
-    "RAVEN",
+    "SEIYAN",
+    "SNATCH",
+    "UGO"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "HOSKIM",
+    "JENSEN",
+    "KURO",
+    "MIDHOSKY",
+    "POPPY",
+    "PRINCESS",
+    "SEIYAN",
+    "SNATCH",
+    "TEMP",
+    "YY"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-93cda7bd",
+   "launches": [
+    "DARK",
+    "FERRET",
+    "GTADA",
+    "SEIYAN",
     "TEMP"
    ],
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-314559ec",
+   "wallet": "w-9575676a",
    "launches": [
+    "ADALEG",
     "BEPE",
-    "FLY",
-    "NJAK",
-    "RAVEN"
+    "FERRET",
+    "GTADA",
+    "RAVEN",
+    "RFLIP",
+    "SEIYAN",
+    "TEMP"
    ],
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-7748cd2e",
+   "wallet": "w-c4d7a569",
    "launches": [
-    "MARKGG",
-    "NJAK",
-    "NSNEK",
-    "OIN",
-    "YY",
-    "ZAPZEKE"
+    "SEIYAN",
+    "UGO"
    ],
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-db1f4ab3",
+   "wallet": "w-cc579dcb",
    "launches": [
-    "10",
-    "FLY",
-    "NJAK",
-    "PRINCESS"
+    "POPPY",
+    "SEIYAN"
    ],
-   "at": "2026-11-22T21:11:04Z"
+   "at": "2026-11-30T21:12:08Z"
   },
   {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-11ae8e70",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-acabe5e7",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
+   "kind": "repeat_early_buyer",
+   "wallet": "w-ddf5e81d",
+   "launches": [
+    "RFLIP",
+    "SEIYAN"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "sniper_full_exit",
    "ticker": "NJAK",
@@ -3445,10 +3383,143 @@
    "value_basis": "decimals_x_price",
    "dust": true,
    "at": "2026-11-30T19:11:49Z"
+  },
+  {
+   "kind": "watch_tags_early_buyers",
+   "ticker": "SEIYAN",
+   "tags": [
+    "uxfernv7"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "SEIYAN",
+   "wallets": [
+    "w-31c738bf",
+    "w-3850d505",
+    "w-391e7b1c",
+    "w-5f106af4",
+    "w-79620ea4",
+    "w-93a92044",
+    "w-93cda7bd",
+    "w-9575676a",
+    "w-a839fda6",
+    "w-cc579dcb",
+    "w-d2958a30",
+    "w-ddf5e81d",
+    "w-f42ad216"
+   ],
+   "window_s": 120,
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "SEIYAN",
+   "wallets": [
+    "w-31c738bf",
+    "w-5f106af4",
+    "w-d2958a30",
+    "w-f42ad216"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "GTAVI",
+    "JENSEN",
+    "KURO",
+    "MIDHOSKY",
+    "MOONBIT",
+    "OIN",
+    "POPPY",
+    "SEIYAN",
+    "SNATCH",
+    "UGO"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "HOSKIM",
+    "JENSEN",
+    "KURO",
+    "MIDHOSKY",
+    "POPPY",
+    "PRINCESS",
+    "SEIYAN",
+    "SNATCH",
+    "TEMP",
+    "YY"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-93cda7bd",
+   "launches": [
+    "DARK",
+    "FERRET",
+    "GTADA",
+    "SEIYAN",
+    "TEMP"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9575676a",
+   "launches": [
+    "ADALEG",
+    "BEPE",
+    "FERRET",
+    "GTADA",
+    "RAVEN",
+    "RFLIP",
+    "SEIYAN",
+    "TEMP"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-c4d7a569",
+   "launches": [
+    "SEIYAN",
+    "UGO"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-cc579dcb",
+   "launches": [
+    "POPPY",
+    "SEIYAN"
+   ],
+   "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-ddf5e81d",
+   "launches": [
+    "RFLIP",
+    "SEIYAN"
+   ],
+   "at": "2026-11-30T21:12:08Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 13
  },
  "thresholds": {
   "enabled": true,
