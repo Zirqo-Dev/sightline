@@ -7,89 +7,9 @@
  "disclaimer": "Paper trading only. No real orders. Research only, not advice.",
  "ticket_size": 0.5,
  "default_window_hours": 2.0,
- "generated_at": "2026-12-01T11:30:45Z",
+ "generated_at": "2026-12-01T12:00:38Z",
  "cfg_version": "v1-v6.5",
- "open": [
-  {
-   "id": "S-20261201T1000-LifexyEj",
-   "ticker": "LB01",
-   "mint": "Lifevsrw34jtXdyzrZjqZvCKrMJjo68XFWwzwMdxyEj",
-   "book": "S",
-   "status": "open",
-   "size": 0.5,
-   "cost_model": "v3-exit-aware",
-   "cost_model_started_at": "2026-10-29T00:30:25Z",
-   "opened_at": "2026-12-01T10:00:38Z",
-   "window_ends_at": "2026-12-01T12:00:38Z",
-   "entry": {
-    "px": 0.0006654945211991453
-   },
-   "frac": 1.0,
-   "last_mark": 0.0005253564538094666,
-   "thesis": "safety:too_fresh",
-   "result": {
-    "pnl": 0.0,
-    "pct": -21.06,
-    "unit": "SOL",
-    "net_pnl": 0.0,
-    "gross_pnl": 0.0
-   },
-   "obs_v": 1,
-   "entry_sol_reserve": 87.8977,
-   "entry_token_reserve": 170495694.0,
-   "entry_k": 14986179362.5038,
-   "entry_reserve_error": null,
-   "last_sol_reserve": 79.2495,
-   "last_token_reserve": 194498880.0,
-   "last_k": 15413938990.56,
-   "last_reserve_error": null,
-   "reserve_snaps": [
-    {
-     "t": "2026-12-01T10:00:38Z",
-     "sol": 87.8977,
-     "token": 170495694.0,
-     "k": 14986179362.5038,
-     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
-    },
-    {
-     "t": "2026-12-01T10:30:34Z",
-     "sol": 116.3594,
-     "token": 141111136.0,
-     "k": 16419607118.278399,
-     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
-    },
-    {
-     "t": "2026-12-01T11:00:45Z",
-     "sol": 98.7559,
-     "token": 160652036.0,
-     "k": 15865336402.0124,
-     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
-    },
-    {
-     "t": "2026-12-01T11:30:45Z",
-     "sol": 79.2495,
-     "token": 194498880.0,
-     "k": 15413938990.56,
-     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
-    }
-   ],
-   "entry_pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB",
-   "pool_created_at": "2026-12-01T09:56:39Z",
-   "pool_age_at_entry_s": 239.0,
-   "graduated_pump": true,
-   "boost_window": true,
-   "entry_quote_out": 751320986233,
-   "entry_quote_px": 0.0006654945211991453,
-   "entry_quote_impact": 0.02500424941467302,
-   "entry_quote_error": null,
-   "max_price_held": 0.0008709598866403371,
-   "min_price_held": 0.0005253564538094666,
-   "max_price_held_pct": 30.8741,
-   "min_price_held_pct": -21.0577,
-   "outage_share": 0.0174,
-   "outage_day": "2026-12-01"
-  }
- ],
+ "open": [],
  "closed": [
   {
    "id": "F-20261028T1330-96AUWRAY",
@@ -42157,6 +42077,106 @@
    "min_price_held_pct": 0.0,
    "outage_share": 0.0208,
    "outage_day": "2026-12-01"
+  },
+  {
+   "id": "S-20261201T1000-LifexyEj",
+   "ticker": "LB01",
+   "mint": "Lifevsrw34jtXdyzrZjqZvCKrMJjo68XFWwzwMdxyEj",
+   "book": "S",
+   "status": "closed",
+   "size": 0.5,
+   "cost_model": "v3-exit-aware",
+   "cost_model_started_at": "2026-10-29T00:30:25Z",
+   "opened_at": "2026-12-01T10:00:38Z",
+   "closed_at": "2026-12-01T12:00:38Z",
+   "entry": {
+    "px": 0.0006654945211991453
+   },
+   "exit": {
+    "px": 0.00022357710230112824
+   },
+   "exit_reason": "liquidity_pulled",
+   "result": {
+    "pnl": -0.339431749,
+    "pct": -67.39,
+    "unit": "SOL",
+    "net_pnl": -0.339431749,
+    "net_pct": -67.39,
+    "gross_pnl": -0.332021831,
+    "gross_pct": -66.4
+   },
+   "thesis": "safety:too_fresh",
+   "obs_v": 1,
+   "entry_sol_reserve": 87.8977,
+   "entry_token_reserve": 170495694.0,
+   "entry_k": 14986179362.5038,
+   "entry_reserve_error": null,
+   "exit_sol_reserve": 45.2418,
+   "exit_token_reserve": 299901735.0,
+   "exit_k": 13568094314.522999,
+   "exit_reserve_error": null,
+   "last_sol_reserve": 45.2418,
+   "last_token_reserve": 299901735.0,
+   "last_k": 13568094314.522999,
+   "last_reserve_error": null,
+   "reserve_snaps": [
+    {
+     "t": "2026-12-01T10:00:38Z",
+     "sol": 87.8977,
+     "token": 170495694.0,
+     "k": 14986179362.5038,
+     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
+    },
+    {
+     "t": "2026-12-01T10:30:34Z",
+     "sol": 116.3594,
+     "token": 141111136.0,
+     "k": 16419607118.278399,
+     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
+    },
+    {
+     "t": "2026-12-01T11:00:45Z",
+     "sol": 98.7559,
+     "token": 160652036.0,
+     "k": 15865336402.0124,
+     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
+    },
+    {
+     "t": "2026-12-01T11:30:45Z",
+     "sol": 79.2495,
+     "token": 194498880.0,
+     "k": 15413938990.56,
+     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
+    },
+    {
+     "t": "2026-12-01T12:00:38Z",
+     "sol": 45.2418,
+     "token": 299901735.0,
+     "k": 13568094314.522999,
+     "pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB"
+    }
+   ],
+   "entry_pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB",
+   "exit_pool": "2Z8t9y3yQEYJZgR793vLDJ2hWS4AcqdB9znKHZY6gJxB",
+   "same_pool": true,
+   "pool_created_at": "2026-12-01T09:56:39Z",
+   "pool_age_at_entry_s": 239.0,
+   "graduated_pump": true,
+   "boost_window": true,
+   "entry_quote_out": 751320986233,
+   "entry_quote_px": 0.0006654945211991453,
+   "entry_quote_impact": 0.02500424941467302,
+   "entry_quote_error": null,
+   "exit_quote_out": 167978169,
+   "exit_quote_px": 0.00022357710230112824,
+   "exit_quote_impact": 0.005149725077647363,
+   "exit_quote_error": null,
+   "max_price_held": 0.0008709598866403371,
+   "min_price_held": 0.00022357710230112824,
+   "max_price_held_pct": 30.8741,
+   "min_price_held_pct": -66.4044,
+   "outage_share": 0.0167,
+   "outage_day": "2026-12-01"
   }
  ],
  "books": {
@@ -42225,11 +42245,11 @@
    "realized_gross_pnl": -18.638139879
   },
   "S": {
-   "cash": 2.012792787,
-   "equity": 2.404636807,
-   "realized_pnl": -21.718691795,
-   "open": 1,
-   "closed": 144,
+   "cash": 2.177078069,
+   "equity": 2.177078069,
+   "realized_pnl": -22.058123544,
+   "open": 0,
+   "closed": 145,
    "fills_today": 10,
    "would_halt": [
     {
@@ -42263,7 +42283,7 @@
      "drawdown": 0.5401
     }
    ],
-   "realized_gross_pnl": -20.236198441
+   "realized_gross_pnl": -20.568220272
   }
  },
  "costs": {
@@ -42292,15 +42312,15 @@
   "outage_cap": 0.25,
   "windows": {
    "7": {
-    "counted_closes": 215,
-    "net_pnl": -18.920727673,
+    "counted_closes": 216,
+    "net_pnl": -19.260159422,
     "wins": 85,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 215,
-     "net_pnl": -18.920727673,
+     "counted_closes": 216,
+     "net_pnl": -19.260159422,
      "decision": {
       "decision": "CONTINUE",
       "f_closes": 62,
@@ -42333,15 +42353,15 @@
     }
    },
    "28": {
-    "counted_closes": 453,
-    "net_pnl": -41.09825578,
+    "counted_closes": 454,
+    "net_pnl": -41.437687529,
     "wins": 187,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 453,
-     "net_pnl": -41.09825578,
+     "counted_closes": 454,
+     "net_pnl": -41.437687529,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
       "f_closes": 170,
