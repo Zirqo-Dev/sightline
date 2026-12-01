@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1796135438,
+ "last_run_ts": 1796137247,
  "voids": [
   {
    "ts": "2026-11-28T20:30:29Z",
@@ -28164,10 +28164,67 @@
    "realized_gross": -18.638139878682196
   },
   "S": {
-   "cash": 1.8210865247402754,
-   "open": {},
+   "cash": 1.3171626217163532,
+   "open": {
+    "S-20261201T1500-HU8wpump": {
+     "entry": 0.00038823781602855895,
+     "peak": 0.00038823781602855895,
+     "steps": 0,
+     "liq0": 67.888,
+     "opened": 1796137247,
+     "frac": 1.0,
+     "last_mark": 0.00038823781602855895,
+     "stale": 0,
+     "no_route_count": 0,
+     "mint": "HU8wgj7bwLcjQoZtvhXwiZaCx784q33a3yzp6Dfspump",
+     "symbol": "Elf",
+     "tokens": 1287870422090,
+     "run_id": "20261201T1500",
+     "why": "safety:risk_score",
+     "book": "S",
+     "pnl": 0.0,
+     "gross_pnl": 0.0,
+     "entry_haircut": 0.00782780604784465,
+     "entry_cost": 0.5039239030239223,
+     "cost_model": "v3-exit-aware",
+     "cost_model_started_at": "2026-10-29T00:30:25Z",
+     "outage_day": "2026-12-01",
+     "outage_share": 0.0134,
+     "obs_v": 1,
+     "entry_sol_reserve": 67.888,
+     "entry_token_reserve": 212636378.0,
+     "entry_k": 14435458429.664001,
+     "entry_reserve_error": null,
+     "last_sol_reserve": 67.888,
+     "last_token_reserve": 212636378.0,
+     "last_k": 14435458429.664001,
+     "last_reserve_error": null,
+     "reserve_snaps": [
+      {
+       "t": "2026-12-01T15:00:47Z",
+       "sol": 67.888,
+       "token": 212636378.0,
+       "k": 14435458429.664001,
+       "pool": "8K5BsntDj8mvvas8ai4ExaKS8FX6edxKXxDdSu14FjSw"
+      }
+     ],
+     "entry_pool": "8K5BsntDj8mvvas8ai4ExaKS8FX6edxKXxDdSu14FjSw",
+     "pool_created_at": "2026-12-01T14:35:09Z",
+     "pool_age_at_entry_s": 1538.0,
+     "graduated_pump": true,
+     "boost_window": false,
+     "entry_quote_out": 1287870422090,
+     "entry_quote_px": 0.00038823781602855895,
+     "entry_quote_impact": 0.020815012146796406,
+     "entry_quote_error": null,
+     "max_price_held": 0.00038823781602855895,
+     "min_price_held": 0.00038823781602855895,
+     "max_price_held_pct": 0.0,
+     "min_price_held_pct": 0.0
+    }
+   },
    "fills_day": "2026-12-01",
-   "fills_today": 11,
+   "fills_today": 12,
    "realized_pnl": -22.414115088394468,
    "closed": [
     {
