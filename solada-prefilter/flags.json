@@ -1,45 +1,67 @@
 {
- "at": "2026-11-30T23:11:03Z",
+ "at": "2026-12-01T01:11:47Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "FUN",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "roles": [
+    "repeat_launcher"
+   ],
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "FUN",
+   "wallets": [
+    "w-104b0962",
+    "w-565cac07",
+    "w-65308b22",
+    "w-9dd9f645",
+    "w-a7fd4ff5",
+    "w-fa80b537"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "FUN",
+   "wallets": [
+    "w-104b0962",
+    "w-565cac07",
+    "w-65308b22",
+    "w-a7fd4ff5",
+    "w-fa80b537"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9dd9f645",
+   "launches": [
+    "FUN",
+    "KURO"
+   ],
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FUN",
+   "wallet": "w-9dd9f645",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "at": "2026-12-01T01:11:47Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-47b2ab3b",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-ad041de6",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-54a79282",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-82f67a79",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-c9cce331",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "NJAK",
@@ -3382,10 +3404,67 @@
     "SEIYAN"
    ],
    "at": "2026-11-30T21:12:08Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "FUN",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "roles": [
+    "repeat_launcher"
+   ],
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "FUN",
+   "wallets": [
+    "w-104b0962",
+    "w-565cac07",
+    "w-65308b22",
+    "w-9dd9f645",
+    "w-a7fd4ff5",
+    "w-fa80b537"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "FUN",
+   "wallets": [
+    "w-104b0962",
+    "w-565cac07",
+    "w-65308b22",
+    "w-a7fd4ff5",
+    "w-fa80b537"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9dd9f645",
+   "launches": [
+    "FUN",
+    "KURO"
+   ],
+   "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FUN",
+   "wallet": "w-9dd9f645",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "at": "2026-12-01T01:11:47Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 8
  },
  "thresholds": {
   "enabled": true,
