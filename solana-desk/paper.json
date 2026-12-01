@@ -7,9 +7,68 @@
  "disclaimer": "Paper trading only. No real orders. Research only, not advice.",
  "ticket_size": 0.5,
  "default_window_hours": 2.0,
- "generated_at": "2026-12-01T03:00:37Z",
+ "generated_at": "2026-12-01T03:30:32Z",
  "cfg_version": "v1-v6.5",
- "open": [],
+ "open": [
+  {
+   "id": "S-20261201T0330-DcNQpump",
+   "ticker": "SHT",
+   "mint": "DcNQ31ZUJn1MQZAqMPbB6BKiUAjFTSJ5eGmYHP9Dpump",
+   "book": "S",
+   "status": "open",
+   "size": 0.5,
+   "cost_model": "v3-exit-aware",
+   "cost_model_started_at": "2026-10-29T00:30:25Z",
+   "opened_at": "2026-12-01T03:30:32Z",
+   "window_ends_at": "2026-12-01T05:30:32Z",
+   "entry": {
+    "px": 0.0006166842418014942
+   },
+   "frac": 1.0,
+   "last_mark": 0.0006166842418014942,
+   "thesis": "safety:too_fresh",
+   "result": {
+    "pnl": 0.0,
+    "pct": 0.0,
+    "unit": "SOL",
+    "net_pnl": 0.0,
+    "gross_pnl": 0.0
+   },
+   "obs_v": 1,
+   "entry_sol_reserve": 88.7549,
+   "entry_token_reserve": 194979752.0,
+   "entry_k": 17305408390.7848,
+   "entry_reserve_error": null,
+   "last_sol_reserve": 88.7549,
+   "last_token_reserve": 194979752.0,
+   "last_k": 17305408390.7848,
+   "last_reserve_error": null,
+   "reserve_snaps": [
+    {
+     "t": "2026-12-01T03:30:32Z",
+     "sol": 88.7549,
+     "token": 194979752.0,
+     "k": 17305408390.7848,
+     "pool": "3Lmqk5sqEv16kYJAKskAaJXteKXopDrCGsD9bGmC4M8b"
+    }
+   ],
+   "entry_pool": "3Lmqk5sqEv16kYJAKskAaJXteKXopDrCGsD9bGmC4M8b",
+   "pool_created_at": "2026-12-01T03:22:39Z",
+   "pool_age_at_entry_s": 473.0,
+   "graduated_pump": true,
+   "boost_window": false,
+   "entry_quote_out": 810787703184,
+   "entry_quote_px": 0.0006166842418014942,
+   "entry_quote_impact": 0.0,
+   "entry_quote_error": null,
+   "max_price_held": 0.0006166842418014942,
+   "min_price_held": 0.0006166842418014942,
+   "max_price_held_pct": 0.0,
+   "min_price_held_pct": 0.0,
+   "outage_share": 0.0,
+   "outage_day": "2026-12-01"
+  }
+ ],
  "closed": [
   {
    "id": "F-20261028T1330-96AUWRAY",
@@ -41708,12 +41767,12 @@
    "realized_gross_pnl": -18.638139879
   },
   "S": {
-   "cash": 3.295785683,
-   "equity": 3.295785683,
+   "cash": 2.792075441,
+   "equity": 3.288365199,
    "realized_pnl": -20.939415931,
-   "open": 0,
+   "open": 1,
    "closed": 139,
-   "fills_today": 4,
+   "fills_today": 5,
    "would_halt": [
     {
      "day": "2026-11-27",
@@ -41816,30 +41875,30 @@
     }
    },
    "28": {
-    "counted_closes": 453,
-    "net_pnl": -40.927704134,
-    "wins": 187,
+    "counted_closes": 451,
+    "net_pnl": -40.992284755,
+    "wins": 186,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 453,
-     "net_pnl": -40.927704134,
+     "counted_closes": 451,
+     "net_pnl": -40.992284755,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
-      "f_closes": 175,
-      "f_exp": -0.13452190904000003,
+      "f_closes": 173,
+      "f_exp": -0.1368236723930636,
       "r_exp": -0.2095935465882353,
       "trimmed_warning": false
      }
     },
     "without_outage_days": {
-     "counted_closes": 453,
-     "net_pnl": -40.927704134,
+     "counted_closes": 451,
+     "net_pnl": -40.992284755,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
-      "f_closes": 175,
-      "f_exp": -0.13452190904000003,
+      "f_closes": 173,
+      "f_exp": -0.1368236723930636,
       "r_exp": -0.2095935465882353,
       "trimmed_warning": false
      }
