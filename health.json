@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T15:49:52Z",
+  "generated_at": "2026-12-01T17:37:48Z",
   "status": "red",
   "disable_after_days": 60,
   "red_within_days": 10,
@@ -7,8 +7,8 @@
     {
       "name": "Daily status",
       "file": ".github/workflows/daily-status.yml",
-      "status": "red",
-      "last_run_at": "2026-11-30T08:56:28Z",
+      "status": "green",
+      "last_run_at": "2026-12-01T16:35:03Z",
       "last_conclusion": "success",
       "last_event": "schedule",
       "crons": [
@@ -16,8 +16,8 @@
       ],
       "interval_minutes": 1440,
       "grace_minutes": 360,
-      "missed_slot": true,
-      "missed_count": 1,
+      "missed_slot": false,
+      "missed_count": 0,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -25,24 +25,24 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-01T15:31:12Z",
+        "last_commit_at": "2026-12-01T17:31:16Z",
         "stale": false
       }
     },
     {
       "name": "desk-data-guard",
       "file": ".github/workflows/desk-data-guard.yml",
-      "status": "green",
-      "last_run_at": "2026-12-01T15:37:03Z",
-      "last_conclusion": "success",
+      "status": "amber",
+      "last_run_at": "2026-12-01T17:37:04Z",
+      "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
         "17 * * * *"
       ],
       "interval_minutes": 60,
       "grace_minutes": 15,
-      "missed_slot": false,
-      "missed_count": 0,
+      "missed_slot": true,
+      "missed_count": 1,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -73,9 +73,9 @@
       "name": "Pipeline heartbeat",
       "file": ".github/workflows/heartbeat.yml",
       "status": "green",
-      "last_run_at": "2026-12-01T15:49:10Z",
+      "last_run_at": "2026-12-01T17:37:04Z",
       "last_conclusion": "in_progress",
-      "last_event": "schedule",
+      "last_event": "workflow_dispatch",
       "crons": [
         "7 */3 * * *"
       ],
@@ -115,7 +115,7 @@
       "name": "NFT snapshot",
       "file": ".github/workflows/nft-snapshot.yml",
       "status": "green",
-      "last_run_at": "2026-12-01T15:27:05Z",
+      "last_run_at": "2026-12-01T17:27:05Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [],
@@ -134,7 +134,7 @@
       "name": "pages",
       "file": ".github/workflows/pages.yml",
       "status": "green",
-      "last_run_at": "2026-12-01T15:18:15Z",
+      "last_run_at": "2026-12-01T17:17:16Z",
       "last_conclusion": "success",
       "last_event": "workflow_run",
       "crons": [],
@@ -172,7 +172,7 @@
       "name": "wallet races",
       "file": ".github/workflows/races.yml",
       "status": "red",
-      "last_run_at": "2026-12-01T15:49:14Z",
+      "last_run_at": "2026-12-01T17:37:10Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -181,7 +181,7 @@
       "interval_minutes": 30,
       "grace_minutes": 15,
       "missed_slot": true,
-      "missed_count": 2,
+      "missed_count": 6,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -189,8 +189,8 @@
       "detail": null,
       "data_branch": {
         "name": "races-data",
-        "last_commit_at": "2026-12-01T14:38:56Z",
-        "stale": false
+        "last_commit_at": "2026-12-01T15:51:06Z",
+        "stale": true
       }
     },
     {
@@ -214,7 +214,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-01T15:31:12Z",
+        "last_commit_at": "2026-12-01T17:31:16Z",
         "stale": false
       }
     },
@@ -279,7 +279,7 @@
       "name": "Solada prefilter",
       "file": ".github/workflows/solada-prefilter.yml",
       "status": "green",
-      "last_run_at": "2026-12-01T15:07:06Z",
+      "last_run_at": "2026-12-01T17:07:06Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [],
@@ -294,7 +294,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-01T15:31:12Z",
+        "last_commit_at": "2026-12-01T17:31:16Z",
         "stale": false
       }
     },
@@ -302,7 +302,7 @@
       "name": "Solana desk scan",
       "file": ".github/workflows/solana-desk-scan.yml",
       "status": "green",
-      "last_run_at": "2026-12-01T15:30:17Z",
+      "last_run_at": "2026-12-01T17:30:16Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -319,15 +319,15 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-01T15:31:12Z",
+        "last_commit_at": "2026-12-01T17:31:16Z",
         "stale": false
       }
     },
     {
       "name": "UA-F1",
       "file": ".github/workflows/ua-f1.yml",
-      "status": "green",
-      "last_run_at": "2026-12-01T15:00:41Z",
+      "status": "red",
+      "last_run_at": "2026-12-01T16:17:18Z",
       "last_conclusion": "success",
       "last_event": "schedule",
       "crons": [
@@ -338,8 +338,8 @@
       ],
       "interval_minutes": 10080,
       "grace_minutes": 2520,
-      "missed_slot": false,
-      "missed_count": 0,
+      "missed_slot": true,
+      "missed_count": 2,
       "consecutive_failures": 0,
       "days_until_disable": 60,
       "disable_red": false,
@@ -347,7 +347,7 @@
       "detail": null,
       "data_branch": {
         "name": "ua-f1-data",
-        "last_commit_at": "2026-12-01T15:01:19Z",
+        "last_commit_at": "2026-12-01T16:17:46Z",
         "stale": false
       }
     }
