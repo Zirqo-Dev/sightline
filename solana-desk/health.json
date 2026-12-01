@@ -1,18 +1,18 @@
 {
  "day": "2026-12-01",
  "loop_ran": true,
- "runs": 33,
+ "runs": 34,
  "expected_runs": 48,
- "checks": 396,
- "error_rate": 0.0177,
+ "checks": 408,
+ "error_rate": 0.0172,
  "data_failure_rate": 0.0,
  "void_day": false,
  "ai": false,
- "eligibility_skips": 15,
+ "eligibility_skips": 17,
  "mode": "fill",
  "cfg_version": "v1-v6.5",
  "frozen": true,
- "last_run_utc": "20261201T1600",
+ "last_run_utc": "20261201T1630",
  "leads_this_run": 12,
  "runner": "github-actions",
  "notes": [],
@@ -49,22 +49,23 @@
   "2026-12-01T14:30:38Z",
   "2026-12-01T15:00:47Z",
   "2026-12-01T15:30:36Z",
-  "2026-12-01T16:00:39Z"
+  "2026-12-01T16:00:39Z",
+  "2026-12-01T16:30:33Z"
  ],
  "max_gap_min": 30.2,
  "trigger": "workflow_dispatch",
  "fill": {
-  "opened": 1,
+  "opened": 0,
   "void": [],
   "open": {
    "F": 0,
    "R": 0,
-   "S": 2
+   "S": 1
   },
   "equity": {
    "F": 6.1058,
    "R": 2.4569,
-   "S": 1.8268
+   "S": 1.7295
   }
  },
  "rugger_status": {
@@ -84,7 +85,7 @@
  },
  "provider_outages": 5,
  "provider_outage": true,
- "provider_outage_rate": 0.0126,
+ "provider_outage_rate": 0.0123,
  "provider_outage_cap": 0.25,
  "provider_outage_void": false,
  "void_rule": "provider-outage-cap-v1",
