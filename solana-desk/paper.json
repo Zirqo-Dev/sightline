@@ -7,7 +7,7 @@
  "disclaimer": "Paper trading only. No real orders. Research only, not advice.",
  "ticket_size": 0.5,
  "default_window_hours": 2.0,
- "generated_at": "2026-12-01T16:30:33Z",
+ "generated_at": "2026-12-01T17:00:40Z",
  "cfg_version": "v1-v6.5",
  "open": [
   {
@@ -24,24 +24,24 @@
    "entry": {
     "px": 0.00015337148372184724
    },
-   "frac": 1.0,
-   "last_mark": 0.0001847172629074446,
+   "frac": 0.666667,
+   "last_mark": 0.00023610276720764154,
    "thesis": "safety:dev_holds",
    "result": {
-    "pnl": 0.0,
-    "pct": 20.44,
+    "pnl": 0.086402884,
+    "pct": 53.94,
     "unit": "SOL",
-    "net_pnl": 0.0,
-    "gross_pnl": 0.0
+    "net_pnl": 0.086402884,
+    "gross_pnl": 0.08990294
    },
    "obs_v": 1,
    "entry_sol_reserve": 32.7345,
    "entry_token_reserve": 356810850.0,
    "entry_k": 11680024769.324999,
    "entry_reserve_error": null,
-   "last_sol_reserve": 36.982,
-   "last_token_reserve": 328228340.0,
-   "last_k": 12138540469.88,
+   "last_sol_reserve": 51.09993,
+   "last_token_reserve": 260989527.0,
+   "last_k": 13336546560.43311,
    "last_reserve_error": null,
    "reserve_snaps": [
     {
@@ -64,6 +64,13 @@
      "token": 328228340.0,
      "k": 12138540469.88,
      "pool": "5SSghi3trFVZFHG1pysGHQLwssYMbH65Q3X8MyGnM1Aw"
+    },
+    {
+     "t": "2026-12-01T17:00:40Z",
+     "sol": 51.09993,
+     "token": 260989527.0,
+     "k": 13336546560.43311,
+     "pool": "5SSghi3trFVZFHG1pysGHQLwssYMbH65Q3X8MyGnM1Aw"
     }
    ],
    "entry_pool": "5SSghi3trFVZFHG1pysGHQLwssYMbH65Q3X8MyGnM1Aw",
@@ -75,11 +82,11 @@
    "entry_quote_px": 0.00015337148372184724,
    "entry_quote_impact": 0.015246624028912503,
    "entry_quote_error": null,
-   "max_price_held": 0.0001847172629074446,
+   "max_price_held": 0.00023610276720764154,
    "min_price_held": 0.00015337148372184724,
-   "max_price_held_pct": 20.4378,
+   "max_price_held_pct": 53.9418,
    "min_price_held_pct": 0.0,
-   "outage_share": 0.0123,
+   "outage_share": 0.0119,
    "outage_day": "2026-12-01"
   }
  ],
@@ -42569,9 +42576,9 @@
    "realized_gross_pnl": -18.638139879
   },
   "S": {
-   "cash": 1.133318988,
-   "equity": 1.729472796,
-   "realized_pnl": -22.596992049,
+   "cash": 1.38801873,
+   "equity": 1.896793695,
+   "realized_pnl": -22.510589165,
    "open": 1,
    "closed": 148,
    "fills_today": 14,
@@ -42607,7 +42614,7 @@
      "drawdown": 0.5401
     }
    ],
-   "realized_gross_pnl": -21.077467082
+   "realized_gross_pnl": -20.987564142
   }
  },
  "costs": {
@@ -42636,15 +42643,15 @@
   "outage_cap": 0.25,
   "windows": {
    "7": {
-    "counted_closes": 220,
-    "net_pnl": -19.799027928,
-    "wins": 86,
+    "counted_closes": 221,
+    "net_pnl": -19.712625044,
+    "wins": 87,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 220,
-     "net_pnl": -19.799027928,
+     "counted_closes": 221,
+     "net_pnl": -19.712625044,
      "decision": {
       "decision": "CONTINUE",
       "f_closes": 62,
@@ -42677,15 +42684,15 @@
     }
    },
    "28": {
-    "counted_closes": 458,
-    "net_pnl": -41.976556035,
-    "wins": 188,
+    "counted_closes": 459,
+    "net_pnl": -41.890153151,
+    "wins": 189,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 458,
-     "net_pnl": -41.976556035,
+     "counted_closes": 459,
+     "net_pnl": -41.890153151,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
       "f_closes": 170,
