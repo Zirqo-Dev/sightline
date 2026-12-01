@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1796112038,
+ "last_run_ts": 1796113836,
  "voids": [
   {
    "ts": "2026-11-28T20:30:29Z",
@@ -28164,16 +28164,16 @@
    "realized_gross": -18.638139878682196
   },
   "S": {
-   "cash": 2.4560949061636475,
+   "cash": 1.9523551939154566,
    "open": {
     "S-20261201T0630-7zrKpump": {
      "entry": 0.0007493239577698697,
-     "peak": 0.0017177372580073312,
+     "peak": 0.0017752157902103268,
      "steps": 2,
      "liq0": 95.7372,
      "opened": 1796106633,
      "frac": 0.3333333333333334,
-     "last_mark": 0.00137909497005312,
+     "last_mark": 0.0017752157902103268,
      "stale": 0,
      "no_route_count": 0,
      "mint": "7zrK5g6gpstyhRaUiSxx9tekyXqYN1k2gYCNptX1pump",
@@ -28195,9 +28195,9 @@
      "entry_token_reserve": 155871723.0,
      "entry_k": 14922722319.1956,
      "entry_reserve_error": null,
-     "last_sol_reserve": 145.6479,
-     "last_token_reserve": 111334284.0,
-     "last_k": 16215604662.6036,
+     "last_sol_reserve": 163.3119,
+     "last_token_reserve": 101070552.0,
+     "last_k": 16506023881.1688,
      "last_reserve_error": null,
      "reserve_snaps": [
       {
@@ -28227,6 +28227,13 @@
        "token": 111334284.0,
        "k": 16215604662.6036,
        "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T08:30:36Z",
+       "sol": 163.3119,
+       "token": 101070552.0,
+       "k": 16506023881.1688,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
       }
      ],
      "entry_pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV",
@@ -28238,15 +28245,71 @@
      "entry_quote_px": 0.0007493239577698697,
      "entry_quote_impact": 0.026836976879598507,
      "entry_quote_error": null,
-     "max_price_held": 0.0017177372580073312,
+     "max_price_held": 0.0017752157902103268,
      "min_price_held": 0.0007493239577698697,
-     "max_price_held_pct": 129.2383,
+     "max_price_held_pct": 136.909,
      "min_price_held_pct": 0.0,
-     "exit_haircut": 0.0065254064528315735
+     "exit_haircut": 0.00660298111421298
+    },
+    "S-20261201T0830-DLespump": {
+     "entry": 0.0005397542952426766,
+     "peak": 0.0005397542952426766,
+     "steps": 0,
+     "liq0": 85.1502,
+     "opened": 1796113836,
+     "frac": 1.0,
+     "last_mark": 0.0005397542952426766,
+     "stale": 0,
+     "no_route_count": 0,
+     "mint": "DLesGgM3CobABAg8PfVYu94ZPQo16Sq5pKhe4SkGpump",
+     "symbol": "Haruka ",
+     "tokens": 926347422164,
+     "run_id": "20261201T0830",
+     "why": "safety:too_fresh",
+     "book": "S",
+     "pnl": 0.0,
+     "gross_pnl": 0.0,
+     "entry_haircut": 0.007459424496381794,
+     "entry_cost": 0.5037397122481908,
+     "cost_model": "v3-exit-aware",
+     "cost_model_started_at": "2026-10-29T00:30:25Z",
+     "outage_day": "2026-12-01",
+     "outage_share": 0.0,
+     "obs_v": 1,
+     "entry_sol_reserve": 85.1502,
+     "entry_token_reserve": 180792969.0,
+     "entry_k": 15394557468.9438,
+     "entry_reserve_error": null,
+     "last_sol_reserve": 85.1502,
+     "last_token_reserve": 180792969.0,
+     "last_k": 15394557468.9438,
+     "last_reserve_error": null,
+     "reserve_snaps": [
+      {
+       "t": "2026-12-01T08:30:36Z",
+       "sol": 85.1502,
+       "token": 180792969.0,
+       "k": 15394557468.9438,
+       "pool": "CiSAH6VWGNoGDJhShTcyL5VUqzHZUQjcnL6kFAivDA7U"
+      }
+     ],
+     "entry_pool": "CiSAH6VWGNoGDJhShTcyL5VUqzHZUQjcnL6kFAivDA7U",
+     "pool_created_at": "2026-12-01T08:18:51Z",
+     "pool_age_at_entry_s": 705.0,
+     "graduated_pump": true,
+     "boost_window": false,
+     "entry_quote_out": 926347422164,
+     "entry_quote_px": 0.0005397542952426766,
+     "entry_quote_impact": 0.005156245377215996,
+     "entry_quote_error": null,
+     "max_price_held": 0.0005397542952426766,
+     "min_price_held": 0.0005397542952426766,
+     "max_price_held_pct": 0.0,
+     "min_price_held_pct": 0.0
     }
    },
    "fills_day": "2026-12-01",
-   "fills_today": 8,
+   "fills_today": 9,
    "realized_pnl": -21.611220227965745,
    "closed": [
     {
