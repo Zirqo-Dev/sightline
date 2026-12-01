@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1796115640,
+ "last_run_ts": 1796117431,
  "voids": [
   {
    "ts": "2026-11-28T20:30:29Z",
@@ -28164,104 +28164,11 @@
    "realized_gross": -18.638139878682196
   },
   "S": {
-   "cash": 2.1875126634586612,
-   "open": {
-    "S-20261201T0630-7zrKpump": {
-     "entry": 0.0007493239577698697,
-     "peak": 0.0020665821551382104,
-     "steps": 2,
-     "liq0": 95.7372,
-     "opened": 1796106633,
-     "frac": 0.3333333333333334,
-     "last_mark": 0.0020665821551382104,
-     "stale": 0,
-     "no_route_count": 0,
-     "mint": "7zrK5g6gpstyhRaUiSxx9tekyXqYN1k2gYCNptX1pump",
-     "symbol": "xoxa",
-     "tokens": 667268135251,
-     "run_id": "20261201T0630",
-     "why": "safety:too_fresh",
-     "book": "S",
-     "pnl": 0.27839419065090115,
-     "gross_pnl": 0.28488943466723926,
-     "entry_haircut": 0.0072988740320790715,
-     "entry_cost": 0.5036594370160394,
-     "cost_model": "v3-exit-aware",
-     "cost_model_started_at": "2026-10-29T00:30:25Z",
-     "outage_day": "2026-12-01",
-     "outage_share": 0.0219,
-     "obs_v": 1,
-     "entry_sol_reserve": 95.7372,
-     "entry_token_reserve": 155871723.0,
-     "entry_k": 14922722319.1956,
-     "entry_reserve_error": null,
-     "last_sol_reserve": 172.06883,
-     "last_token_reserve": 97100979.0,
-     "last_k": 16708051848.38457,
-     "last_reserve_error": null,
-     "reserve_snaps": [
-      {
-       "t": "2026-12-01T06:30:33Z",
-       "sol": 95.7372,
-       "token": 155871723.0,
-       "k": 14922722319.1956,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      },
-      {
-       "t": "2026-12-01T07:00:36Z",
-       "sol": 120.02086,
-       "token": 129950575.0,
-       "k": 15596779768.9945,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      },
-      {
-       "t": "2026-12-01T07:30:43Z",
-       "sol": 173.113,
-       "token": 94536176.0,
-       "k": 16365441035.888,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      },
-      {
-       "t": "2026-12-01T08:00:38Z",
-       "sol": 145.6479,
-       "token": 111334284.0,
-       "k": 16215604662.6036,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      },
-      {
-       "t": "2026-12-01T08:30:36Z",
-       "sol": 163.3119,
-       "token": 101070552.0,
-       "k": 16506023881.1688,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      },
-      {
-       "t": "2026-12-01T09:00:40Z",
-       "sol": 172.06883,
-       "token": 97100979.0,
-       "k": 16708051848.38457,
-       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
-      }
-     ],
-     "entry_pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV",
-     "pool_created_at": "2026-12-01T06:16:00Z",
-     "pool_age_at_entry_s": 873.0,
-     "graduated_pump": true,
-     "boost_window": false,
-     "entry_quote_out": 667268135251,
-     "entry_quote_px": 0.0007493239577698697,
-     "entry_quote_impact": 0.026836976879598507,
-     "entry_quote_error": null,
-     "max_price_held": 0.0020665821551382104,
-     "min_price_held": 0.0007493239577698697,
-     "max_price_held_pct": 175.7929,
-     "min_price_held_pct": 0.0,
-     "exit_haircut": 0.006666056401519556
-    }
-   },
+   "cash": 2.516509818511701,
+   "open": {},
    "fills_day": "2026-12-01",
    "fills_today": 9,
-   "realized_pnl": -21.879802470670732,
+   "realized_pnl": -21.71869179462304,
    "closed": [
     {
      "id": "S-20261028T1330-5Zjdpump",
@@ -36862,6 +36769,108 @@
      "min_price_held": 0.0002596080565952331,
      "max_price_held_pct": 0.0,
      "min_price_held_pct": -51.9025
+    },
+    {
+     "id": "S-20261201T0630-7zrKpump",
+     "mint": "7zrK5g6gpstyhRaUiSxx9tekyXqYN1k2gYCNptX1pump",
+     "symbol": "xoxa",
+     "opened": 1796106633,
+     "closed": 1796117431,
+     "entry": 0.0007493239577698697,
+     "exit_px": 0.00151178946769585,
+     "why": "trailing_stop",
+     "pnl": 0.439504867,
+     "gross_pnl": 0.454479081,
+     "pct": 87.26,
+     "gross_pct": 90.9,
+     "why_entered": "safety:too_fresh",
+     "cost_model": "v3-exit-aware",
+     "cost_model_started_at": "2026-10-29T00:30:25Z",
+     "outage_share": 0.0208,
+     "outage_day": "2026-12-01",
+     "obs_v": 1,
+     "entry_sol_reserve": 95.7372,
+     "entry_token_reserve": 155871723.0,
+     "entry_k": 14922722319.1956,
+     "entry_reserve_error": null,
+     "exit_sol_reserve": 150.2004,
+     "exit_token_reserve": 110427696.0,
+     "exit_k": 16586284110.2784,
+     "exit_reserve_error": null,
+     "last_sol_reserve": 150.2004,
+     "last_token_reserve": 110427696.0,
+     "last_k": 16586284110.2784,
+     "last_reserve_error": null,
+     "reserve_snaps": [
+      {
+       "t": "2026-12-01T06:30:33Z",
+       "sol": 95.7372,
+       "token": 155871723.0,
+       "k": 14922722319.1956,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T07:00:36Z",
+       "sol": 120.02086,
+       "token": 129950575.0,
+       "k": 15596779768.9945,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T07:30:43Z",
+       "sol": 173.113,
+       "token": 94536176.0,
+       "k": 16365441035.888,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T08:00:38Z",
+       "sol": 145.6479,
+       "token": 111334284.0,
+       "k": 16215604662.6036,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T08:30:36Z",
+       "sol": 163.3119,
+       "token": 101070552.0,
+       "k": 16506023881.1688,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T09:00:40Z",
+       "sol": 172.06883,
+       "token": 97100979.0,
+       "k": 16708051848.38457,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      },
+      {
+       "t": "2026-12-01T09:30:31Z",
+       "sol": 150.2004,
+       "token": 110427696.0,
+       "k": 16586284110.2784,
+       "pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV"
+      }
+     ],
+     "entry_pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV",
+     "exit_pool": "ENygsnVptoiWtJvzcm8GpBwQqNgDtQjEVVr16VzsXdKV",
+     "same_pool": true,
+     "pool_created_at": "2026-12-01T06:16:00Z",
+     "pool_age_at_entry_s": 873.0,
+     "graduated_pump": true,
+     "boost_window": false,
+     "entry_quote_out": 667268135251,
+     "entry_quote_px": 0.0007493239577698697,
+     "entry_quote_impact": 0.026836976879598507,
+     "entry_quote_error": null,
+     "exit_quote_out": 336256313,
+     "exit_quote_px": 0.00151178946769585,
+     "exit_quote_impact": 0.012990356584585349,
+     "exit_quote_error": null,
+     "max_price_held": 0.0020665821551382104,
+     "min_price_held": 0.0007493239577698697,
+     "max_price_held_pct": 175.7929,
+     "min_price_held_pct": 0.0
     }
    ],
    "would_halt": [
@@ -36897,7 +36906,7 @@
     }
    ],
    "peak_equity": 10.0,
-   "realized_gross": -20.40578808686562
+   "realized_gross": -20.236198440531783
   }
  },
  "cost_model_started_at": "2026-10-29T00:30:25Z",
