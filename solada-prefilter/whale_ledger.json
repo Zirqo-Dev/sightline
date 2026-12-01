@@ -1,14 +1,14 @@
 {
- "at": "2026-12-01T17:13:59Z",
+ "at": "2026-12-01T19:12:31Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14273104,
+ "height": 14273458,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 467.457313,
+ "ada_balance": 2461.256937,
  "positions": {
   "6e917b+fda00259": 2790905,
-  "ASCEND": 317876688609,
+  "ASCEND": 317930578016,
   "ATM": 19024975734573,
   "BABYBOLT": 13368031015248,
   "BANK": 155043975,
@@ -34,7 +34,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 14424308574545,
   "CNET": 31327824482276,
-  "COCK": 43810523,
+  "COCK": 43829230,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -118,7 +118,7 @@
  },
  "positions_counted": {
   "6e917b+fda00259": 2790905,
-  "ASCEND": 317876688609,
+  "ASCEND": 317930578016,
   "ATM": 19024975734573,
   "BABYBOLT": 13368031015248,
   "BANK": 155043975,
@@ -144,7 +144,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 14424308574545,
   "CNET": 31327824482276,
-  "COCK": 43810523,
+  "COCK": 43829230,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -235,7 +235,7 @@
   {
    "token": "ASCEND",
    "policy": "eb7a93eb",
-   "qty": 317876688609
+   "qty": 317930578016
   },
   {
    "token": "ATM",
@@ -365,7 +365,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 43810523
+   "qty": 43829230
   },
   {
    "token": "COCKLOCK",
@@ -14078,6 +14078,34 @@
    "closed_at": "2026-12-01T15:29:58Z",
    "filled_token": "ASCEND",
    "filled_qty": 55215329
+  },
+  "6b149f63d8#0": {
+   "ref_short": "6b149f63d8#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "6b149f63d8",
+   "opened_at": "2026-12-01T19:04:43Z",
+   "own_stake": true,
+   "closed_tx": "12b3c38325",
+   "closed_at": "2026-12-01T19:05:42Z",
+   "filled_token": "ASCEND",
+   "filled_qty": 53889407
+  },
+  "b4af5683ef#0": {
+   "ref_short": "b4af5683ef#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "b4af5683ef",
+   "opened_at": "2026-12-01T19:04:43Z",
+   "own_stake": true,
+   "closed_tx": "1131b4dbb4",
+   "closed_at": "2026-12-01T19:05:42Z",
+   "filled_token": "COCK",
+   "filled_qty": 18707
   }
  },
  "rows": [
@@ -43303,6 +43331,61 @@
    "qty": null,
    "ada_leg": 330.168581,
    "counterparty_tag": "w-73a102ec"
+  },
+  {
+   "time": "2026-12-01T18:04:37Z",
+   "tx_short": "7b43003935",
+   "kind": "transfer_in",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 2136.17093,
+   "counterparty_tag": "w-94a65780"
+  },
+  {
+   "time": "2026-12-01T19:04:43Z",
+   "tx_short": "6b149f63d8",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "6b149f63d8#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-01T19:04:43Z",
+   "tx_short": "b4af5683ef",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "b4af5683ef#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-01T19:05:42Z",
+   "tx_short": "1131b4dbb4",
+   "kind": "order_fill",
+   "token": "COCK",
+   "qty": 18707,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "b4af5683ef#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-01T19:05:42Z",
+   "tx_short": "12b3c38325",
+   "kind": "order_fill",
+   "token": "ASCEND",
+   "qty": 53889407,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "6b149f63d8#0",
+   "order_status": "filled",
+   "sold": "ADA"
   }
  ],
  "capped": false,
