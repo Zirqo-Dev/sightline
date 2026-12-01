@@ -1,404 +1,352 @@
 {
- "at": "2026-12-01T01:11:47Z",
+ "at": "2026-12-01T03:12:05Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
+   "kind": "coordinated_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-1d4b4a0e",
+    "w-271c9cde",
+    "w-391e7b1c",
+    "w-4a618a89",
+    "w-5fc29d48",
+    "w-79620ea4",
+    "w-80e74c4a",
+    "w-9337d76e",
+    "w-b0293283",
+    "w-c9bd7134",
+    "w-ce2c53b6",
+    "w-d5281382",
+    "w-e3b2981a",
+    "w-f1af2243",
+    "w-f5575bc5",
+    "w-f7757e32",
+    "w-fcb9f2f4"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "identical_size_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-391e7b1c",
+    "w-c9bd7134",
+    "w-ce2c53b6"
+   ],
+   "ada_each": 118.89,
+   "window_s": 600,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "identical_size_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-271c9cde",
+    "w-e3b2981a",
+    "w-fcb9f2f4"
+   ],
+   "ada_each": 116.42,
+   "window_s": 600,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "LFG",
+   "wallets": [
+    "w-320bca31",
+    "w-57eba999",
+    "w-867f603b",
+    "w-9b2ed7e6"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
    "kind": "known_launcher_deploy",
-   "ticker": "FUN",
+   "ticker": "MIHAO",
    "tags": [
     "uyetfdape9"
    ],
    "roles": [
     "repeat_launcher"
    ],
-   "at": "2026-12-01T01:11:47Z"
+   "at": "2026-12-01T03:12:05Z"
   },
   {
    "kind": "coordinated_buys",
-   "ticker": "FUN",
+   "ticker": "MIHAO",
    "wallets": [
-    "w-104b0962",
-    "w-565cac07",
-    "w-65308b22",
+    "w-374bbab5",
+    "w-619ae3a7",
+    "w-7b2a9414",
     "w-9dd9f645",
-    "w-a7fd4ff5",
-    "w-fa80b537"
+    "w-bde0ff7c"
    ],
    "window_s": 120,
-   "at": "2026-12-01T01:11:47Z"
+   "at": "2026-12-01T03:12:05Z"
   },
   {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "FUN",
-   "wallets": [
-    "w-104b0962",
-    "w-565cac07",
-    "w-65308b22",
-    "w-a7fd4ff5",
-    "w-fa80b537"
+   "kind": "known_launcher_deploy",
+   "ticker": "RINGS",
+   "tags": [
+    "u9rwdkfjtr"
    ],
-   "max_age_blocks": 4320,
-   "at": "2026-12-01T01:11:47Z"
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "RINGS",
+   "wallets": [
+    "w-05e41ab1",
+    "w-2fac44f2",
+    "w-3006ed01",
+    "w-3f450395",
+    "w-581054df",
+    "w-dd66655e",
+    "w-ef5c0897",
+    "w-fa2334ff"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "STEADY",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "STEADY",
+   "wallets": [
+    "w-0a1b4364",
+    "w-3e16c56b",
+    "w-581054df",
+    "w-a442a4f5",
+    "w-bc4272d5",
+    "w-dec6d713"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-271c9cde",
+   "launches": [
+    "1STAR",
+    "ANAL",
+    "BREAD",
+    "CASHCAT",
+    "DEBO",
+    "JENSEN",
+    "MIDHOSKY",
+    "OIN",
+    "POPPY",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-2fac44f2",
+   "launches": [
+    "RINGS",
+    "SEIYAN"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-581054df",
+   "launches": [
+    "RINGS",
+    "STEADY"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5863344e",
+   "launches": [
+    "DEBO",
+    "DOLLAR",
+    "JENSEN",
+    "POPPY"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9337d76e",
+   "launches": [
+    "1STAR",
+    "3NATIVE",
+    "BREAD",
+    "DEBO",
+    "FADA",
+    "GTADA",
+    "JENSEN",
+    "KURO",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
   },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-9dd9f645",
    "launches": [
     "FUN",
-    "KURO"
+    "KURO",
+    "MIHAO"
    ],
-   "at": "2026-12-01T01:11:47Z"
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-ce2c53b6",
+   "launches": [
+    "1STAR",
+    "BREAD",
+    "CASHCAT",
+    "DEBO",
+    "JENSEN",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-d5281382",
+   "launches": [
+    "CASHCAT",
+    "DEBO",
+    "FERRET"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f1af2243",
+   "launches": [
+    "ADALEG",
+    "DEBO"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f5575bc5",
+   "launches": [
+    "CASHCAT",
+    "DEBO",
+    "FERRET"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fa2334ff",
+   "launches": [
+    "MOONBIT",
+    "RINGS"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fcb9f2f4",
+   "launches": [
+    "DEBO",
+    "OIN",
+    "RWA"
+   ],
+   "at": "2026-12-01T03:12:05Z"
   },
   {
    "kind": "sniper_full_exit",
-   "ticker": "FUN",
+   "ticker": "DEBO",
+   "wallet": "w-5fc29d48",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-1d4b4a0e",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-4a618a89",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-b0293283",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-f7757e32",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "LFG",
+   "wallet": "w-9b2ed7e6",
+   "tags": [
+    "uy3gz02eqt"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "MIHAO",
    "wallet": "w-9dd9f645",
    "tags": [
     "uyetfdape9"
    ],
-   "at": "2026-12-01T01:11:47Z"
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "RINGS",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "STEADY",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-01T03:12:05Z"
   }
  ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-25209786",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-4d4a8ac8",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-6f64ecef",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-b87c20ea",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-6777343d",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-a1c5c54d",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-7748cd2e",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-03f22a75",
-   "tags": [],
-   "at": "2026-11-22T21:11:04Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "NIGHT",
-   "tag": "w-f3186187",
-   "delta": -10000000000,
-   "decimals": 6,
-   "qty": -10000.0,
-   "ada_equiv": 3379,
-   "value_basis": "ada_leg",
-   "pct": 0.7,
-   "at": "2026-11-23T03:11:00Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FLOW",
-   "tag": "w-f3186187",
-   "delta": 510947336,
-   "decimals": 6,
-   "qty": 510.9473,
-   "ada_equiv": 4196,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.1,
-   "at": "2026-11-23T03:11:00Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHARKY",
-   "tag": "w-f3186187",
-   "delta": 618283392291,
-   "decimals": 6,
-   "qty": 618283.3923,
-   "ada_equiv": 71,
-   "value_basis": "ada_leg",
-   "pct": 31.0,
-   "at": "2026-11-23T03:11:00Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FLOW",
-   "tag": "w-f3186187",
-   "delta": 1147429325,
-   "decimals": 6,
-   "qty": 1147.4293,
-   "ada_equiv": 37968,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.3,
-   "at": "2026-11-23T05:11:08Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHARKY",
-   "tag": "w-f3186187",
-   "delta": 1674787222923,
-   "decimals": 6,
-   "qty": 1674787.2229,
-   "ada_equiv": 207,
-   "value_basis": "ada_leg_rate",
-   "pct": 64.2,
-   "at": "2026-11-23T05:11:08Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "DEXY",
-   "top_addr_pct": 26.2,
-   "top_cluster_pct": 26.2,
-   "top_cluster": "w-f3186187",
-   "basis": "ex-fe819d",
-   "at": "2026-11-23T09:10:57Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FLOW",
-   "tag": "w-f3186187",
-   "delta": 503665486,
-   "decimals": 6,
-   "qty": 503.6655,
-   "ada_equiv": 4584,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.1,
-   "at": "2026-11-23T11:11:04Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 40865190,
-   "decimals": 6,
-   "qty": 40.8652,
-   "ada_equiv": 71,
-   "value_basis": "ada_leg",
-   "pct": 0.0,
-   "at": "2026-11-23T11:11:04Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHARKY",
-   "tag": "w-f3186187",
-   "delta": 529738868747,
-   "decimals": 6,
-   "qty": 529738.8687,
-   "ada_equiv": 71,
-   "value_basis": "ada_leg",
-   "pct": 12.4,
-   "at": "2026-11-23T13:11:40Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "PERP COIN",
-   "tag": "w-f3186187",
-   "delta": 213773,
-   "decimals": 0,
-   "qty": 213773.0,
-   "ada_equiv": 17560088,
-   "value_basis": "decimals_x_price",
-   "pct": 6.3,
-   "at": "2026-11-23T13:11:40Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAGONE",
-   "tag": "w-f3186187",
-   "delta": -31281004546065,
-   "curve_pct": 0.4,
-   "decimals": 6,
-   "qty": -31281004.5461,
-   "pct": 75.8,
-   "at": "2026-11-23T15:11:30Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FLOW",
-   "tag": "w-f3186187",
-   "delta": 503011602,
-   "decimals": 6,
-   "qty": 503.0116,
-   "ada_equiv": 2489,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.1,
-   "at": "2026-11-23T17:11:16Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": -2041000000,
-   "decimals": 6,
-   "qty": -2041.0,
-   "ada_equiv": 3349,
-   "value_basis": "ada_leg",
-   "pct": 0.7,
-   "at": "2026-11-23T17:11:16Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "TOMZOEY",
-   "wallets": [
-    "w-08f13eb7",
-    "w-0f4c081d",
-    "w-1266725c",
-    "w-34618c98",
-    "w-398a9f5b",
-    "w-4703aad9",
-    "w-6cb04076",
-    "w-6f64ecef",
-    "w-85b19952",
-    "w-8c6f51f9",
-    "w-8f339097",
-    "w-91b28cd1",
-    "w-92ccd7f3",
-    "w-b0ccb4af",
-    "w-bf3f65df",
-    "w-c666e2c8",
-    "w-c7aaed03",
-    "w-dd5a5c74",
-    "w-ee705f92",
-    "w-f8ab5a39"
-   ],
-   "window_s": 120,
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "TOMZOEY",
-   "wallets": [
-    "w-08f13eb7",
-    "w-1266725c",
-    "w-34618c98",
-    "w-398a9f5b",
-    "w-4703aad9",
-    "w-85b19952",
-    "w-8f339097",
-    "w-91b28cd1",
-    "w-92ccd7f3",
-    "w-b0ccb4af",
-    "w-bf3f65df",
-    "w-c666e2c8",
-    "w-dd5a5c74",
-    "w-ee705f92",
-    "w-f8ab5a39"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-6f64ecef",
-   "launches": [
-    "NJAK",
-    "TOMZOEY"
-   ],
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-a2504504",
-   "tags": [],
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NJAK",
-   "wallet": "w-07a373d6",
-   "tags": [],
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "HERO",
-   "top_addr_pct": 41.7,
-   "top_cluster_pct": 41.7,
-   "top_cluster": "w-8ef8072f",
-   "basis": "ex-fe819d",
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "TOMZOEY",
-   "tag": "w-f3186187",
-   "delta": 29672184710528,
-   "new_position": true,
-   "curve_pct": 73.0,
-   "decimals": 6,
-   "qty": 29672184.7105,
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 157784916,
-   "decimals": 6,
-   "qty": 157.7849,
-   "ada_equiv": 252,
-   "value_basis": "ada_leg",
-   "pct": 0.1,
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": 51985,
-   "decimals": 6,
-   "qty": 0.052,
-   "ada_equiv": 0,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-11-23T19:12:48Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "NSNEK",
-   "tag": "w-f3186187",
-   "delta": 3127235605656,
-   "new_position": true,
-   "curve_pct": 8.8,
-   "decimals": 6,
-   "qty": 3127235.6057,
-   "at": "2026-11-23T19:12:48Z"
-  },
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
@@ -3460,11 +3408,352 @@
     "uyetfdape9"
    ],
    "at": "2026-12-01T01:11:47Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-1d4b4a0e",
+    "w-271c9cde",
+    "w-391e7b1c",
+    "w-4a618a89",
+    "w-5fc29d48",
+    "w-79620ea4",
+    "w-80e74c4a",
+    "w-9337d76e",
+    "w-b0293283",
+    "w-c9bd7134",
+    "w-ce2c53b6",
+    "w-d5281382",
+    "w-e3b2981a",
+    "w-f1af2243",
+    "w-f5575bc5",
+    "w-f7757e32",
+    "w-fcb9f2f4"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "identical_size_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-391e7b1c",
+    "w-c9bd7134",
+    "w-ce2c53b6"
+   ],
+   "ada_each": 118.89,
+   "window_s": 600,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "identical_size_buys",
+   "ticker": "DEBO",
+   "wallets": [
+    "w-271c9cde",
+    "w-e3b2981a",
+    "w-fcb9f2f4"
+   ],
+   "ada_each": 116.42,
+   "window_s": 600,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "LFG",
+   "wallets": [
+    "w-320bca31",
+    "w-57eba999",
+    "w-867f603b",
+    "w-9b2ed7e6"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "MIHAO",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "roles": [
+    "repeat_launcher"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "MIHAO",
+   "wallets": [
+    "w-374bbab5",
+    "w-619ae3a7",
+    "w-7b2a9414",
+    "w-9dd9f645",
+    "w-bde0ff7c"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "RINGS",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "RINGS",
+   "wallets": [
+    "w-05e41ab1",
+    "w-2fac44f2",
+    "w-3006ed01",
+    "w-3f450395",
+    "w-581054df",
+    "w-dd66655e",
+    "w-ef5c0897",
+    "w-fa2334ff"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "STEADY",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "STEADY",
+   "wallets": [
+    "w-0a1b4364",
+    "w-3e16c56b",
+    "w-581054df",
+    "w-a442a4f5",
+    "w-bc4272d5",
+    "w-dec6d713"
+   ],
+   "window_s": 120,
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-271c9cde",
+   "launches": [
+    "1STAR",
+    "ANAL",
+    "BREAD",
+    "CASHCAT",
+    "DEBO",
+    "JENSEN",
+    "MIDHOSKY",
+    "OIN",
+    "POPPY",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-2fac44f2",
+   "launches": [
+    "RINGS",
+    "SEIYAN"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-581054df",
+   "launches": [
+    "RINGS",
+    "STEADY"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5863344e",
+   "launches": [
+    "DEBO",
+    "DOLLAR",
+    "JENSEN",
+    "POPPY"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9337d76e",
+   "launches": [
+    "1STAR",
+    "3NATIVE",
+    "BREAD",
+    "DEBO",
+    "FADA",
+    "GTADA",
+    "JENSEN",
+    "KURO",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9dd9f645",
+   "launches": [
+    "FUN",
+    "KURO",
+    "MIHAO"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-ce2c53b6",
+   "launches": [
+    "1STAR",
+    "BREAD",
+    "CASHCAT",
+    "DEBO",
+    "JENSEN",
+    "SNATCH"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-d5281382",
+   "launches": [
+    "CASHCAT",
+    "DEBO",
+    "FERRET"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f1af2243",
+   "launches": [
+    "ADALEG",
+    "DEBO"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f5575bc5",
+   "launches": [
+    "CASHCAT",
+    "DEBO",
+    "FERRET"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fa2334ff",
+   "launches": [
+    "MOONBIT",
+    "RINGS"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fcb9f2f4",
+   "launches": [
+    "DEBO",
+    "OIN",
+    "RWA"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-5fc29d48",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-1d4b4a0e",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-4a618a89",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-b0293283",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "DEBO",
+   "wallet": "w-f7757e32",
+   "tags": [],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "LFG",
+   "wallet": "w-9b2ed7e6",
+   "tags": [
+    "uy3gz02eqt"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "MIHAO",
+   "wallet": "w-9dd9f645",
+   "tags": [
+    "uyetfdape9"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "RINGS",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-01T03:12:05Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "STEADY",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-01T03:12:05Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 8
+  "blockfrost": 5,
+  "koios": 24
  },
  "thresholds": {
   "enabled": true,
