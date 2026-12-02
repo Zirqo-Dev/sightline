@@ -1,112 +1,129 @@
 {
- "at": "2026-12-02T13:11:21Z",
+ "at": "2026-12-02T15:10:29Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
+  {
+   "kind": "coordinated_buys",
+   "ticker": "RACCONI",
+   "wallets": [
+    "w-03f22a75",
+    "w-391e7b1c",
+    "w-4ca4d89b",
+    "w-7873847e",
+    "w-79620ea4",
+    "w-d06a9beb",
+    "w-f3ccf198"
+   ],
+   "window_s": 120,
+   "at": "2026-12-02T15:10:29Z"
+  },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-6f64ecef",
+   "wallet": "w-03f22a75",
    "launches": [
-    "FADA",
+    "KURO",
+    "MHOSKY",
+    "MOONBIT",
     "NJAK",
-    "SNATCH",
-    "TOMZOEY"
+    "OIN",
+    "POPPY",
+    "RACCONI",
+    "RAVEN",
+    "RWA",
+    "TEMP"
    ],
-   "at": "2026-11-25T17:11:02Z"
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "OIN",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY",
+    "UGO"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4ca4d89b",
+   "launches": [
+    "ADALEG",
+    "DOGI",
+    "RACCONI"
+   ],
+   "at": "2026-12-02T15:10:29Z"
   },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-79620ea4",
    "launches": [
-    "GTAVI",
-    "HOSKIM",
-    "JENSEN",
-    "KURO",
-    "MIDHOSKY",
+    "MEPEG",
+    "PLAY",
     "POPPY",
-    "PRINCESS",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
     "SNATCH",
-    "TEMP",
+    "SUCK",
+    "TOBY",
     "YY"
    ],
-   "at": "2026-11-25T17:11:02Z"
+   "at": "2026-12-02T15:10:29Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-9337d76e",
+   "wallet": "w-d06a9beb",
    "launches": [
-    "3NATIVE",
-    "FADA",
-    "GTADA",
-    "JENSEN",
-    "KURO",
-    "SNATCH"
+    "1STAR",
+    "CASHCAT",
+    "POPPY",
+    "QUANT",
+    "RACCONI"
    ],
-   "at": "2026-11-25T17:11:02Z"
+   "at": "2026-12-02T15:10:29Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-a49db809",
+   "wallet": "w-e18ae92d",
    "launches": [
-    "3NATIVE",
+    "1STAR",
+    "BEPE",
     "FLY",
-    "SNATCH"
+    "GTADA",
+    "RACCONI",
+    "TOBY"
    ],
-   "at": "2026-11-25T17:11:02Z"
+   "at": "2026-12-02T15:10:29Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-cdd064c6",
+   "wallet": "w-f3ccf198",
    "launches": [
-    "MOGE",
-    "SNATCH"
+    "ADALEG",
+    "DOGI",
+    "RACCONI"
    ],
-   "at": "2026-11-25T17:11:02Z"
+   "at": "2026-12-02T15:10:29Z"
   },
   {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-ce2c53b6",
-   "launches": [
-    "JENSEN",
-    "SNATCH"
-   ],
-   "at": "2026-11-25T17:11:02Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 91117399,
-   "decimals": 6,
-   "qty": 91.1174,
-   "ada_equiv": 142,
-   "value_basis": "ada_leg",
-   "pct": 0.0,
-   "at": "2026-11-25T19:11:19Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "CORE",
-   "top_addr_pct": 87.1,
-   "top_cluster_pct": 87.1,
-   "top_cluster": "w-13d53c47",
-   "basis": "ex-fe819d",
-   "at": "2026-11-25T21:10:38Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 45150615,
-   "decimals": 6,
-   "qty": 45.1506,
-   "ada_equiv": 71,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.0,
-   "at": "2026-11-25T21:10:38Z"
-  },
+   "kind": "sniper_full_exit",
+   "ticker": "RACCONI",
+   "wallet": "w-7873847e",
+   "tags": [],
+   "at": "2026-12-02T15:10:29Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
@@ -3444,10 +3461,129 @@
    "value_basis": "ada_leg_rate",
    "pct": 0.6,
    "at": "2026-12-02T03:12:13Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "RACCONI",
+   "wallets": [
+    "w-03f22a75",
+    "w-391e7b1c",
+    "w-4ca4d89b",
+    "w-7873847e",
+    "w-79620ea4",
+    "w-d06a9beb",
+    "w-f3ccf198"
+   ],
+   "window_s": 120,
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-03f22a75",
+   "launches": [
+    "KURO",
+    "MHOSKY",
+    "MOONBIT",
+    "NJAK",
+    "OIN",
+    "POPPY",
+    "RACCONI",
+    "RAVEN",
+    "RWA",
+    "TEMP"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "OIN",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY",
+    "UGO"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4ca4d89b",
+   "launches": [
+    "ADALEG",
+    "DOGI",
+    "RACCONI"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "MEPEG",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY",
+    "YY"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-d06a9beb",
+   "launches": [
+    "1STAR",
+    "CASHCAT",
+    "POPPY",
+    "QUANT",
+    "RACCONI"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-e18ae92d",
+   "launches": [
+    "1STAR",
+    "BEPE",
+    "FLY",
+    "GTADA",
+    "RACCONI",
+    "TOBY"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f3ccf198",
+   "launches": [
+    "ADALEG",
+    "DOGI",
+    "RACCONI"
+   ],
+   "at": "2026-12-02T15:10:29Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "RACCONI",
+   "wallet": "w-7873847e",
+   "tags": [],
+   "at": "2026-12-02T15:10:29Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 4
  },
  "thresholds": {
   "enabled": true,
