@@ -1,11 +1,11 @@
 {
- "at": "2026-12-03T01:14:02Z",
+ "at": "2026-12-03T03:13:01Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14277866,
+ "height": 14279010,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 3671.648063,
+ "ada_balance": 3676.441564,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 323715492772,
@@ -34,7 +34,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 14424308574545,
   "CNET": 31327824482276,
-  "COCK": 45052858,
+  "COCK": 45053645,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -64,7 +64,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1461392227508,
+  "NIGHT": 1461521322208,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -85,9 +85,9 @@
   "SNATCH": 27436650052932,
   "SNEK": 7000000,
   "SOLABLUE": 1438534570029,
-  "SOLADA": 19000764,
+  "SOLADA": 19000840,
   "STABLE": 20165843834023,
-  "STRIKE": 724742,
+  "STRIKE": 854063,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
   "Shadow Snek": 10000,
@@ -142,7 +142,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 14424308574545,
   "CNET": 31327824482276,
-  "COCK": 45052858,
+  "COCK": 45053645,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -172,7 +172,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1461392227508,
+  "NIGHT": 1461521322208,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -193,9 +193,9 @@
   "SNATCH": 27436650052932,
   "SNEK": 7000000,
   "SOLABLUE": 1438534570029,
-  "SOLADA": 19000764,
+  "SOLADA": 19000840,
   "STABLE": 20165843834023,
-  "STRIKE": 724742,
+  "STRIKE": 854063,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
   "Shadow Snek": 10000,
@@ -361,7 +361,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 45052858
+   "qty": 45053645
   },
   {
    "token": "COCKLOCK",
@@ -511,7 +511,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1461392227508
+   "qty": 1461521322208
   },
   {
    "token": "NIKY",
@@ -616,7 +616,7 @@
   {
    "token": "SOLADA",
    "policy": "e7c77b27",
-   "qty": 19000764
+   "qty": 19000840
   },
   {
    "token": "STABLE",
@@ -626,7 +626,7 @@
   {
    "token": "STRIKE",
    "policy": "f13ac4d6",
-   "qty": 724742
+   "qty": 854063
   },
   {
    "token": "SUNDAE",
@@ -44741,6 +44741,42 @@
    "ada_leg": 202.863683,
    "counterparty_tag": null,
    "direction": "buy"
+  },
+  {
+   "time": "2026-12-03T02:01:18Z",
+   "tx_short": "6c0160cbbf",
+   "kind": "transfer_in",
+   "token": "NIGHT",
+   "qty": 129094700,
+   "ada_leg": null,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2026-12-03T02:01:18Z",
+   "tx_short": "6c0160cbbf",
+   "kind": "transfer_in",
+   "token": "COCK",
+   "qty": 787,
+   "ada_leg": null,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2026-12-03T02:01:18Z",
+   "tx_short": "6c0160cbbf",
+   "kind": "transfer_in",
+   "token": "SOLADA",
+   "qty": 76,
+   "ada_leg": null,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2026-12-03T02:01:18Z",
+   "tx_short": "6c0160cbbf",
+   "kind": "transfer_in",
+   "token": "STRIKE",
+   "qty": 129321,
+   "ada_leg": null,
+   "counterparty_tag": null
   }
  ],
  "capped": false,
@@ -44751,7 +44787,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 6,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
