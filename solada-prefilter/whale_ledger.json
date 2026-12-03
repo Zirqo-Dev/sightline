@@ -1,11 +1,11 @@
 {
- "at": "2026-12-03T19:13:42Z",
+ "at": "2026-12-03T21:12:32Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14281867,
+ "height": 14282344,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 897.101869,
+ "ada_balance": 495.250099,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 324000558345,
@@ -64,7 +64,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1477031465458,
+  "NIGHT": 1478129816589,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -172,7 +172,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1477031465458,
+  "NIGHT": 1478129816589,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -511,7 +511,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1477031465458
+   "qty": 1478129816589
   },
   {
    "token": "NIKY",
@@ -45889,6 +45889,16 @@
    "order_ref_short": "b8742736a0#0",
    "order_status": "filled",
    "sold": "ADA"
+  },
+  {
+   "time": "2026-12-03T20:53:26Z",
+   "tx_short": "2e608311de",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 1098351131,
+   "ada_leg": 401.85177,
+   "counterparty_tag": null,
+   "direction": "buy"
   }
  ],
  "capped": false,
@@ -45899,7 +45909,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
