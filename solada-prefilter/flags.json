@@ -1,105 +1,95 @@
 {
- "at": "2026-12-03T07:11:25Z",
+ "at": "2026-12-03T09:11:13Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
   {
-   "kind": "identical_size_buys",
-   "ticker": "CC",
+   "kind": "coordinated_buys",
+   "ticker": "GIBBON",
    "wallets": [
-    "w-017dc881",
-    "w-55bcc34a",
-    "w-a240f18d"
+    "w-391e7b1c",
+    "w-4ca4d89b",
+    "w-79620ea4",
+    "w-9a65bf3b",
+    "w-f3ccf198",
+    "w-fa2334ff"
    ],
-   "ada_each": 161.87,
-   "window_s": 600,
-   "at": "2026-11-26T05:11:11Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "CC",
-   "wallets": [
-    "w-017dc881",
-    "w-11aff8ad",
-    "w-4356dcb9",
-    "w-c96e96b8",
-    "w-f4508377",
-    "w-f8944317"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-26T05:11:11Z"
+   "window_s": 120,
+   "at": "2026-12-03T09:11:13Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-03f22a75",
+   "wallet": "w-391e7b1c",
    "launches": [
-    "3NATIVE",
-    "CC",
-    "KURO",
-    "MHOSKY",
-    "NJAK",
-    "OIN",
+    "MOONBIT",
+    "PLAY",
     "POPPY",
-    "RAVEN",
-    "RWA",
-    "TEMP"
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY",
+    "UGO"
    ],
-   "at": "2026-11-26T05:11:11Z"
+   "at": "2026-12-03T09:11:13Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-314559ec",
+   "wallet": "w-4ca4d89b",
    "launches": [
-    "BEPE",
-    "CC",
-    "FLY",
-    "NJAK",
-    "RAVEN",
-    "RWA"
+    "ADALEG",
+    "DOGI",
+    "GIBBON",
+    "RACCONI"
    ],
-   "at": "2026-11-26T05:11:11Z"
+   "at": "2026-12-03T09:11:13Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-697ccf62",
+   "wallet": "w-79620ea4",
    "launches": [
-    "3NATIVE",
-    "CC",
-    "FADA",
-    "MIDHOSKY",
-    "SCRAW"
+    "JENSEN",
+    "MEPEG",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY"
    ],
-   "at": "2026-11-26T05:11:11Z"
+   "at": "2026-12-03T09:11:13Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-72db8230",
+   "wallet": "w-f3ccf198",
    "launches": [
-    "CC",
-    "NSNEK",
-    "PRINCESS",
-    "RAVEN",
-    "RWA"
+    "ADALEG",
+    "DOGI",
+    "GIBBON",
+    "RACCONI"
    ],
-   "at": "2026-11-26T05:11:11Z"
+   "at": "2026-12-03T09:11:13Z"
   },
   {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-7748cd2e",
-   "launches": [
-    "CC",
-    "FADA",
-    "MARKGG",
-    "NJAK",
-    "NSNEK",
-    "OIN",
-    "YY",
-    "ZAPZEKE"
-   ],
-   "at": "2026-11-26T05:11:11Z"
+   "kind": "sniper_full_exit",
+   "ticker": "GIBBON",
+   "wallet": "w-9a65bf3b",
+   "tags": [],
+   "at": "2026-12-03T09:11:13Z"
   },
+  {
+   "kind": "ada_side_drop",
+   "ticker": "GIBBON",
+   "from": 697,
+   "to": 146,
+   "at": "2026-12-03T09:11:13Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-b90abe62",
@@ -3438,10 +3428,95 @@
    "value_basis": "ada_leg",
    "pct": 0.2,
    "at": "2026-12-03T05:11:58Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "GIBBON",
+   "wallets": [
+    "w-391e7b1c",
+    "w-4ca4d89b",
+    "w-79620ea4",
+    "w-9a65bf3b",
+    "w-f3ccf198",
+    "w-fa2334ff"
+   ],
+   "window_s": 120,
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "MOONBIT",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY",
+    "UGO"
+   ],
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4ca4d89b",
+   "launches": [
+    "ADALEG",
+    "DOGI",
+    "GIBBON",
+    "RACCONI"
+   ],
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "JENSEN",
+    "MEPEG",
+    "PLAY",
+    "POPPY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SNATCH",
+    "SUCK",
+    "TOBY"
+   ],
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f3ccf198",
+   "launches": [
+    "ADALEG",
+    "DOGI",
+    "GIBBON",
+    "RACCONI"
+   ],
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "GIBBON",
+   "wallet": "w-9a65bf3b",
+   "tags": [],
+   "at": "2026-12-03T09:11:13Z"
+  },
+  {
+   "kind": "ada_side_drop",
+   "ticker": "GIBBON",
+   "from": 697,
+   "to": 146,
+   "at": "2026-12-03T09:11:13Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 4
  },
  "thresholds": {
   "enabled": true,
