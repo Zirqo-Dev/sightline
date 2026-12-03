@@ -1,155 +1,59 @@
 {
- "at": "2026-12-03T17:11:42Z",
+ "at": "2026-12-03T19:12:18Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "watch_tags_early_buyers",
-   "ticker": "DIXIE",
-   "tags": [
-    "uxz6fvju"
-   ],
-   "roles": [
-    "first_block_sniper"
-   ],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "DIXIE",
-   "wallets": [
-    "w-391e7b1c",
-    "w-75839f93",
-    "w-79620ea4",
-    "w-e87d53fa"
-   ],
-   "window_s": 120,
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-e87d53fa",
-   "launches": [
-    "ADALEG",
-    "DIXIE",
-    "DOLLAR",
-    "GTAVI",
-    "HOSKIM",
-    "OIN",
-    "POPPY",
-    "TEMP"
-   ],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DEBO",
-   "wallet": "w-c9bd7134",
-   "tags": [],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DEBO",
-   "wallet": "w-e3b2981a",
-   "tags": [],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DEBO",
-   "wallet": "w-80e74c4a",
-   "tags": [],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DIXIE",
-   "wallet": "w-75839f93",
-   "tags": [],
-   "at": "2026-12-03T17:11:42Z"
-  },
-  {
    "kind": "whale_move",
    "ticker": "NIGHT",
    "tag": "w-f3186187",
-   "delta": 5492950407,
+   "delta": 7930954503,
    "decimals": 6,
-   "qty": 5492.9504,
-   "ada_equiv": 2003,
-   "value_basis": "ada_leg",
-   "pct": 0.4,
-   "at": "2026-12-03T17:11:42Z"
+   "qty": 7930.9545,
+   "ada_equiv": 2888,
+   "value_basis": "ada_leg_rate",
+   "pct": 0.5,
+   "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "BANK",
+   "tag": "w-f3186187",
+   "delta": -25000000,
+   "decimals": 0,
+   "qty": -25000000.0,
+   "ada_equiv": 60,
+   "value_basis": "decimals_x_price",
+   "pct": 16.1,
+   "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SHARKY",
+   "tag": "w-f3186187",
+   "delta": -2500000463652,
+   "decimals": 6,
+   "qty": -2500000.4637,
+   "ada_equiv": 192,
+   "value_basis": "decimals_x_price",
+   "pct": 50.0,
+   "at": "2026-12-03T19:12:18Z"
   },
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
    "tag": "w-f3186187",
-   "delta": 56672454,
+   "delta": -321000000,
    "decimals": 6,
-   "qty": 56.6725,
-   "ada_equiv": 71,
-   "value_basis": "ada_leg",
-   "pct": 0.0,
-   "at": "2026-12-03T17:11:42Z"
+   "qty": -321.0,
+   "ada_equiv": 387,
+   "value_basis": "decimals_x_price",
+   "pct": 0.1,
+   "at": "2026-12-03T19:12:18Z"
   }
  ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "CC",
-   "wallet": "w-314559ec",
-   "tags": [],
-   "at": "2026-11-26T05:11:11Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "RFLIP",
-   "wallets": [
-    "w-1ea41c1a",
-    "w-2d7337fa",
-    "w-4d0218c5",
-    "w-6f64ecef",
-    "w-7ca6bb3f",
-    "w-9575676a",
-    "w-a974ddbb",
-    "w-ddf5e81d",
-    "w-eb64afb7",
-    "w-f0ab3d56",
-    "w-f7844f67"
-   ],
-   "window_s": 120,
-   "at": "2026-11-26T19:11:25Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "RFLIP",
-   "wallets": [
-    "w-1ea41c1a",
-    "w-2d7337fa",
-    "w-4d0218c5",
-    "w-7ca6bb3f",
-    "w-a974ddbb",
-    "w-eb64afb7",
-    "w-edad8943",
-    "w-f0ab3d56"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-26T19:11:25Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-6f64ecef",
-   "launches": [
-    "FADA",
-    "NJAK",
-    "RFLIP",
-    "SNATCH",
-    "TOMZOEY"
-   ],
-   "at": "2026-11-26T19:11:25Z"
-  },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-9575676a",
@@ -3539,11 +3443,58 @@
    "value_basis": "ada_leg",
    "pct": 0.0,
    "at": "2026-12-03T17:11:42Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "NIGHT",
+   "tag": "w-f3186187",
+   "delta": 7930954503,
+   "decimals": 6,
+   "qty": 7930.9545,
+   "ada_equiv": 2888,
+   "value_basis": "ada_leg_rate",
+   "pct": 0.5,
+   "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "BANK",
+   "tag": "w-f3186187",
+   "delta": -25000000,
+   "decimals": 0,
+   "qty": -25000000.0,
+   "ada_equiv": 60,
+   "value_basis": "decimals_x_price",
+   "pct": 16.1,
+   "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SHARKY",
+   "tag": "w-f3186187",
+   "delta": -2500000463652,
+   "decimals": 6,
+   "qty": -2500000.4637,
+   "ada_equiv": 192,
+   "value_basis": "decimals_x_price",
+   "pct": 50.0,
+   "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": -321000000,
+   "decimals": 6,
+   "qty": -321.0,
+   "ada_equiv": 387,
+   "value_basis": "decimals_x_price",
+   "pct": 0.1,
+   "at": "2026-12-03T19:12:18Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 3
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
