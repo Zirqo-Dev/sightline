@@ -1,81 +1,77 @@
 {
- "at": "2026-12-04T05:11:10Z",
+ "at": "2026-12-04T07:10:44Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": -500000000,
-   "decimals": 6,
-   "qty": -500.0,
-   "ada_equiv": 575,
-   "value_basis": "ada_leg",
-   "pct": 0.2,
-   "at": "2026-12-04T05:11:10Z"
-  }
- ],
- "recent": [
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-6f64ecef",
-   "launches": [
-    "BREAD",
-    "FADA",
-    "NJAK",
-    "RFLIP",
-    "SNATCH",
-    "TOMZOEY"
+   "kind": "known_launcher_deploy",
+   "ticker": "QUANTUM",
+   "tags": [
+    "u9rwdkfjtr"
    ],
-   "at": "2026-11-26T23:11:24Z"
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-04T07:10:44Z"
   },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-9337d76e",
+   "wallet": "w-581054df",
    "launches": [
-    "1STAR",
+    "BALLS",
+    "JAY",
+    "PLAY",
+    "QUANTUM",
+    "RINGS",
+    "STEADY",
+    "SUCK"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "ANAL",
+    "DARK",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "QUANTUM",
+    "SCRAW"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-b90abe62",
+   "launches": [
     "3NATIVE",
-    "BREAD",
-    "FADA",
-    "GTADA",
-    "JENSEN",
-    "KURO",
-    "SNATCH"
+    "CC",
+    "FERRET",
+    "FLY",
+    "MEPEG",
+    "MOONBIT",
+    "NSNEK",
+    "QUANT",
+    "QUANTUM"
    ],
-   "at": "2026-11-26T23:11:24Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-ce2c53b6",
-   "launches": [
-    "1STAR",
-    "BREAD",
-    "JENSEN",
-    "SNATCH"
-   ],
-   "at": "2026-11-26T23:11:24Z"
+   "at": "2026-12-04T07:10:44Z"
   },
   {
    "kind": "sniper_full_exit",
-   "ticker": "BREAD",
-   "wallet": "w-ee882960",
-   "tags": [],
-   "at": "2026-11-26T23:11:24Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 66383455,
-   "decimals": 6,
-   "qty": 66.3835,
-   "ada_equiv": 102,
-   "value_basis": "ada_leg",
-   "pct": 0.0,
-   "at": "2026-11-27T01:11:13Z"
-  },
+   "ticker": "QUANTUM",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "coordinated_buys",
    "ticker": "LONELY",
@@ -3486,10 +3482,77 @@
    "value_basis": "ada_leg",
    "pct": 0.2,
    "at": "2026-12-04T05:11:10Z"
+  },
+  {
+   "kind": "known_launcher_deploy",
+   "ticker": "QUANTUM",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "roles": [
+    "swarm_launcher"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-581054df",
+   "launches": [
+    "BALLS",
+    "JAY",
+    "PLAY",
+    "QUANTUM",
+    "RINGS",
+    "STEADY",
+    "SUCK"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "ANAL",
+    "DARK",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "QUANTUM",
+    "SCRAW"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-b90abe62",
+   "launches": [
+    "3NATIVE",
+    "CC",
+    "FERRET",
+    "FLY",
+    "MEPEG",
+    "MOONBIT",
+    "NSNEK",
+    "QUANT",
+    "QUANTUM"
+   ],
+   "at": "2026-12-04T07:10:44Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QUANTUM",
+   "wallet": "w-581054df",
+   "tags": [
+    "u9rwdkfjtr"
+   ],
+   "at": "2026-12-04T07:10:44Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 2
  },
  "thresholds": {
   "enabled": true,
