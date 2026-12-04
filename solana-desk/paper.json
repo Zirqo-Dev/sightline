@@ -7,7 +7,7 @@
  "disclaimer": "Paper trading only. No real orders. Research only, not advice.",
  "ticket_size": 0.5,
  "default_window_hours": 2.0,
- "generated_at": "2026-12-04T02:30:34Z",
+ "generated_at": "2026-12-04T03:00:39Z",
  "cfg_version": "v1-v6.5",
  "open": [
   {
@@ -25,11 +25,11 @@
     "px": 0.0030346098524628687
    },
    "frac": 0.333333,
-   "last_mark": 0.0062689892064574535,
+   "last_mark": 0.0062901050961391295,
    "thesis": "pass",
    "result": {
     "pnl": 0.348836704,
-    "pct": 106.58,
+    "pct": 107.28,
     "unit": "SOL",
     "net_pnl": 0.348836704,
     "gross_pnl": 0.355276791
@@ -39,9 +39,9 @@
    "entry_token_reserve": 81534696.0,
    "entry_k": 19337583850.32,
    "entry_reserve_error": null,
-   "last_sol_reserve": 556.4885,
-   "last_token_reserve": 3757010.0,
-   "last_k": 2090732859.3850002,
+   "last_sol_reserve": 346.4736,
+   "last_token_reserve": 61843759.0,
+   "last_k": 21427229818.262398,
    "last_reserve_error": null,
    "reserve_snaps": [
     {
@@ -64,6 +64,13 @@
      "token": 3757010.0,
      "k": 2090732859.3850002,
      "pool": "BX5LXMMTNK18XtzsCajSjfNVxbAhkPaArvpqxehSbA6a"
+    },
+    {
+     "t": "2026-12-04T03:00:39Z",
+     "sol": 346.4736,
+     "token": 61843759.0,
+     "k": 21427229818.262398,
+     "pool": "EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR"
     }
    ],
    "entry_pool": "EsghL3sRhB8GjgjPV2Jv5hfmYjY5VskBR6s9Kf1pkLmR",
@@ -75,9 +82,9 @@
    "entry_quote_px": 0.0030346098524628687,
    "entry_quote_impact": 0.023149729501124896,
    "entry_quote_error": null,
-   "max_price_held": 0.0062689892064574535,
+   "max_price_held": 0.0062901050961391295,
    "min_price_held": 0.0030346098524628687,
-   "max_price_held_pct": 106.583,
+   "max_price_held_pct": 107.2789,
    "min_price_held_pct": 0.0,
    "outage_share": 0.0,
    "outage_day": "2026-12-04"
@@ -45998,7 +46005,7 @@
  "books": {
   "F": {
    "cash": 1.416647054,
-   "equity": 1.758823063,
+   "equity": 1.759943024,
    "realized_pnl": -22.828845301,
    "open": 1,
    "closed": 197,
@@ -46146,31 +46153,31 @@
   "outage_cap": 0.25,
   "windows": {
    "7": {
-    "counted_closes": 167,
-    "net_pnl": -19.336989817,
+    "counted_closes": 161,
+    "net_pnl": -18.174654063,
     "wins": 60,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 167,
-     "net_pnl": -19.336989817,
+     "counted_closes": 161,
+     "net_pnl": -18.174654063,
      "decision": {
       "decision": "STOP_CLEAR_FAILURE",
-      "f_closes": 65,
-      "f_exp": -0.18261183953846155,
-      "r_exp": -0.30375956466666665,
+      "f_closes": 64,
+      "f_exp": -0.176769954375,
+      "r_exp": -0.3035504492432432,
       "trimmed_warning": false
      }
     },
     "without_outage_days": {
-     "counted_closes": 124,
-     "net_pnl": -12.421129218,
+     "counted_closes": 118,
+     "net_pnl": -11.258793464,
      "decision": {
       "decision": "CONTINUE",
-      "f_closes": 56,
-      "f_exp": -0.1441437742857143,
-      "r_exp": -0.2545147816428571,
+      "f_closes": 55,
+      "f_exp": -0.1366465249090909,
+      "r_exp": -0.2504291340769231,
       "trimmed_warning": false
      }
     },
@@ -46187,31 +46194,31 @@
     }
    },
    "28": {
-    "counted_closes": 430,
-    "net_pnl": -35.891642634,
+    "counted_closes": 428,
+    "net_pnl": -35.694076554,
     "wins": 180,
     "older_closes": 0,
     "older_net_pnl": 0,
     "older_labels": {},
     "with_outage_days": {
-     "counted_closes": 430,
-     "net_pnl": -35.891642634,
+     "counted_closes": 428,
+     "net_pnl": -35.694076554,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
-      "f_closes": 177,
-      "f_exp": -0.13434081324293787,
-      "r_exp": -0.20924322034782608,
+      "f_closes": 176,
+      "f_exp": -0.13398158077272726,
+      "r_exp": -0.20932845237956205,
       "trimmed_warning": false
      }
     },
     "without_outage_days": {
-     "counted_closes": 387,
-     "net_pnl": -28.975782035,
+     "counted_closes": 385,
+     "net_pnl": -28.778215955,
      "decision": {
       "decision": "KILL_LOSES_MONEY",
-      "f_closes": 168,
-      "f_exp": -0.11893217698809525,
-      "r_exp": -0.19019964781102364,
+      "f_closes": 167,
+      "f_exp": -0.1184613174011976,
+      "r_exp": -0.19014118126984125,
       "trimmed_warning": false
      }
     },
