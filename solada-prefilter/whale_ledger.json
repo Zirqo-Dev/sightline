@@ -1,14 +1,14 @@
 {
- "at": "2026-12-04T03:13:53Z",
+ "at": "2026-12-04T05:12:38Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14283343,
+ "height": 14283697,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 285.277497,
+ "ada_balance": 323.752903,
  "positions": {
   "6e917b+fda00259": 2790905,
-  "ASCEND": 322000558345,
+  "ASCEND": 321500558345,
   "ATM": 19024975734573,
   "BABYBOLT": 13368031015248,
   "BANK": 130043975,
@@ -45,7 +45,7 @@
   "FEED": 23940287134453,
   "FLOW": 380000482036,
   "FUSH": 10549228,
-  "GUINEA": 90794750675463,
+  "GUINEA": 92403152559509,
   "HEN": 31304917420332,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
@@ -63,7 +63,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1488580793155,
+  "NIGHT": 1489483245768,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -115,7 +115,7 @@
  },
  "positions_counted": {
   "6e917b+fda00259": 2790905,
-  "ASCEND": 322000558345,
+  "ASCEND": 321500558345,
   "ATM": 19024975734573,
   "BABYBOLT": 13368031015248,
   "BANK": 130043975,
@@ -152,7 +152,7 @@
   "FEED": 23940287134453,
   "FLOW": 380000482036,
   "FUSH": 10549228,
-  "GUINEA": 90794750675463,
+  "GUINEA": 92403152559509,
   "HEN": 31304917420332,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
@@ -170,7 +170,7 @@
   "MISS": 5000000,
   "MOGE": 13956342138051,
   "MSNEK": 8285367129130,
-  "NIGHT": 1488580793155,
+  "NIGHT": 1489483245768,
   "NIKY": 26285265786372,
   "NSNEK": 3127235605656,
   "NVL": 2,
@@ -229,7 +229,7 @@
   {
    "token": "ASCEND",
    "policy": "eb7a93eb",
-   "qty": 322000558345
+   "qty": 321500558345
   },
   {
    "token": "ATM",
@@ -414,7 +414,7 @@
   {
    "token": "GUINEA",
    "policy": "cc713304",
-   "qty": 90794750675463
+   "qty": 92403152559509
   },
   {
    "token": "HEN",
@@ -504,7 +504,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1488580793155
+   "qty": 1489483245768
   },
   {
    "token": "NIKY",
@@ -15073,6 +15073,58 @@
    "closed_at": "2026-12-04T02:39:49Z",
    "filled_token": "NIGHT",
    "filled_qty": 244506337
+  },
+  "c12cf9e6d8#0": {
+   "ref_short": "c12cf9e6d8#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "c12cf9e6d8",
+   "opened_at": "2026-12-04T04:26:58Z",
+   "own_stake": true,
+   "closed_tx": "7b6224ee42",
+   "closed_at": "2026-12-04T04:26:58Z",
+   "filled_token": "GUINEA",
+   "filled_qty": 562528879447
+  },
+  "d7589fba13#0": {
+   "ref_short": "d7589fba13#0",
+   "token": "ASCEND",
+   "qty_raw": 500000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "d7589fba13",
+   "opened_at": "2026-12-04T04:29:58Z",
+   "own_stake": true,
+   "closed_tx": "fe73f43245",
+   "closed_at": "2026-12-04T04:30:50Z",
+   "filled_ada": 574.590832
+  },
+  "879c39b748#0": {
+   "ref_short": "879c39b748#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "879c39b748",
+   "opened_at": "2026-12-04T04:31:50Z",
+   "own_stake": true,
+   "closed_tx": "caf6be59ab",
+   "closed_at": "2026-12-04T04:32:23Z",
+   "filled_token": "GUINEA",
+   "filled_qty": 525078783898
+  },
+  "c042e64d07#0": {
+   "ref_short": "c042e64d07#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "closed_elsewhere",
+   "opened_tx": "c042e64d07",
+   "opened_at": "2026-12-04T04:35:17Z",
+   "own_stake": true,
+   "closed_at": "2026-12-04T05:12:38Z"
   }
  },
  "rows": [
@@ -46468,6 +46520,115 @@
    "order_ref_short": "f8fc6ace15#0",
    "order_status": "filled",
    "sold": "CLOVE-3"
+  },
+  {
+   "time": "2026-12-04T04:26:58Z",
+   "tx_short": "c12cf9e6d8",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "c12cf9e6d8#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-04T04:26:58Z",
+   "tx_short": "7b6224ee42",
+   "kind": "order_fill",
+   "token": "GUINEA",
+   "qty": 562528879447,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "c12cf9e6d8#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-04T04:27:37Z",
+   "tx_short": "0b8463815c",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 195214527,
+   "ada_leg": 70.661119,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-04T04:29:58Z",
+   "tx_short": "d7589fba13",
+   "kind": "order_open",
+   "token": "ASCEND",
+   "qty": 500000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "d7589fba13#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-04T04:30:50Z",
+   "tx_short": "fe73f43245",
+   "kind": "order_fill",
+   "token": "ASCEND",
+   "qty": 500000000,
+   "ada_leg": 574.590832,
+   "counterparty_tag": null,
+   "order_ref_short": "d7589fba13#0",
+   "order_status": "filled"
+  },
+  {
+   "time": "2026-12-04T04:31:37Z",
+   "tx_short": "24bed12944",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 707238086,
+   "ada_leg": 251.657311,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-04T04:31:50Z",
+   "tx_short": "879c39b748",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "879c39b748#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-04T04:32:23Z",
+   "tx_short": "caf6be59ab",
+   "kind": "order_fill",
+   "token": "GUINEA",
+   "qty": 525078783898,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "879c39b748#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-04T04:35:17Z",
+   "tx_short": "a1acb65222",
+   "kind": "swap",
+   "token": "GUINEA",
+   "qty": 520794220701,
+   "ada_leg": 71.0,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-04T04:35:17Z",
+   "tx_short": "c042e64d07",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "c042e64d07#0",
+   "order_status": "open"
   }
  ],
  "capped": false,
@@ -46478,7 +46639,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
