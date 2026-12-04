@@ -1,23 +1,23 @@
 {
- "at": "2026-12-03T23:11:43Z",
+ "at": "2026-12-04T01:11:04Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
   {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-9575676a",
-   "launches": [
-    "BEPE",
-    "FERRET",
-    "GTADA",
-    "RAVEN",
-    "RFLIP",
-    "TEMP"
-   ],
-   "at": "2026-11-26T19:11:25Z"
-  },
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": -500000000,
+   "decimals": 6,
+   "qty": -500.0,
+   "ada_equiv": 582,
+   "value_basis": "decimals_x_price",
+   "pct": 0.2,
+   "at": "2026-12-04T01:11:04Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-f7844f67",
@@ -3442,6 +3442,18 @@
    "value_basis": "decimals_x_price",
    "pct": 0.1,
    "at": "2026-12-03T19:12:18Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": -500000000,
+   "decimals": 6,
+   "qty": -500.0,
+   "ada_equiv": 582,
+   "value_basis": "decimals_x_price",
+   "pct": 0.2,
+   "at": "2026-12-04T01:11:04Z"
   }
  ],
  "api_calls": {
