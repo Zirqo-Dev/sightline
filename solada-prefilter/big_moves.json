@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T17:14:10Z",
+ "at": "2026-12-05T19:13:47Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,22 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-f1cff6df",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 868.89,
-   "qty": 500000,
-   "qty_basis": "raw",
-   "tx_short": "b4b655c6e4",
-   "time": "2026-12-02T19:00:01Z",
-   "window_ada": 1893.19,
-   "pool_pct": 20.3,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-5810cc4b",
    "ticker": "SOLADA",
@@ -2259,7 +2243,7 @@
    "tx_short": "ca1714073c",
    "time": "2026-12-05T01:59:48Z",
    "window_ada": 1159.07,
-   "pool_pct": 12.0,
+   "pool_pct": 11.9,
    "lp": false,
    "unit_short": "c1b89ed48d",
    "ada_basis": "price",
@@ -2275,7 +2259,7 @@
    "tx_short": "619827d8f6",
    "time": "2026-12-05T02:16:02Z",
    "window_ada": 1159.07,
-   "pool_pct": 12.0,
+   "pool_pct": 11.9,
    "lp": false,
    "unit_short": "c1b89ed48d",
    "ada_basis": "tx",
@@ -2995,7 +2979,7 @@
    "tx_short": "808ad7b00a",
    "time": "2026-12-05T15:14:59Z",
    "window_ada": 5001.63,
-   "pool_pct": 3.1,
+   "pool_pct": 3.2,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "tx",
@@ -3011,7 +2995,7 @@
    "tx_short": "1b631f0373",
    "time": "2026-12-05T15:14:59Z",
    "window_ada": 5001.63,
-   "pool_pct": 3.1,
+   "pool_pct": 3.2,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -3163,21 +3147,16 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 90,
+ "txs_read": 42,
  "capped": [],
  "coverage": {
-  "COCK": {
-   "read": 22,
-   "complete": true,
-   "pages": 1
-  },
   "SHARKY": {
-   "read": 4,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 13,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
@@ -3187,7 +3166,7 @@
    "pages": 1
   },
   "SOLADA": {
-   "read": 31,
+   "read": 16,
    "complete": true,
    "pages": 1
   },
@@ -3197,12 +3176,12 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 7,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "FEED": {
-   "read": 1,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
@@ -3212,7 +3191,7 @@
    "pages": 1
   },
   "SER": {
-   "read": 7,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -3222,10 +3201,15 @@
    "pages": 1
   },
   "GOLFY": {
-   "read": 1,
+   "read": 0,
+   "complete": false,
+   "skipped": "koios"
+  },
+  "COCK": {
+   "read": 13,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 29
+ "koios_calls": 27
 }
