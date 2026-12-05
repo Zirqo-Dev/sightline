@@ -1030,8 +1030,18 @@ def main(argv=None):
                 o.data_dir, run_id=h.get("last_run_utc"), now_fn=time.time,
                 get=_follow_get(http_json, 5),
             )
-    except (Exception, SystemExit):
-        pass
+    except (Exception, SystemExit) as exc:
+        # The import itself failed, so the row is written here. A failed write is ignored.
+        try:
+            name = type(exc).__name__ if exc is not None else ""
+            name = name if isinstance(name, str) and name.isascii() and name.isidentifier() and len(name) <= 40 else "Error"
+            now = time.time()
+            run_id = h.get("last_run_utc")
+            row = dict.fromkeys(("v", "type", "scan_id", "t_s", "elapsed_s", "v2_bytes", "stopped", "b2_eligible", "b2_read", "b2_written", "b3_eligible", "b3_read", "b3_written", "b3_shape_fail", "b3_call_fail", "cap_left", "b4_fallback_present", "b4_fallback_absent", "flag_parse", "no_v2_header", "state_skip", "outcome", "error_class"), None)
+            row.update(v=1, type="ext_run", scan_id=None if run_id is None else str(run_id), t_s=int(now), elapsed_s=0, b2_eligible=0, b2_read=0, b2_written=0, b3_eligible=0, b3_read=0, b3_written=0, b3_shape_fail=0, b3_call_fail=0, cap_left=0, b4_fallback_present=0, b4_fallback_absent=0, outcome="hook_error", error_class=name)
+            v2log.append_jsonl(o.data_dir, "ext-run", row, now)
+        except (Exception, SystemExit):
+            pass
     print(json.dumps({k: h.get(k) for k in ("day", "runs", "checks", "error_rate", "leads_this_run", "max_gap_min", "notes")}))
     return 0
 

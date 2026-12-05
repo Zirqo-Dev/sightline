@@ -73,7 +73,12 @@ _RUN_KEYS = (
     "b3_shape_fail", "b3_call_fail", "cap_left",
     "b4_fallback_present", "b4_fallback_absent",
     "flag_parse", "no_v2_header", "state_skip",
+    "outcome", "error_class",
 )
+
+
+class DeadlineExceeded(Exception):
+    """The hook clock was already past its deadline. Only the class name is logged."""
 
 
 def _now_mono():
@@ -708,17 +713,65 @@ def _run_b3(data_dir, scan_id, mints, pools, state, day, now_fn, get, flags, cou
     return scan_calls
 
 
+def _class_name(exc):
+    """Exception class name only. No message, path, or value."""
+    name = type(exc).__name__ if exc is not None else ""
+    if not isinstance(name, str) or not name or len(name) > 40:
+        return "Error"
+    allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_"
+    if any(ch not in allowed for ch in name):
+        return "Error"
+    return name
+
+
+def note_hook_error(data_dir, run_id, exc, now_fn=None):
+    """One ext-run row for a hook failure. A failed write is ignored.
+
+    Pass counters stay zero. The row stores the exception class name and
+    not the message.
+    """
+    try:
+        if now_fn is None:
+            now_fn = time.time
+        try:
+            now = float(now_fn())
+        except (TypeError, ValueError):
+            now = time.time()
+        row = {key: None for key in _RUN_KEYS}
+        row.update(_zero())
+        row.update({
+            "v": 1,
+            "type": "ext_run",
+            "scan_id": None if run_id is None else str(run_id),
+            "t_s": int(now),
+            "elapsed_s": 0,
+            "outcome": "hook_error",
+            "error_class": _class_name(exc),
+        })
+        v2log.append_jsonl(data_dir, EXT_RUN, row, now)
+    except (Exception, SystemExit):
+        return
+
+
 def run(data_dir, run_id=None, now_fn=None, get=None):
     """One scan of the passes. Returns the counter dict, or None when the flag is off.
 
     Clean off (unset, blank, 0, off) writes nothing. A rejection, a missing
     v2 header, a size stop, or a corrupt ext state still writes one ext-run
-    row and no pass rows. A deadline that is already spent before that work
-    writes nothing, so a hung clock cannot change the scan output.
+    row and no pass rows. A deadline that is already spent, or an exception
+    from the passes, writes one hook_error row with zero pass counters.
     """
-    started = _now_mono()
     if now_fn is None:
         now_fn = time.time
+    try:
+        return _run_body(data_dir, run_id, now_fn, get)
+    except (Exception, SystemExit) as exc:
+        note_hook_error(data_dir, run_id, exc, now_fn=now_fn)
+        return None
+
+
+def _run_body(data_dir, run_id, now_fn, get):
+    started = _now_mono()
     raw, read_err = _read_flag()
     if read_err:
         passes, rejected = set(), True
@@ -727,6 +780,7 @@ def run(data_dir, run_id=None, now_fn=None, get=None):
     if not passes and not rejected:
         return None
     if _over(started, HOOK_DEADLINE_S):
+        note_hook_error(data_dir, run_id, DeadlineExceeded(), now_fn=now_fn)
         return None
     scan_id = None if run_id is None else str(run_id)
     try:

@@ -17,7 +17,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
+import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from tools.replay.load import BANNED_NAMES, ReplayRefused, _LOCKED_FIELD
@@ -157,6 +160,7 @@ def _empty_ext() -> dict:
         "stopped": 0,
         "flag_rejected": 0,
         "no_v2_header": 0,
+        "hook_errors": 0,
     }
 
 
@@ -176,6 +180,7 @@ def _empty_series() -> dict:
         "priced_share": {"snap_rows": 0, "priced_rows": 0, "share": None},
         "mint_24h": _empty_mint_window(),
         "ext_passes": _empty_ext(),
+        "ext_days": {},
         "skipped_death_files": 0,
         "skipped_rows": 0,
         "scan_headers": 0,
@@ -275,6 +280,8 @@ def _add_ext(report: dict, row: dict) -> None:
         block["flag_rejected"] += 1
     if row.get("no_v2_header"):
         block["no_v2_header"] += 1
+    if row.get("outcome") == "hook_error":
+        block["hook_errors"] += 1
 
 
 def audit_series(path) -> dict:
@@ -297,13 +304,15 @@ def audit_series(path) -> dict:
             continue
         if kind not in {"manifest", "snap", "universe", "long", "ext_run"}:
             continue
+        if kind == "ext_run":
+            rows, _skipped = _read_ext(item)
+            for row in rows:
+                _add_ext(report, row)
+            continue
         for row in _rows(item):
             row_type = row.get("type")
             if row_type in _SKIP_TYPES:
                 report["skipped_rows"] += 1
-                continue
-            if kind == "ext_run":
-                _add_ext(report, row)
                 continue
             if kind in {"universe", "long"}:
                 if kind == "universe":
@@ -361,6 +370,7 @@ def audit_series(path) -> dict:
         "share": _share(report["priced_snap_rows"], report["snap_rows"]),
     }
     report["mint_24h"] = _mint_window(first, lookups, reserves, fallbacks)
+    report["ext_days"] = _ext_days(path)
     return report
 
 
@@ -423,11 +433,458 @@ def lst_status(path) -> dict:
     return _lst_counts(doc)
 
 
+def _utc_day(stamp):
+    count = _count(stamp)
+    if count is None:
+        return None
+    try:
+        return time.strftime("%Y%m%d", time.gmtime(int(count)))
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _name_day(name: str):
+    stem = name[:-6] if name.endswith(".jsonl") else name
+    for prefix in ("ext-run-", "manifest-"):
+        if not stem.startswith(prefix):
+            continue
+        day = stem[len(prefix):].split("-", 1)[0]
+        if len(day) == 8 and day.isdigit():
+            return day
+    return None
+
+
+def _empty_ext_day() -> dict:
+    return {
+        "scans": 0,
+        "mints": {"b2": 0, "b3": 0},
+        "cap_left": 0,
+        "stops": {"size": 0, "size_unknown": 0, "other": 0},
+        "flag_rejected": 0,
+        "hook_errors": 0,
+        "no_v2_header": 0,
+        "v2_bytes": None,
+        "skipped_lines": 0,
+    }
+
+
+def _empty_v2_day() -> dict:
+    return {"headers": 0, "follow_stop": 0, "follow_skipped_budget": 0, "extra_calls": []}
+
+
+def _add_ext_day(days: dict, day: str, row: dict) -> None:
+    bucket = days.setdefault(day, _empty_ext_day())
+    bucket["scans"] += 1
+    b2 = _count(row.get("b2_read"))
+    b3 = _count(row.get("b3_read"))
+    left = _count(row.get("cap_left"))
+    if b2 is not None:
+        bucket["mints"]["b2"] += b2
+    if b3 is not None:
+        bucket["mints"]["b3"] += b3
+    if left is not None:
+        bucket["cap_left"] += left
+    reason = row.get("stopped")
+    if reason in ("size", "size_unknown"):
+        bucket["stops"][reason] += 1
+    elif reason:
+        bucket["stops"]["other"] += 1
+    if row.get("flag_parse") == "rejected":
+        bucket["flag_rejected"] += 1
+    if row.get("outcome") == "hook_error":
+        bucket["hook_errors"] += 1
+    if row.get("no_v2_header"):
+        bucket["no_v2_header"] += 1
+    size = row.get("v2_bytes")
+    if _finite(size) and not isinstance(size, bool) and size >= 0:
+        current = bucket["v2_bytes"]
+        bucket["v2_bytes"] = size if current is None else max(current, size)
+
+
+def _add_v2_day(days: dict, day: str, row: dict) -> None:
+    bucket = days.setdefault(day, _empty_v2_day())
+    bucket["headers"] += 1
+    if row.get("follow_stop"):
+        bucket["follow_stop"] += 1
+    skipped = _count(row.get("follow_skipped_budget"))
+    if skipped is not None:
+        bucket["follow_skipped_budget"] += skipped
+    extra = row.get("extra_calls")
+    if _finite(extra) and not isinstance(extra, bool) and extra >= 0:
+        bucket["extra_calls"].append(extra)
+
+
+def _plain_id(value):
+    """A run id short enough to be a scan slot, not a mint."""
+    if not isinstance(value, str) or not value or len(value) > 32:
+        return None
+    allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    if any(ch not in allowed for ch in value):
+        return None
+    return value
+
+
+def _header_id(row: dict):
+    for key in ("scan_id", "run_id"):
+        found = _plain_id(row.get(key))
+        if found is not None:
+            return found
+    return None
+
+
+def _bad_ext_counter(row: dict) -> bool:
+    for key in ("b2_read", "b3_read", "cap_left"):
+        if key not in row or row[key] is None:
+            continue
+        if _count(row[key]) is None:
+            return True
+    return False
+
+
+def _read_ext(path: Path):
+    """(good rows, skipped day hints). A bad ext-run line is skipped.
+
+    A hint is the row's UTC day when the line parsed that far, else None.
+    A locked field still refuses. This does not raise for malformed JSON.
+    """
+    text = _read_text(path)
+    rows = []
+    skipped = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            skipped.append(None)
+            continue
+        if not isinstance(row, dict) or row.get("type") != "ext_run" or _bad_ext_counter(row):
+            day = _utc_day(row.get("t_s")) if isinstance(row, dict) else None
+            skipped.append(day)
+            continue
+        rows.append(row)
+    return rows, skipped
+
+
+def _day_bundle(path):
+    """(ext totals, v2 stats, header ids, ext ids, unscoped bad lines). Counts only."""
+    ext: dict = {}
+    v2: dict = {}
+    headers: dict = {}
+    ext_ids: dict = {}
+    unscoped = 0
+    for item in _series_files(path):
+        kind = _kind(item)
+        if kind not in {"ext_run", "manifest"}:
+            continue
+        file_day = _name_day(item.name)
+        if kind == "ext_run":
+            rows, skipped = _read_ext(item)
+            for hint in skipped:
+                mark = hint or file_day
+                if not mark:
+                    unscoped += 1
+                    continue
+                bucket = ext.setdefault(mark, _empty_ext_day())
+                bucket["skipped_lines"] += 1
+            for row in rows:
+                day = _utc_day(row.get("t_s")) or file_day
+                if not day:
+                    unscoped += 1
+                    continue
+                _add_ext_day(ext, day, row)
+                rid = _header_id(row)
+                if rid is not None:
+                    ext_ids.setdefault(day, set()).add(rid)
+            continue
+        for row in _rows(item):
+            if row.get("type") != "scan":
+                continue
+            day = _utc_day(row.get("t_s")) or file_day
+            if not day:
+                continue
+            _add_v2_day(v2, day, row)
+            slot = headers.setdefault(day, {"ids": [], "gap": False})
+            rid = _header_id(row)
+            if rid is None:
+                slot["gap"] = True
+                slot["ids"].append(None)
+            else:
+                slot["ids"].append(rid)
+    return ext, v2, headers, ext_ids, unscoped
+
+
+def _ext_days(path) -> dict:
+    ext, _v2, _headers, _ids, _unscoped = _day_bundle(path)
+    return {day: ext[day] for day in sorted(ext)}
+
+
+def _prior_days(day: str):
+    if not isinstance(day, str) or len(day) != 8 or not day.isdigit():
+        return None
+    try:
+        start = date(int(day[:4]), int(day[4:6]), int(day[6:8]))
+    except ValueError:
+        return None
+    if start.strftime("%Y%m%d") != day:
+        return None
+    return [(start - timedelta(days=i)).strftime("%Y%m%d") for i in range(1, 8)]
+
+
+def _commit_ratio(commits, day):
+    if not isinstance(commits, dict):
+        return None
+    rec = commits.get(day)
+    if not isinstance(rec, dict):
+        return None
+    logged = _count(rec.get("v2"))
+    scans = _count(rec.get("scan"))
+    if logged is None or scans is None or scans == 0:
+        return None
+    return logged / scans
+
+
+def _status_item(status: str, **fields) -> dict:
+    item = {"status": status}
+    item.update(fields)
+    return item
+
+
+def _verdict(items: dict) -> str:
+    statuses = [item["status"] for item in items.values()]
+    if "FAIL" in statuses:
+        return "FAIL"
+    if "UNKNOWN" in statuses:
+        return "UNKNOWN"
+    return "PASS"
+
+
+def _ext_match(day, headers, ext_ids, ext_bucket, unscoped) -> dict:
+    """Each scan header needs an ext-run row with the same run id.
+
+    A shortfall is FAIL. A header id that cannot be read, or a skipped
+    ext-run line, is UNKNOWN. Neither is PASS.
+    """
+    slot = headers.get(day, {"ids": [], "gap": False}) if isinstance(day, str) else {"ids": [], "gap": False}
+    ids = slot["ids"]
+    known = ext_ids.get(day, set()) if isinstance(day, str) else set()
+    matched = sum(1 for rid in ids if rid is not None and rid in known)
+    n_ext = 0 if ext_bucket is None else ext_bucket["scans"]
+    skipped = 0 if ext_bucket is None else ext_bucket["skipped_lines"]
+    fields = {"headers": len(ids), "ext_rows": n_ext, "matched": matched}
+    if unscoped or skipped or slot["gap"]:
+        return _status_item("UNKNOWN", **fields)
+    if not ids:
+        return _status_item("PASS", **fields)
+    if matched < len(ids) or n_ext < len(ids):
+        return _status_item("FAIL", **fields)
+    return _status_item("PASS", **fields)
+
+
+def clean_day(path, day, commits=None) -> dict:
+    """One UTC day's clean-day verdict. Counts only.
+
+    commits maps YYYYMMDD to {"v2": n, "scan": n} when those commit counts
+    exist. Missing comparison data is UNKNOWN and is never reported as PASS.
+    """
+    prior = _prior_days(day)
+    ext, v2, headers, ext_ids, unscoped = _day_bundle(path)
+    today_ext = ext.get(day) if isinstance(day, str) else None
+    items = {}
+    skipped_today = 0 if today_ext is None else today_ext["skipped_lines"]
+    if unscoped or skipped_today:
+        items["ext_parse"] = _status_item("UNKNOWN", skipped=skipped_today + unscoped)
+    else:
+        items["ext_parse"] = _status_item("PASS", skipped=0)
+    items["ext_match"] = _ext_match(day, headers, ext_ids, today_ext, unscoped)
+    if today_ext is None or today_ext["scans"] == 0:
+        for key in ("hook_errors", "stopped", "flag_rejected", "no_v2_header"):
+            items[key] = _status_item("UNKNOWN")
+    else:
+        items["hook_errors"] = _status_item(
+            "PASS" if today_ext["hook_errors"] == 0 else "FAIL",
+            value=today_ext["hook_errors"],
+        )
+        stopped = sum(today_ext["stops"].values())
+        items["stopped"] = _status_item("PASS" if stopped == 0 else "FAIL", value=stopped)
+        items["flag_rejected"] = _status_item(
+            "PASS" if today_ext["flag_rejected"] == 0 else "FAIL",
+            value=today_ext["flag_rejected"],
+        )
+        items["no_v2_header"] = _status_item(
+            "PASS" if today_ext["no_v2_header"] == 0 else "FAIL",
+            value=today_ext["no_v2_header"],
+        )
+    prior_headers = 0
+    if prior:
+        prior_headers = sum(v2.get(one, _empty_v2_day())["headers"] for one in prior)
+    if not prior or prior_headers == 0:
+        items["follow_stop"] = _status_item("UNKNOWN")
+        items["follow_skipped_budget"] = _status_item("UNKNOWN")
+        items["extra_calls_max"] = _status_item("UNKNOWN")
+    else:
+        stop_max = max(v2.get(one, _empty_v2_day())["follow_stop"] for one in prior)
+        skip_max = max(v2.get(one, _empty_v2_day())["follow_skipped_budget"] for one in prior)
+        today_v2 = v2.get(day, _empty_v2_day())
+        items["follow_stop"] = _status_item(
+            "PASS" if today_v2["follow_stop"] <= stop_max + 1 else "FAIL",
+            value=today_v2["follow_stop"],
+            limit=stop_max + 1,
+        )
+        items["follow_skipped_budget"] = _status_item(
+            "PASS" if today_v2["follow_skipped_budget"] <= skip_max + 1 else "FAIL",
+            value=today_v2["follow_skipped_budget"],
+            limit=skip_max + 1,
+        )
+        daily = []
+        for one in prior:
+            calls = v2.get(one, _empty_v2_day())["extra_calls"]
+            if calls:
+                daily.append(max(calls))
+        today_calls = list(today_v2["extra_calls"])
+        today_max = max(today_calls) if today_calls else None
+        if not daily or today_max is None:
+            items["extra_calls_max"] = _status_item("UNKNOWN")
+        else:
+            limit = max(daily) + 1
+            items["extra_calls_max"] = _status_item(
+                "PASS" if today_max <= limit else "FAIL",
+                value=today_max,
+                limit=limit,
+            )
+    ratios = []
+    ratio_known = prior is not None
+    if prior:
+        for one in prior:
+            ratio = _commit_ratio(commits, one)
+            if ratio is None:
+                ratio_known = False
+                break
+            ratios.append(ratio)
+    today_ratio = _commit_ratio(commits, day) if prior else None
+    if not ratio_known or today_ratio is None or not ratios:
+        items["commit_ratio"] = _status_item("UNKNOWN")
+    else:
+        floor = min(ratios)
+        items["commit_ratio"] = _status_item(
+            "PASS" if today_ratio >= floor else "FAIL",
+            value=today_ratio,
+            prior_min=floor,
+        )
+    return {
+        "day": day if isinstance(day, str) else None,
+        "verdict": _verdict(items),
+        "items": items,
+        "ext": today_ext if today_ext is not None else _empty_ext_day(),
+    }
+
+
+def _commit_kind(subject: str):
+    text = subject.strip()
+    if text.startswith("desk scan v2 log"):
+        return "v2"
+    if text.startswith("desk scan "):
+        return "scan"
+    return None
+
+
+def _subject_day(subject: str, committer: str):
+    """UTC day from the subject timestamp, else the committer date."""
+    for token in subject.replace("T", " ").split():
+        if len(token) < 10 or token[4] != "-" or token[7] != "-":
+            continue
+        compact = token[:4] + token[5:7] + token[8:10]
+        if _prior_days(compact) is not None:
+            return compact
+    if len(committer) >= 10 and committer[4] == "-" and committer[7] == "-":
+        compact = committer[:4] + committer[5:7] + committer[8:10]
+        if _prior_days(compact) is not None:
+            return compact
+    return None
+
+
+def commit_counts(data_root):
+    """v2-log commits and v6.5 scan commits per UTC day.
+
+    Subjects that start with "desk scan v2 log" are v2. Subjects that start
+    with "desk scan " and are not v2 are the v6.5 scan commits. None when
+    git cannot be read. The subjects themselves are not returned.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(data_root), "log", "--format=%cI%x09%s"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    counts: dict = {}
+    for line in proc.stdout.splitlines():
+        if "\t" not in line:
+            continue
+        when, subject = line.split("\t", 1)
+        kind = _commit_kind(subject)
+        if kind is None:
+            continue
+        day = _subject_day(subject, when)
+        if day is None:
+            continue
+        bucket = counts.setdefault(day, {"v2": 0, "scan": 0})
+        bucket[kind] += 1
+    return counts
+
+
+def _series_root(data_root: Path) -> Path:
+    nested = Path(data_root) / "solana-desk" / "v2"
+    if nested.is_dir():
+        return nested
+    return Path(data_root)
+
+
+def _cli_day(text):
+    if not isinstance(text, str) or len(text) != 10 or text[4] != "-" or text[7] != "-":
+        return None
+    compact = text[:4] + text[5:7] + text[8:10]
+    if _prior_days(compact) is None:
+        return None
+    return compact
+
+
+def _clean_day_cli(argv) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.collector_audit clean-day",
+        description="One UTC day's clean-day verdict. Read-only.",
+    )
+    parser.add_argument("--date", required=True, help="UTC day YYYY-MM-DD")
+    parser.add_argument("--data-root", default=".", help="desk-data git checkout")
+    args = parser.parse_args(argv)
+    day = _cli_day(args.date)
+    if day is None:
+        print("coverage: date must be YYYY-MM-DD", file=sys.stderr)
+        return 2
+    root = Path(args.data_root)
+    try:
+        report = clean_day(_series_root(root), day, commits=commit_counts(root))
+    except (ReplayRefused, OSError) as exc:
+        print(f"coverage: {exc}", file=sys.stderr)
+        return 2
+    json.dump(report, sys.stdout, indent=1, sort_keys=True)
+    sys.stdout.write("\n")
+    return 0
+
+
 def main(argv=None) -> int:
+    args_in = list(sys.argv[1:] if argv is None else argv)
+    if args_in and args_in[0] == "clean-day":
+        return _clean_day_cli(args_in[1:])
     parser = argparse.ArgumentParser(description="Read-only collector coverage counts.")
     parser.add_argument("--series", help="manifest and pool-snap file or directory")
     parser.add_argument("--lst-status", help="one status.json; a missing file is MISSING")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(args_in)
     if not args.series and not args.lst_status:
         parser.error("pass --series or --lst-status")
     try:

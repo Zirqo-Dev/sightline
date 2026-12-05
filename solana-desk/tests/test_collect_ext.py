@@ -342,7 +342,7 @@ class Hook(_Env):
         src = inspect.getsource(run.main)
         self.assertLess(src.index("scan("), src.index("collect_ext"))
         self.assertLess(src.index("duplicate"), src.index("collect_ext"))
-        self.assertIn("except (Exception, SystemExit):", src)
+        self.assertIn("except (Exception, SystemExit)", src)
         self.assertNotIn("KeyboardInterrupt", src)
         self.assertNotIn("collect_ext", inspect.getsource(run.scan))
         desk = DESK / "desk"
@@ -350,6 +350,7 @@ class Hook(_Env):
             text = path.read_text(encoding="utf-8")
             if path.name == "run.py":
                 self.assertEqual(text.count("collect_ext"), 2)
+                self.assertNotIn("ABCDEFGHIJKLMNOPQRSTUVWXYZ", text)
             else:
                 self.assertNotIn("collect_ext", text)
 
@@ -410,24 +411,31 @@ class Hook(_Env):
         self.assertEqual(_v2_rows(self.data, "ext-run-"), before)
         self.assertEqual(calls, [])
 
-    def test_module_raise_matches_flag_off(self):
+    def test_module_raise_writes_a_hook_error_row(self):
         self._use_loaded()
-        self._failure(lambda: patch.object(collect_ext, "run", side_effect=RuntimeError("injected")))
+        self._failure(
+            lambda: patch.object(collect_ext, "run", side_effect=RuntimeError("injected")),
+            hook_error="RuntimeError",
+        )
 
-    def test_import_error_matches_flag_off(self):
-        self._import_failure(ImportError("injected"))
+    def test_import_error_writes_a_hook_error_row(self):
+        self._import_failure(ImportError("injected"), "ImportError")
 
-    def test_syntax_error_matches_flag_off(self):
-        self._import_failure(SyntaxError("injected"))
+    def test_syntax_error_writes_a_hook_error_row(self):
+        self._import_failure(SyntaxError("injected"), "SyntaxError")
 
-    def test_deadline_hang_matches_flag_off(self):
+    def test_deadline_writes_a_hook_error_row(self):
         state = {"n": 0}
 
         def mono():
             state["n"] += 1
             return 0.0 if state["n"] == 1 else 1000.0
 
-        self._failure(lambda: patch("desk.collect_ext._now_mono", mono), preload=True)
+        self._failure(
+            lambda: patch("desk.collect_ext._now_mono", mono),
+            preload=True,
+            hook_error="DeadlineExceeded",
+        )
 
     def test_readonly_write_matches_flag_off(self):
         real_open = open
@@ -445,6 +453,47 @@ class Hook(_Env):
             return real_open(file, mode, *args, **kwargs)
 
         self._failure(lambda: patch("builtins.open", guarded))
+
+    def test_hook_error_write_failure_is_swallowed(self):
+        before = _tree(self.data)
+        with patch("desk.v2log.append_jsonl", side_effect=OSError("read-only")):
+            collect_ext.note_hook_error(
+                self.data, SCAN_ID, RuntimeError("secret /tmp/value"), now_fn=lambda: T0,
+            )
+        self.assertEqual(_tree(self.data), before)
+        self.assertEqual(_v2_rows(self.data, "ext-run-"), [])
+
+    def test_import_stub_write_failure_is_swallowed(self):
+        import builtins
+        real_open = open
+        real_import = builtins.__import__
+
+        def guarded(file, mode="r", *args, **kwargs):
+            name = os.path.basename(str(file))
+            writing = any(bit in mode for bit in ("w", "a", "x"))
+            if writing and name.startswith("ext-run"):
+                raise PermissionError(13, "read-only", str(file))
+            return real_open(file, mode, *args, **kwargs)
+
+        def hooked(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == "desk.collect_ext" or (fromlist and "collect_ext" in fromlist):
+                raise ImportError("injected")
+            return real_import(name, globals, locals, fromlist, level)
+
+        off = tempfile.mkdtemp()
+        self.addCleanup(lambda: subprocess.call(["rm", "-rf", off]))
+        pages = self._market()
+        saved = self.data
+        self.data = off
+        try:
+            code, _c, _t = self._main(None, pages)
+        finally:
+            self.data = saved
+        self.assertEqual(code, 0)
+        with patch("builtins.open", guarded), patch("builtins.__import__", hooked):
+            code, _c, _t = self._main("b2", pages)
+        self.assertEqual(code, 0)
+        self.assertEqual(_tree(off), _tree(self.data))
 
     def _use_loaded(self):
         import desk
@@ -467,11 +516,20 @@ class Hook(_Env):
         with patch.object(collect_ext, "run", side_effect=SystemExit(3)):
             code, _calls, _timeouts = self._main("b2", pages)
         self.assertEqual(code, 0)
+        rows = _v2_rows(self.data, "ext-run-")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["outcome"], "hook_error")
+        self.assertEqual(rows[0]["error_class"], "SystemExit")
+        self.assertEqual(set(rows[0]), set(collect_ext._RUN_KEYS))
+        self.assertEqual(rows[0]["b2_read"], 0)
+        self.assertEqual(rows[0]["b3_read"], 0)
+        self.assertNotIn("code", rows[0])
+        self.assertNotIn("SystemExit(3)", json.dumps(rows[0]))
 
     def _market(self):
         return [{"chainId": "solana", "tokenAddress": address_n(n)} for n in range(1, 14)]
 
-    def _failure(self, factory, preload=False):
+    def _failure(self, factory, preload=False, hook_error=None):
         off = tempfile.mkdtemp()
         self.addCleanup(lambda: subprocess.call(["rm", "-rf", off]))
         pages = self._market()
@@ -488,9 +546,33 @@ class Hook(_Env):
         with ctx:
             code, _c, _t = self._main("b2,b3,b4", pages)
         self.assertEqual(code, 0)
-        self.assertEqual(_tree(off), _tree(self.data))
+        if hook_error is None:
+            self.assertEqual(_tree(off), _tree(self.data))
+            return
+        off_tree, on_tree = _tree(off), _tree(self.data)
+        for rel, data in off_tree.items():
+            self.assertEqual(on_tree.get(rel), data, rel)
+        extras = sorted(set(on_tree) - set(off_tree))
+        self.assertEqual(len(extras), 1, extras)
+        text = on_tree[extras[0]].decode("utf-8")
+        self.assertTrue(os.path.basename(extras[0]).startswith("ext-run-"))
+        self.assertNotIn("injected", text)
+        self.assertIsNone(_HEX64.search(text))
+        rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["outcome"], "hook_error")
+        self.assertEqual(row["error_class"], hook_error)
+        self.assertEqual(set(row), set(collect_ext._RUN_KEYS))
+        for key in (
+            "b2_eligible", "b2_read", "b2_written",
+            "b3_eligible", "b3_read", "b3_written",
+            "b3_shape_fail", "b3_call_fail", "cap_left",
+            "b4_fallback_present", "b4_fallback_absent",
+        ):
+            self.assertEqual(row[key], 0, key)
 
-    def _import_failure(self, exc):
+    def _import_failure(self, exc, class_name):
         import builtins
         real = builtins.__import__
 
@@ -499,7 +581,7 @@ class Hook(_Env):
                 raise exc
             return real(name, globals, locals, fromlist, level)
 
-        self._failure(lambda: patch("builtins.__import__", hooked))
+        self._failure(lambda: patch("builtins.__import__", hooked), hook_error=class_name)
 
 
 def _mint_ok(mint):
@@ -1251,7 +1333,10 @@ class Workflow(_Env):
             cwd=str(REPO), text=True,
         )
         removed = [line for line in hook.splitlines() if line.startswith("-") and not line.startswith("---")]
-        self.assertEqual(removed, [])
+        for line in removed:
+            self.assertIn(line.lstrip("-").strip(), ("except (Exception, SystemExit):", "pass"))
+        added = [line for line in hook.splitlines() if line.startswith("+") and not line.startswith("+++")]
+        self.assertLessEqual(len(added), 12)
 
 
 if __name__ == "__main__":

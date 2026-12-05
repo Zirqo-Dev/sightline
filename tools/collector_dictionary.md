@@ -20,7 +20,25 @@ Logging only, and off unless the owner sets `SOLANA_DESK_COLLECT_EXT`. The files
 
 A fallback price (`fallback_price_native`, `fallback_price_usd`, with `fallback_dex_id` and `fallback_src`) is indicative only. On a no_liquidity pool it is a stale last-trade quote. It is not a reserve price, it is not `k`, and it is not written into `pools[mint]["obs"]`. `fallback_liq_usd` is not stored. v2 pool-snaps are unchanged.
 
-`ext_passes` sums the ext-run counters. `b4_fallback_present` and `b4_fallback_absent` count null-reserve B3 rows only, so their ratio is the B3 fallback share. A B2 row can still carry the same fields.
+`ext_passes` sums the ext-run counters. `b4_fallback_present` and `b4_fallback_absent` count null-reserve B3 rows only, so their ratio is the B3 fallback share. A B2 row can still carry the same fields. `hook_errors` counts rows whose `outcome` is `hook_error`.
+
+## Clean day
+
+`ext_days` is one object per UTC day from `ext-run-*.jsonl`. The day is the row's `t_s` when that is a whole-second count, otherwise the date in the file name. Each object has `scans`, `mints.b2` and `mints.b3` (sums of `b2_read` and `b3_read`, the mints included in a sent call), `cap_left`, `stops` (`size`, `size_unknown`, and `other` for any other reason without copying the text), `flag_rejected`, `hook_errors`, `no_v2_header`, `v2_bytes` (the largest finite size that day, or null), and `skipped_lines` (ext-run lines that were not a usable row).
+
+`clean_day(path, day, commits=None)` judges one UTC day. `day` is `YYYYMMDD`. `commits`, when the counts exist, maps that key to `{"v2": n, "scan": n}`: v2-log commits and scan commits. The verdict is `PASS` only when every item is `PASS`. Any `FAIL` makes the verdict `FAIL`. Missing comparison data is `UNKNOWN`, and `UNKNOWN` is never turned into `PASS`.
+
+- `ext_parse` is `PASS` only when every ext-run line for that day parsed. A malformed line is skipped and does not abort the tool. That day is `UNKNOWN`. A line whose file name has no day, and whose own `t_s` is not a day, makes the verdict `UNKNOWN` as well.
+- `ext_match` requires each manifest scan header of the day to have an ext-run row with the same run id (`scan_id`, or `run_id` when `scan_id` is absent). The id is a short token of letters and digits. Fewer ext-run rows than headers, or a header id with no matching row, is `FAIL`. A header with no usable id, or a skipped ext-run line on that day, is `UNKNOWN`. The report copies the counts, not the ids.
+- `hook_errors`, `stopped`, `flag_rejected`, and `no_v2_header` pass only when that day has ext-run rows and the count is zero. `stopped` counts every stop reason, including `size_unknown`. No ext-run row for the day is `UNKNOWN`.
+- `follow_stop` is that day's count of manifest scan headers with `follow_stop` set, against the maximum of the prior 7 UTC days, plus 1. A prior day with no header counts as zero only when at least one of those 7 days has a header. Otherwise the item is `UNKNOWN`.
+- `follow_skipped_budget` is that day's sum against the prior 7-day daily maximum plus 1, with the same availability rule.
+- `extra_calls_max` is that day's per-scan maximum of v2 `extra_calls`. It passes when it is at most the prior 7 days' daily maximum plus 1. The check is one-sided: a quieter day does not fail. No samples on either side is `UNKNOWN`.
+- `commit_ratio` is that day's v2/scan, at least the minimum of the prior 7 daily ratios. A day whose ratio equals that floor passes. Missing any of those eight days is `UNKNOWN`.
+
+The report does not copy mint ids.
+
+`python -m tools.collector_audit clean-day --date YYYY-MM-DD [--data-root PATH]` prints that verdict. `--data-root` is the desk-data git checkout. Series files are read from `<data-root>/solana-desk/v2` when that directory exists, otherwise from the checkout root. The command runs `git log` there and counts commits per UTC day. A subject that starts with `desk scan v2 log` is a v2 commit. A subject that starts with `desk scan ` and is not a v2 commit is a v6.5 scan commit. The day is the UTC date in the subject when it has one, otherwise the committer date. Those counts are the `commits` map above. If git cannot be read, `commit_ratio` is `UNKNOWN`. The command does not write. A `FAIL` or `UNKNOWN` verdict is still a successful read; the JSON carries the verdict.
 
 ## Mint window (counts only)
 
