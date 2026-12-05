@@ -124,7 +124,40 @@ def _kind(path: Path) -> str | None:
         return "manifest"
     if name.startswith("pool-snaps-") and name.endswith(".jsonl"):
         return "snap"
+    if name.startswith("universe-snaps-") and name.endswith(".jsonl"):
+        return "universe"
+    if name.startswith("long-follow-") and name.endswith(".jsonl"):
+        return "long"
+    if name.startswith("ext-run-") and name.endswith(".jsonl"):
+        return "ext_run"
     return None
+
+
+def _empty_mint_window() -> dict:
+    return {
+        "mints": 0,
+        "no_reserve_24h": 0,
+        "no_price_24h": 0,
+        "with_fallback_24h": 0,
+        "never_looked_up_24h": 0,
+        "never_looked_up_60m": 0,
+        "no_reserve_share": None,
+        "no_price_share": None,
+    }
+
+
+def _empty_ext() -> dict:
+    return {
+        "rows": 0,
+        "b2_read": 0,
+        "b3_read": 0,
+        "b3_shape_fail": 0,
+        "b4_fallback_present": 0,
+        "b4_fallback_absent": 0,
+        "stopped": 0,
+        "flag_rejected": 0,
+        "no_v2_header": 0,
+    }
 
 
 def _empty_series() -> dict:
@@ -137,8 +170,12 @@ def _empty_series() -> dict:
         "null_reserve_rows": 0,
         "null_reserve_share": None,
         "priced_snap_rows": 0,
+        "universe_rows": 0,
+        "long_follow_rows": 0,
         "obs_span": {"mints": 0, "median_h": None, "p90_h": None},
         "priced_share": {"snap_rows": 0, "priced_rows": 0, "share": None},
+        "mint_24h": _empty_mint_window(),
+        "ext_passes": _empty_ext(),
         "skipped_death_files": 0,
         "skipped_rows": 0,
         "scan_headers": 0,
@@ -175,25 +212,108 @@ def _series_files(path: Path) -> list[Path]:
     return found
 
 
-def audit_series(path) -> dict:
-    """Counts for one manifest/pool-snap file or a directory of them.
+def _row_time(row: dict):
+    for key in ("t_s", "fetched_at_s"):
+        stamp = _count(row.get(key))
+        if stamp is not None:
+            return stamp
+    return None
 
-    Does not open book files, death logs, or anything under lst-count-data.
+
+def _has_fallback(row: dict) -> bool:
+    return _finite(row.get("fallback_price_native")) or _finite(row.get("fallback_price_usd"))
+
+
+def _reserve_read(row: dict) -> bool:
+    """Priced snap with no error. A fallback quote is not a reserve read."""
+    return _priced(row) and not row.get("error")
+
+
+def _mint_window(first: dict, lookups: dict, reserves: dict, fallbacks: dict) -> dict:
+    """Counts only. Mint ids stay in the local maps and are not copied out.
+
+    First seen is the earliest manifest candidate t_s. A reserve read is a
+    pool-snap in the next 24 h with numeric sol and token and no error. A
+    fallback is a numeric fallback price on a universe or long-follow row in
+    that same window. Never looked up means no candidate in the window whose
+    pool_lookup is anything other than not_attempted.
+    """
+    out = _empty_mint_window()
+    day = 24 * 3600
+    hour = 3600
+    for mint, t0 in first.items():
+        out["mints"] += 1
+        reserve_hit = any(t0 <= t <= t0 + day for t in reserves.get(mint, ()))
+        fallback_hit = any(t0 <= t <= t0 + day for t in fallbacks.get(mint, ()))
+        looked_24 = any(t0 <= t <= t0 + day for t in lookups.get(mint, ()))
+        looked_60 = any(t0 <= t <= t0 + hour for t in lookups.get(mint, ()))
+        if not reserve_hit:
+            out["no_reserve_24h"] += 1
+        if not reserve_hit and not fallback_hit:
+            out["no_price_24h"] += 1
+        if fallback_hit:
+            out["with_fallback_24h"] += 1
+        if not looked_24:
+            out["never_looked_up_24h"] += 1
+        if not looked_60:
+            out["never_looked_up_60m"] += 1
+    out["no_reserve_share"] = _share(out["no_reserve_24h"], out["mints"])
+    out["no_price_share"] = _share(out["no_price_24h"], out["mints"])
+    return out
+
+
+def _add_ext(report: dict, row: dict) -> None:
+    block = report["ext_passes"]
+    block["rows"] += 1
+    for key in ("b2_read", "b3_read", "b3_shape_fail", "b4_fallback_present", "b4_fallback_absent"):
+        count = _count(row.get(key))
+        if count is not None:
+            block[key] += count
+    if row.get("stopped"):
+        block["stopped"] += 1
+    if row.get("flag_parse") == "rejected":
+        block["flag_rejected"] += 1
+    if row.get("no_v2_header"):
+        block["no_v2_header"] += 1
+
+
+def audit_series(path) -> dict:
+    """Counts for manifest, pool-snap, and group (b) files, or a directory of them.
+
+    Does not open book files, death logs, ext-follow-state, or anything under
+    lst-count-data. The mint window is counts only.
     """
     path = Path(path)
     report = _empty_series()
     spans: dict[str, list[int]] = {}
+    first: dict[str, int] = {}
+    lookups: dict[str, list[int]] = {}
+    reserves: dict[str, list[int]] = {}
+    fallbacks: dict[str, list[int]] = {}
     for item in _series_files(path):
         kind = _kind(item)
         if kind == "death":
             report["skipped_death_files"] += 1
             continue
-        if kind not in {"manifest", "snap"}:
+        if kind not in {"manifest", "snap", "universe", "long", "ext_run"}:
             continue
         for row in _rows(item):
             row_type = row.get("type")
             if row_type in _SKIP_TYPES:
                 report["skipped_rows"] += 1
+                continue
+            if kind == "ext_run":
+                _add_ext(report, row)
+                continue
+            if kind in {"universe", "long"}:
+                if kind == "universe":
+                    report["universe_rows"] += 1
+                else:
+                    report["long_follow_rows"] += 1
+                mint = row.get("mint")
+                stamp = _row_time(row)
+                if isinstance(mint, str) and mint and stamp is not None and _has_fallback(row):
+                    fallbacks.setdefault(mint, []).append(stamp)
                 continue
             if kind == "manifest":
                 if row_type == "scan":
@@ -204,6 +324,14 @@ def audit_series(path) -> dict:
                     report["not_attempted_rows"] += 1
                 if not _priced(row):
                     report["candidate_rows_without_reserves"] += 1
+                mint = row.get("mint")
+                stamp = _count(row.get("t_s"))
+                if isinstance(mint, str) and mint and stamp is not None:
+                    prev = first.get(mint)
+                    if prev is None or stamp < prev:
+                        first[mint] = stamp
+                    if row.get("pool_lookup") != "not_attempted":
+                        lookups.setdefault(mint, []).append(stamp)
                 continue
             report["snap_rows"] += 1
             priced = _priced(row)
@@ -215,6 +343,8 @@ def audit_series(path) -> dict:
             t_s = row.get("t_s")
             if isinstance(mint, str) and mint and _count(t_s) is not None:
                 spans.setdefault(mint, []).append(int(t_s))
+                if _reserve_read(row):
+                    reserves.setdefault(mint, []).append(int(t_s))
     hours = []
     for stamps in spans.values():
         hours.append((max(stamps) - min(stamps)) / 3600.0)
@@ -230,6 +360,7 @@ def audit_series(path) -> dict:
         "priced_rows": report["priced_snap_rows"],
         "share": _share(report["priced_snap_rows"], report["snap_rows"]),
     }
+    report["mint_24h"] = _mint_window(first, lookups, reserves, fallbacks)
     return report
 
 

@@ -61,6 +61,7 @@ jobs:
           RUGGER_ACCEPT_RESET: ${{ vars.RUGGER_ACCEPT_RESET }}
           # Logging-only v2 records. Set the repo variable to 0 to skip them. Default on.
           SOLANA_DESK_V2_LOG: ${{ vars.SOLANA_DESK_V2_LOG || '1' }}
+          SOLANA_DESK_COLLECT_EXT: ${{ vars.SOLANA_DESK_COLLECT_EXT || '0' }}
           # Mode: manual input > repo variable SOLANA_DESK_MODE (set to 'scan' to pause fills without a PR) > auto
           MODE: ${{ github.event.inputs.mode || vars.SOLANA_DESK_MODE || 'auto' }}
         working-directory: code/solana-desk

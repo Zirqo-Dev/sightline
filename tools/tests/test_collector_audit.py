@@ -222,5 +222,76 @@ class Coverage(unittest.TestCase):
         self.assertEqual(direct["candidate_rows"], 1)
 
 
+class GroupBCounts(unittest.TestCase):
+    def _dir(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def test_mint_window_counts_and_hides_ids(self):
+        root = self._dir()
+        later = T0 + 3600
+        (root / "manifest-synth.jsonl").write_text("\n".join([
+            _line({"type": "scan", "t_s": T0, "scan_id": "s"}),
+            _line({"type": "candidate", "mint": MINT_A, "t_s": T0, "pool_lookup": "not_attempted"}),
+            _line({"type": "candidate", "mint": MINT_B, "t_s": T0, "pool_lookup": "ok", "inputs": {"sol": 1, "token": 1}}),
+            _line({"type": "candidate", "mint": MINT_B, "t_s": later, "pool_lookup": "ok"}),
+        ]) + "\n", encoding="utf-8")
+        (root / "pool-snaps-synth.jsonl").write_text("\n".join([
+            _line({"mint": MINT_B, "t_s": later, "sol": 4, "token": 8}),
+            _line({"mint": MINT_A, "t_s": T0 + 48 * 3600, "sol": 9, "token": 9}),
+        ]) + "\n", encoding="utf-8")
+        (root / "long-follow-synth.jsonl").write_text(
+            _line({
+                "type": "b3", "mint": MINT_A, "t_s": T0 + 1800,
+                "sol": None, "token": None, "error": "no_liquidity",
+                "fallback_price_native": 0.5, "fallback_src": "dexscreener",
+            }) + "\n",
+            encoding="utf-8",
+        )
+        (root / "universe-snaps-synth.jsonl").write_text(
+            _line({"type": "b2", "mint": MINT_A, "fetched_at_s": T0 + 10, "fallback_price_usd": 1.25}) + "\n",
+            encoding="utf-8",
+        )
+        (root / "ext-run-synth.jsonl").write_text("\n".join([
+            _line({
+                "type": "ext_run", "b2_read": 1, "b3_read": 2, "b3_shape_fail": 1,
+                "b4_fallback_present": 3, "b4_fallback_absent": 1, "stopped": "size",
+                "flag_parse": "rejected", "no_v2_header": True,
+            }),
+            _line({"type": "ext_run", "b4_fallback_present": 1, "b3_shape_fail": 0}),
+        ]) + "\n", encoding="utf-8")
+        (root / "ext-follow-state.json").write_text(
+            json.dumps({"mint": MINT_A, "secret_marker": "DO-NOT-COUNT"}),
+            encoding="utf-8",
+        )
+        report = audit_series(root)
+        self.assertEqual(report["universe_rows"], 1)
+        self.assertEqual(report["long_follow_rows"], 1)
+        window = report["mint_24h"]
+        self.assertEqual(window["mints"], 2)
+        self.assertEqual(window["no_reserve_24h"], 1)
+        self.assertEqual(window["with_fallback_24h"], 1)
+        self.assertEqual(window["no_price_24h"], 0)
+        self.assertEqual(window["never_looked_up_24h"], 1)
+        self.assertEqual(window["never_looked_up_60m"], 1)
+        ext = report["ext_passes"]
+        self.assertEqual(ext["rows"], 2)
+        self.assertEqual(ext["b2_read"], 1)
+        self.assertEqual(ext["b3_read"], 2)
+        self.assertEqual(ext["b3_shape_fail"], 1)
+        self.assertEqual(ext["b4_fallback_present"], 4)
+        self.assertEqual(ext["b4_fallback_absent"], 1)
+        self.assertEqual(ext["stopped"], 1)
+        self.assertEqual(ext["flag_rejected"], 1)
+        self.assertEqual(ext["no_v2_header"], 1)
+        blob = json.dumps(report)
+        self.assertNotIn(MINT_A, blob)
+        self.assertNotIn(MINT_B, blob)
+        self.assertNotIn("DO-NOT-COUNT", blob)
+        self.assertNotIn("fallback_src", blob)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1022,6 +1022,16 @@ def main(argv=None):
     h = scan(o.data_dir, key=os.environ.get("JUPITER_API_KEY") or None, mode=mode, cache_dir=o.cache_dir)
     print(f"mode={mode}")
     if h.get("duplicate"): print("slot already scanned; nothing to do"); return 0
+    try:
+        raw = os.environ.get("SOLANA_DESK_COLLECT_EXT", "0")
+        if str(raw).strip().lower() not in {"", "0", "off"}:
+            from . import collect_ext
+            collect_ext.run(
+                o.data_dir, run_id=h.get("last_run_utc"), now_fn=time.time,
+                get=_follow_get(http_json, 5),
+            )
+    except (Exception, SystemExit):
+        pass
     print(json.dumps({k: h.get(k) for k in ("day", "runs", "checks", "error_rate", "leads_this_run", "max_gap_min", "notes")}))
     return 0
 
