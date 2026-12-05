@@ -737,18 +737,17 @@ def note_hook_error(data_dir, run_id, exc, now_fn=None):
             now = float(now_fn())
         except (TypeError, ValueError):
             now = time.time()
-        row = {
+        row = {key: None for key in _RUN_KEYS}
+        row.update(_zero())
+        row.update({
             "v": 1,
             "type": "ext_run",
             "scan_id": None if run_id is None else str(run_id),
             "t_s": int(now),
             "elapsed_s": 0,
-            "v2_bytes": None,
-            "stopped": None,
             "outcome": "hook_error",
             "error_class": _class_name(exc),
-        }
-        row.update(_zero())
+        })
         v2log.append_jsonl(data_dir, EXT_RUN, row, now)
     except (Exception, SystemExit):
         return

@@ -349,7 +349,8 @@ class Hook(_Env):
         for path in desk.glob("*.py"):
             text = path.read_text(encoding="utf-8")
             if path.name == "run.py":
-                self.assertEqual(text.count("collect_ext"), 4)
+                self.assertEqual(text.count("collect_ext"), 2)
+                self.assertNotIn("ABCDEFGHIJKLMNOPQRSTUVWXYZ", text)
             else:
                 self.assertNotIn("collect_ext", text)
 
@@ -453,6 +454,47 @@ class Hook(_Env):
 
         self._failure(lambda: patch("builtins.open", guarded))
 
+    def test_hook_error_write_failure_is_swallowed(self):
+        before = _tree(self.data)
+        with patch("desk.v2log.append_jsonl", side_effect=OSError("read-only")):
+            collect_ext.note_hook_error(
+                self.data, SCAN_ID, RuntimeError("secret /tmp/value"), now_fn=lambda: T0,
+            )
+        self.assertEqual(_tree(self.data), before)
+        self.assertEqual(_v2_rows(self.data, "ext-run-"), [])
+
+    def test_import_stub_write_failure_is_swallowed(self):
+        import builtins
+        real_open = open
+        real_import = builtins.__import__
+
+        def guarded(file, mode="r", *args, **kwargs):
+            name = os.path.basename(str(file))
+            writing = any(bit in mode for bit in ("w", "a", "x"))
+            if writing and name.startswith("ext-run"):
+                raise PermissionError(13, "read-only", str(file))
+            return real_open(file, mode, *args, **kwargs)
+
+        def hooked(name, globals=None, locals=None, fromlist=(), level=0):
+            if name == "desk.collect_ext" or (fromlist and "collect_ext" in fromlist):
+                raise ImportError("injected")
+            return real_import(name, globals, locals, fromlist, level)
+
+        off = tempfile.mkdtemp()
+        self.addCleanup(lambda: subprocess.call(["rm", "-rf", off]))
+        pages = self._market()
+        saved = self.data
+        self.data = off
+        try:
+            code, _c, _t = self._main(None, pages)
+        finally:
+            self.data = saved
+        self.assertEqual(code, 0)
+        with patch("builtins.open", guarded), patch("builtins.__import__", hooked):
+            code, _c, _t = self._main("b2", pages)
+        self.assertEqual(code, 0)
+        self.assertEqual(_tree(off), _tree(self.data))
+
     def _use_loaded(self):
         import desk
         import sys
@@ -478,6 +520,7 @@ class Hook(_Env):
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["outcome"], "hook_error")
         self.assertEqual(rows[0]["error_class"], "SystemExit")
+        self.assertEqual(set(rows[0]), set(collect_ext._RUN_KEYS))
         self.assertEqual(rows[0]["b2_read"], 0)
         self.assertEqual(rows[0]["b3_read"], 0)
         self.assertNotIn("code", rows[0])
@@ -520,6 +563,7 @@ class Hook(_Env):
         row = rows[0]
         self.assertEqual(row["outcome"], "hook_error")
         self.assertEqual(row["error_class"], hook_error)
+        self.assertEqual(set(row), set(collect_ext._RUN_KEYS))
         for key in (
             "b2_eligible", "b2_read", "b2_written",
             "b3_eligible", "b3_read", "b3_written",
@@ -1291,6 +1335,8 @@ class Workflow(_Env):
         removed = [line for line in hook.splitlines() if line.startswith("-") and not line.startswith("---")]
         for line in removed:
             self.assertIn(line.lstrip("-").strip(), ("except (Exception, SystemExit):", "pass"))
+        added = [line for line in hook.splitlines() if line.startswith("+") and not line.startswith("+++")]
+        self.assertLessEqual(len(added), 12)
 
 
 if __name__ == "__main__":
