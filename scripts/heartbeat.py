@@ -48,7 +48,12 @@ a re-run does not. One missed 3-hour cycle is amber. Two are red.
 races-data age uses the same 3-hour interval. The snapshot is written
 about a minute before that run's commit. A counted run that is still in
 progress, and that started within RACES_COMMIT_LAG, stands in for the
-commit so the branch is not marked stale for the lag. last_commit_at stays
+commit only when that commit is newer than the interval plus grace plus
+the lag (240 minutes). A later start does not refresh an older commit.
+An in-progress races run covers a slot only for that same lag. A
+cancelled, skipped, or timed-out races run does not cover a slot. When
+one of those lands in the current window, the row is at least amber at
+publish time, while the slot is still inside grace. last_commit_at stays
 the commit time. A failed run is red. Slots earlier than the later of the
 workflow's created_at and
 the commit that added its file to main are ignored.
@@ -95,9 +100,13 @@ RACES_WORKFLOW = ".github/workflows/races.yml"
 # the outside window, so a start anywhere in that window falls in the slot.
 RACES_SCORE_CRON = "30 2,5,8,11,14,17,20,23 * * *"
 # The races-data commit lands about a minute after the health snapshot.
-# An in-progress counted run younger than this stands in for that commit.
-# A stuck run does not keep the branch fresh past this lag.
+# An in-progress counted run younger than this stands in for that commit,
+# and only while the real commit is newer than interval + grace + this lag.
+# The same lag caps how long an in-progress races run covers a slot.
 RACES_COMMIT_LAG = timedelta(minutes=15)
+# A dispatch that already ended this way is not coverage. Published health
+# is at least amber while that slot is still inside grace.
+_SLOT_ABORTS = frozenset({"cancelled", "skipped", "timed_out"})
 FORENSICS_WORKFLOW = ".github/workflows/run-forensics.yml"
 # Slot grace only. 08:30Z plus 14 hours is 22:30Z.
 # The data-branch age check does not use this number.
@@ -501,26 +510,41 @@ def _filling_run_at(run, races=False):
     return _counted_start(run, races=races)
 
 
-def _covering_run_at(run, races=False):
-    """Time of a success, or of a run still in progress, that covers a slot.
+def _covering_run_at(run, races=False, now=None):
+    """Time of a success, or of a young in-progress run, that covers a slot.
 
     An empty conclusion is still in progress. It covers the slot a success
     would cover, so a snapshot taken before the run finishes is not a miss.
-    A failure does not cover.
+    A races run that has been in progress longer than RACES_COMMIT_LAG does
+    not cover. A failure, a cancel, a skip, and a timeout do not cover.
     """
     conclusion = run.get("conclusion")
-    if conclusion == "success" or conclusion in (None, ""):
+    if conclusion == "success":
         return _counted_start(run, races=races)
-    return None
+    if conclusion not in (None, ""):
+        return None
+    at = _counted_start(run, races=races)
+    if at is None:
+        return None
+    if races and now is not None and (at > now or now - at > RACES_COMMIT_LAG):
+        return None
+    return at
 
 
-def _races_commit_hold(runs, now):
+def _races_commit_hold(runs, now, commit_at, interval, grace):
     """Start of a young in-progress counted races run, or None.
 
     The health snapshot is taken while that run is still going. The
     races-data commit lands about a minute later. The start stands in for
-    the commit until RACES_COMMIT_LAG has passed. last_commit_at is unchanged.
+    the commit only when that commit is newer than interval + grace +
+    RACES_COMMIT_LAG, and only for RACES_COMMIT_LAG after the start. A new
+    start does not refresh a commit older than that. last_commit_at is
+    unchanged.
     """
+    if commit_at is None or interval is None or grace is None:
+        return None
+    if now - commit_at >= timedelta(minutes=interval + grace) + RACES_COMMIT_LAG:
+        return None
     held = None
     for run in runs:
         if run.get("conclusion") not in (None, ""):
@@ -533,15 +557,44 @@ def _races_commit_hold(runs, now):
     return held
 
 
-def _slot_covered(slot, newer, runs, races=False):
+def _slot_covered(slot, newer, runs, races=False, now=None):
     """A covering run covers this slot and not the newer one."""
     start = slot - SLOT_SKEW
     end = None if newer is None else newer - SLOT_SKEW
     for run in runs:
-        at = _covering_run_at(run, races=races)
+        at = _covering_run_at(run, races=races, now=now)
         if at is None or at < start:
             continue
         if end is not None and at >= end:
+            continue
+        return True
+    return False
+
+
+def _open_slot_aborted(crons, runs, now, grace, races=False):
+    """True when the newest slot is inside grace and a counted run there aborted.
+
+    Cancelled, skipped, and timed-out runs are not coverage. health.json is
+    published minutes after the races dispatch, while that slot is still
+    inside grace, so the abort has to count now. A success or a young
+    in-progress run in the same window still covers the slot.
+    """
+    if not races or not crons or grace is None:
+        return False
+    slots = recent_slots(crons, now, 1)
+    if not slots:
+        return False
+    slot = slots[0]
+    if now > slot + timedelta(minutes=grace):
+        return False
+    if _slot_covered(slot, None, runs, races=races, now=now):
+        return False
+    start = slot - SLOT_SKEW
+    for run in runs:
+        if run.get("conclusion") not in _SLOT_ABORTS:
+            continue
+        at = _counted_start(run, races=races)
+        if at is None or at < start:
             continue
         return True
     return False
@@ -576,7 +629,8 @@ def missed_count(crons, runs, now, created_at=None, races=False, workflow_file=N
 
     A filling run is a successful schedule run, or a successful
     workflow_dispatch whose head_branch is main. A run still in progress
-    covers the same slot. races.yml counts a run on main only when it is
+    covers the same slot. A races run covers only for RACES_COMMIT_LAG.
+    races.yml counts a run on main only when it is
     attempt 1, and only when it was scheduled or its workflow_dispatch
     start is inside the outside window. Pass RACES_SCORE_CRON for races so
     the denominator is the 3-hour dispatch, not the frozen 12,42 cron.
@@ -603,7 +657,7 @@ def missed_count(crons, runs, now, created_at=None, races=False, workflow_file=N
         if now <= slot + grace_td:
             continue
         newer = slots[index - 1] if index else None
-        if _slot_covered(slot, newer, runs, races=races):
+        if _slot_covered(slot, newer, runs, races=races, now=now):
             break
         count += 1
     return count
@@ -826,7 +880,7 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
             commit_at = parse_time((branch_commits or {}).get(branch_name))
             fresh_at = _freshness(commit_at, runs, bool(spec.get("noop_commit")))
             if races:
-                held = _races_commit_hold(runs, now)
+                held = _races_commit_hold(runs, now, commit_at, interval, branch_grace)
                 if held is not None and (fresh_at is None or held > fresh_at):
                     fresh_at = held
             age = None if fresh_at is None else (now - fresh_at).total_seconds() / 60.0
@@ -847,6 +901,10 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
             score_crons, runs, now, baseline, races=races, workflow_file=spec.get("file"),
         )
         level = miss_level(missed, interval, not runs)
+        # A races dispatch that already aborted is amber at publish time.
+        # The slot grace has not expired yet, and the next publish is hours away.
+        if level is None and _open_slot_aborted(score_crons, runs, now, grace, races=races):
+            level = "amber"
         # No run yet, and no slot has come due since the baseline.
         waiting = bool(crons) and not runs and baseline is not None and missed == 0
         # A forensics day is missed when the last counted success is older

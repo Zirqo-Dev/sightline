@@ -1323,6 +1323,78 @@ class DispatchCadence(unittest.TestCase):
         self.assertTrue(row["data_branch"]["stale"])
         self.assertEqual(row["status"], "red")
 
+    def test_repeated_hung_starts_are_not_green(self):
+        # Last real commit 14:38:52Z. Hung starts at 17:37, 20:37, and 23:37
+        # never commit. A snapshot 26s after each later start must not stay
+        # green: the new start does not refresh a commit older than
+        # interval + grace + lag, and a start older than the lag is not coverage.
+        races = spec(RACES, "wallet races", ["12,42 * * * *"], "races-data")
+        commit = "2026-12-05T14:38:52Z"
+        success = _disp(datetime(2026, 12, 5, 14, 37, 11, tzinfo=timezone.utc))
+        hung = [
+            _disp(datetime(2026, 12, 5, 17, 37, 10, tzinfo=timezone.utc), conclusion=None),
+            _disp(datetime(2026, 12, 5, 20, 37, 10, tzinfo=timezone.utc), conclusion=None),
+            _disp(datetime(2026, 12, 5, 23, 37, 10, tzinfo=timezone.utc), conclusion=None),
+        ]
+        runs = hung + [success]
+        self.assertEqual(
+            timedelta(minutes=180 + 45) + heartbeat.RACES_COMMIT_LAG,
+            timedelta(minutes=240),
+        )
+        mid = _at_now(
+            [races], {RACES: runs}, {"races-data": commit},
+            datetime(2026, 12, 5, 20, 37, 36, tzinfo=timezone.utc),
+        )["workflows"][0]
+        self.assertNotEqual(mid["status"], "green")
+        self.assertGreaterEqual(mid["missed_count"], 1)
+        self.assertEqual(mid["data_branch"]["last_commit_at"], commit)
+
+        late = _at_now(
+            [races], {RACES: runs}, {"races-data": commit},
+            datetime(2026, 12, 5, 23, 37, 36, tzinfo=timezone.utc),
+        )["workflows"][0]
+        self.assertNotEqual(late["status"], "green")
+        self.assertGreaterEqual(late["missed_count"], 2)
+        self.assertEqual(late["data_branch"]["last_commit_at"], commit)
+        self.assertTrue(late["data_branch"]["stale"])
+        self.assertEqual(late["status"], "red")
+        heartbeat.assert_public(_at_now(
+            [races], {RACES: runs}, {"races-data": commit},
+            datetime(2026, 12, 5, 23, 37, 36, tzinfo=timezone.utc),
+        ))
+
+    def test_a_cancelled_dispatch_is_not_green_when_published(self):
+        # Cancelled at 17:37. health.json is published at 17:41, before the
+        # 17:30 slot is due at 18:15. The previous cycle succeeded. A cancel,
+        # skip, or timeout is not coverage and is not green at publish time.
+        races = spec(RACES, "wallet races", ["12,42 * * * *"], "races-data")
+        published = datetime(2026, 12, 5, 17, 41, 0, tzinfo=timezone.utc)
+        previous = _disp(datetime(2026, 12, 5, 14, 37, 11, tzinfo=timezone.utc))
+        for conclusion in ("cancelled", "skipped", "timed_out"):
+            row = _at_now(
+                [races],
+                {RACES: [
+                    _disp(datetime(2026, 12, 5, 17, 37, 10, tzinfo=timezone.utc), conclusion=conclusion),
+                    previous,
+                ]},
+                {"races-data": "2026-12-05T14:38:52Z"},
+                published,
+            )["workflows"][0]
+            self.assertEqual(row["last_conclusion"], conclusion)
+            self.assertNotEqual(row["status"], "green", conclusion)
+            self.assertEqual(row["data_branch"]["last_commit_at"], "2026-12-05T14:38:52Z")
+        due = _at_now(
+            [races],
+            {RACES: [
+                _disp(datetime(2026, 12, 5, 17, 37, 10, tzinfo=timezone.utc), conclusion="cancelled"),
+                previous,
+            ]},
+            {"races-data": "2026-12-05T14:38:52Z"},
+            datetime(2026, 12, 5, 18, 15, 1, tzinfo=timezone.utc),
+        )["workflows"][0]
+        self.assertNotEqual(due["status"], "green")
+        self.assertGreaterEqual(due["missed_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
