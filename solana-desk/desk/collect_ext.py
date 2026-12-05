@@ -95,8 +95,8 @@ def parse_flags(raw):
     """(passes, rejected).
 
     Unset, blank, 0, and off are all passes off and not a rejection.
-    Any unknown token, a non-ASCII value, or a value longer than 64
-    characters turns every pass off and is rejected.
+    Any unknown token, a value made only of commas, a non-ASCII value,
+    or a value longer than 64 characters turns every pass off and is rejected.
     """
     if raw is None:
         return set(), False
@@ -109,10 +109,12 @@ def parse_flags(raw):
     text = raw.strip().lower()
     if text in _KILL:
         return set(), False
+    parts = [piece.strip().lower() for piece in text.split(",")]
+    named = [part for part in parts if part]
+    if not named:
+        return set(), True
     passes = set()
-    for part in (piece.strip().lower() for piece in text.split(",")):
-        if not part:
-            continue
+    for part in named:
         if part not in _VALID:
             return set(), True
         passes.add(part)

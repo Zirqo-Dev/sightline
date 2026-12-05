@@ -157,8 +157,14 @@ class Flags(_Env):
             ("off", False),
             (" OFF ", False),
             ("b9", True),
+            ("b5", True),
+            ("b2,b5", True),
             ("b2,b9", True),
             ("B2,b9", True),
+            (",", True),
+            (",,", True),
+            (" , ", True),
+            (" , , ", True),
             ("b2;b3", True),
             ("b2,\u00e9", True),
             ("b2," + ("b4," * 40), True),
@@ -216,6 +222,44 @@ class Flags(_Env):
         self.go(get=lambda url, headers=None: calls.append(url) or [])
         self.assertEqual(calls, [])
         self.assertTrue(all(item["flag_parse"] == "rejected" for item in _v2_rows(self.data, "ext-run-")))
+
+    def test_b5_turns_every_pass_off(self):
+        mint = address_n(23)
+        self.arm(SCAN_ID, T0, {}, [{
+            "type": "candidate", "scan_id": SCAN_ID, "mint": mint, "t_s": T0,
+            "pool_lookup": "not_attempted",
+        }])
+        for value in ("b5", "b2,b5"):
+            self.flag(value)
+            calls = []
+            out = self.go(get=lambda url, headers=None: calls.append(url) or [_pair(mint, address_n(24))])
+            self.assertEqual(calls, [], value)
+            self.assertEqual(out["b2_eligible"], 0, value)
+            self.assertEqual(out["b2_read"], 0, value)
+            self.assertEqual(out["b3_read"], 0, value)
+            self.assertEqual(out["b2_written"], 0, value)
+            self.assertEqual(_v2_rows(self.data, "ext-run-")[-1]["flag_parse"], "rejected", value)
+        self.assertEqual(_v2_rows(self.data, "universe-snaps-"), [])
+        self.assertEqual(_v2_rows(self.data, "long-follow-"), [])
+
+    def test_commas_only_are_rejected(self):
+        mint = address_n(25)
+        self.arm(SCAN_ID, T0, {}, [{
+            "type": "candidate", "scan_id": SCAN_ID, "mint": mint, "t_s": T0,
+            "pool_lookup": "not_attempted",
+        }])
+        for value in (",", ",,", " , ", " , , "):
+            passes, rejected = collect_ext.parse_flags(value)
+            self.assertEqual(passes, set(), value)
+            self.assertTrue(rejected, value)
+            self.flag(value)
+            calls = []
+            out = self.go(get=lambda url, headers=None: calls.append(url) or [_pair(mint, address_n(26))])
+            self.assertEqual(calls, [], value)
+            self.assertEqual(out["b2_written"], 0, value)
+            self.assertEqual(out["b3_written"], 0, value)
+            self.assertEqual(_v2_rows(self.data, "ext-run-")[-1]["flag_parse"], "rejected", value)
+        self.assertEqual(_v2_rows(self.data, "universe-snaps-"), [])
 
     def test_clean_off_writes_nothing(self):
         for value in (None, "", " ", "0", "off"):
@@ -1187,9 +1231,15 @@ class Workflow(_Env):
         )
         added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
         removed = [line[1:] for line in diff.splitlines() if line.startswith("-") and not line.startswith("---")]
-        self.assertEqual(removed, [])
-        self.assertEqual(len(added), 1)
-        self.assertIn(needle, added[0])
+        # After this line is on main the diff is empty. A later change must
+        # still be exactly one added line and no deletions.
+        if diff.strip():
+            self.assertEqual(removed, [])
+            self.assertEqual(len(added), 1)
+            self.assertIn(needle, added[0])
+        else:
+            self.assertEqual(added, [])
+            self.assertEqual(removed, [])
         frozen = subprocess.check_output(
             ["git", "diff", "origin/main", "--",
              "solana-desk/desk/fills.py", "solana-desk/desk/config.py", "solana-desk/desk/v2log.py"],
