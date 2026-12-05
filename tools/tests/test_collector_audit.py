@@ -7,7 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 
-from tools.collector_audit import audit_series, lst_status, main
+from tools.collector_audit import audit_series, clean_day, lst_status, main
 from tools.replay.load import ReplayRefused
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -291,6 +291,159 @@ class GroupBCounts(unittest.TestCase):
         self.assertNotIn(MINT_B, blob)
         self.assertNotIn("DO-NOT-COUNT", blob)
         self.assertNotIn("fallback_src", blob)
+
+
+class CleanDay(unittest.TestCase):
+    def _dir(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        return Path(tmp.name)
+
+    def _stamp(self, day, hour=12):
+        from datetime import datetime, timezone
+        moment = datetime.strptime(day + f"{hour:02d}", "%Y%m%d%H").replace(tzinfo=timezone.utc)
+        return int(moment.timestamp())
+
+    def _prior(self, day):
+        from datetime import datetime, timedelta
+        start = datetime.strptime(day, "%Y%m%d")
+        return [(start - timedelta(days=i)).strftime("%Y%m%d") for i in range(1, 8)]
+
+    def _write_series(self, root, day, *, follow_stop=None, skipped=1, extra=(4,), hook=0, rejected=0, stopped=None, header=True):
+        rows = []
+        if header:
+            for call in extra:
+                rows.append({
+                    "type": "scan",
+                    "t_s": self._stamp(day),
+                    "follow_stop": follow_stop,
+                    "follow_skipped_budget": skipped,
+                    "extra_calls": call,
+                })
+        if rows:
+            (root / f"manifest-{day}.jsonl").write_text(
+                "\n".join(_line(row) for row in rows) + "\n",
+                encoding="utf-8",
+            )
+        ext = {
+            "type": "ext_run",
+            "t_s": self._stamp(day),
+            "b2_read": 2,
+            "b3_read": 8,
+            "cap_left": 0,
+            "v2_bytes": 100,
+            "flag_parse": "rejected" if rejected else None,
+            "no_v2_header": False,
+            "stopped": stopped,
+            "outcome": "hook_error" if hook else None,
+            "error_class": "RuntimeError" if hook else None,
+        }
+        (root / f"ext-run-{day}.jsonl").write_text(_line(ext) + "\n", encoding="utf-8")
+
+    def _commits(self, day, v2=9, scan=10):
+        out = {one: {"v2": v2, "scan": scan} for one in self._prior(day)}
+        out[day] = {"v2": v2, "scan": scan}
+        return out
+
+    def test_day_totals_hide_ids(self):
+        root = self._dir()
+        day = "20261210"
+        digest = __import__("hashlib").sha256(b"spd-144-f2-fixture").hexdigest()
+        (root / f"ext-run-{day}.jsonl").write_text("\n".join([
+            _line({
+                "type": "ext_run", "t_s": self._stamp(day, 1),
+                "b2_read": 2, "b3_read": 4, "cap_left": 1,
+                "stopped": "size", "v2_bytes": 50,
+                "note": digest, "mint": MINT_A,
+            }),
+            _line({
+                "type": "ext_run", "t_s": self._stamp(day, 2),
+                "b2_read": 1, "b3_read": 1, "cap_left": 3,
+                "stopped": "size_unknown", "v2_bytes": 80,
+                "flag_parse": "rejected", "outcome": "hook_error",
+                "no_v2_header": True,
+            }),
+            _line({
+                "type": "ext_run", "t_s": self._stamp(day, 3),
+                "b2_read": 0, "b3_read": 0, "cap_left": 0,
+                "stopped": "/tmp/not-copied", "v2_bytes": 70,
+            }),
+        ]) + "\n", encoding="utf-8")
+        report = audit_series(root)
+        day_row = report["ext_days"][day]
+        self.assertEqual(day_row["scans"], 3)
+        self.assertEqual(day_row["calls"], {"b2": 3, "b3": 5})
+        self.assertEqual(day_row["cap_left"], 4)
+        self.assertEqual(day_row["stops"], {"size": 1, "size_unknown": 1, "other": 1})
+        self.assertEqual(day_row["flag_rejected"], 1)
+        self.assertEqual(day_row["hook_errors"], 1)
+        self.assertEqual(day_row["no_v2_header"], 1)
+        self.assertEqual(day_row["v2_bytes"], 80)
+        self.assertEqual(report["ext_passes"]["hook_errors"], 1)
+        blob = json.dumps(report)
+        self.assertNotIn(MINT_A, blob)
+        self.assertNotIn(digest, blob)
+        self.assertNotIn("/tmp/not-copied", blob)
+        self.assertIsNone(re.search(r"[0-9a-fA-F]{64}", blob))
+
+    def test_verdict_pass_fail_and_unknown(self):
+        day = "20261210"
+        root = self._dir()
+        self._write_series(root, day, follow_stop="cap", skipped=2, extra=(4,))
+        for one in self._prior(day):
+            self._write_series(root, one, follow_stop=None, skipped=1, extra=(4,))
+        passed = clean_day(root, day, commits=self._commits(day))
+        self.assertEqual(passed["verdict"], "PASS")
+        self.assertEqual(passed["items"]["follow_stop"]["status"], "PASS")
+        self.assertEqual(passed["items"]["follow_stop"]["limit"], 1)
+        self.assertEqual(passed["items"]["follow_skipped_budget"]["status"], "PASS")
+        self.assertEqual(passed["items"]["extra_calls_max"]["status"], "PASS")
+        self.assertEqual(passed["items"]["commit_ratio"]["status"], "PASS")
+        blob = json.dumps(passed)
+        self.assertNotIn(MINT_A, blob)
+        self.assertIsNone(re.search(r"[0-9a-fA-F]{64}", blob))
+
+        hooked = self._dir()
+        self._write_series(hooked, day, hook=1, extra=(4,))
+        for one in self._prior(day):
+            self._write_series(hooked, one, extra=(4,))
+        self.assertEqual(clean_day(hooked, day, commits=self._commits(day))["verdict"], "FAIL")
+        self.assertEqual(clean_day(hooked, day, commits=self._commits(day))["items"]["hook_errors"]["status"], "FAIL")
+
+        stopped = self._dir()
+        self._write_series(stopped, day, stopped="size", extra=(4,))
+        for one in self._prior(day):
+            self._write_series(stopped, one, extra=(4,))
+        self.assertEqual(clean_day(stopped, day, commits=self._commits(day))["items"]["stopped"]["status"], "FAIL")
+
+        low = dict(self._commits(day))
+        low[day] = {"v2": 1, "scan": 10}
+        self.assertEqual(clean_day(root, day, commits=low)["items"]["commit_ratio"]["status"], "FAIL")
+        self.assertEqual(clean_day(root, day, commits=low)["verdict"], "FAIL")
+
+        unknown = clean_day(root, day, commits=None)
+        self.assertEqual(unknown["items"]["commit_ratio"]["status"], "UNKNOWN")
+        self.assertEqual(unknown["verdict"], "UNKNOWN")
+        self.assertNotEqual(unknown["verdict"], "PASS")
+
+        bare = self._dir()
+        self._write_series(bare, day, extra=(4,))
+        no_prior = clean_day(bare, day, commits=self._commits(day))
+        self.assertEqual(no_prior["items"]["follow_stop"]["status"], "UNKNOWN")
+        self.assertEqual(no_prior["items"]["extra_calls_median"]["status"], "UNKNOWN")
+        self.assertEqual(no_prior["verdict"], "UNKNOWN")
+
+        empty = self._dir()
+        (empty / "manifest-empty.jsonl").write_text(_line({"type": "scan", "t_s": self._stamp(day)}) + "\n", encoding="utf-8")
+        missing_ext = clean_day(empty, day, commits=self._commits(day))
+        self.assertEqual(missing_ext["items"]["hook_errors"]["status"], "UNKNOWN")
+        self.assertNotEqual(missing_ext["verdict"], "PASS")
+
+    def test_refuses_a_book_before_open(self):
+        root = self._dir()
+        with self.assertRaises(ReplayRefused):
+            clean_day(root / "positions.json", "20261210")
 
 
 if __name__ == "__main__":

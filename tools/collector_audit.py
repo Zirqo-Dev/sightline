@@ -18,6 +18,8 @@ import argparse
 import json
 import os
 import sys
+import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from tools.replay.load import BANNED_NAMES, ReplayRefused, _LOCKED_FIELD
@@ -157,6 +159,7 @@ def _empty_ext() -> dict:
         "stopped": 0,
         "flag_rejected": 0,
         "no_v2_header": 0,
+        "hook_errors": 0,
     }
 
 
@@ -176,6 +179,7 @@ def _empty_series() -> dict:
         "priced_share": {"snap_rows": 0, "priced_rows": 0, "share": None},
         "mint_24h": _empty_mint_window(),
         "ext_passes": _empty_ext(),
+        "ext_days": {},
         "skipped_death_files": 0,
         "skipped_rows": 0,
         "scan_headers": 0,
@@ -275,6 +279,8 @@ def _add_ext(report: dict, row: dict) -> None:
         block["flag_rejected"] += 1
     if row.get("no_v2_header"):
         block["no_v2_header"] += 1
+    if row.get("outcome") == "hook_error":
+        block["hook_errors"] += 1
 
 
 def audit_series(path) -> dict:
@@ -361,6 +367,7 @@ def audit_series(path) -> dict:
         "share": _share(report["priced_snap_rows"], report["snap_rows"]),
     }
     report["mint_24h"] = _mint_window(first, lookups, reserves, fallbacks)
+    report["ext_days"] = _ext_days(path)
     return report
 
 
@@ -421,6 +428,257 @@ def lst_status(path) -> dict:
     if not isinstance(doc, dict):
         raise ReplayRefused("refused: status.json is not an object")
     return _lst_counts(doc)
+
+
+def _utc_day(stamp):
+    count = _count(stamp)
+    if count is None:
+        return None
+    try:
+        return time.strftime("%Y%m%d", time.gmtime(int(count)))
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def _name_day(name: str):
+    stem = name[:-6] if name.endswith(".jsonl") else name
+    for prefix in ("ext-run-", "manifest-"):
+        if not stem.startswith(prefix):
+            continue
+        day = stem[len(prefix):].split("-", 1)[0]
+        if len(day) == 8 and day.isdigit():
+            return day
+    return None
+
+
+def _empty_ext_day() -> dict:
+    return {
+        "scans": 0,
+        "calls": {"b2": 0, "b3": 0},
+        "cap_left": 0,
+        "stops": {"size": 0, "size_unknown": 0, "other": 0},
+        "flag_rejected": 0,
+        "hook_errors": 0,
+        "no_v2_header": 0,
+        "v2_bytes": None,
+    }
+
+
+def _empty_v2_day() -> dict:
+    return {"headers": 0, "follow_stop": 0, "follow_skipped_budget": 0, "extra_calls": []}
+
+
+def _add_ext_day(days: dict, day: str, row: dict) -> None:
+    bucket = days.setdefault(day, _empty_ext_day())
+    bucket["scans"] += 1
+    b2 = _count(row.get("b2_read"))
+    b3 = _count(row.get("b3_read"))
+    left = _count(row.get("cap_left"))
+    if b2 is not None:
+        bucket["calls"]["b2"] += b2
+    if b3 is not None:
+        bucket["calls"]["b3"] += b3
+    if left is not None:
+        bucket["cap_left"] += left
+    reason = row.get("stopped")
+    if reason in ("size", "size_unknown"):
+        bucket["stops"][reason] += 1
+    elif reason:
+        bucket["stops"]["other"] += 1
+    if row.get("flag_parse") == "rejected":
+        bucket["flag_rejected"] += 1
+    if row.get("outcome") == "hook_error":
+        bucket["hook_errors"] += 1
+    if row.get("no_v2_header"):
+        bucket["no_v2_header"] += 1
+    size = row.get("v2_bytes")
+    if _finite(size) and not isinstance(size, bool) and size >= 0:
+        current = bucket["v2_bytes"]
+        bucket["v2_bytes"] = size if current is None else max(current, size)
+
+
+def _add_v2_day(days: dict, day: str, row: dict) -> None:
+    bucket = days.setdefault(day, _empty_v2_day())
+    bucket["headers"] += 1
+    if row.get("follow_stop"):
+        bucket["follow_stop"] += 1
+    skipped = _count(row.get("follow_skipped_budget"))
+    if skipped is not None:
+        bucket["follow_skipped_budget"] += skipped
+    extra = row.get("extra_calls")
+    if _finite(extra) and not isinstance(extra, bool) and extra >= 0:
+        bucket["extra_calls"].append(extra)
+
+
+def _day_bundle(path):
+    """(ext totals by day, v2 header stats by day). Counts only."""
+    ext: dict = {}
+    v2: dict = {}
+    for item in _series_files(path):
+        kind = _kind(item)
+        if kind not in {"ext_run", "manifest"}:
+            continue
+        file_day = _name_day(item.name)
+        for row in _rows(item):
+            if kind == "ext_run":
+                if row.get("type") in _SKIP_TYPES:
+                    continue
+                day = _utc_day(row.get("t_s")) or file_day
+                if day:
+                    _add_ext_day(ext, day, row)
+                continue
+            if row.get("type") != "scan":
+                continue
+            day = _utc_day(row.get("t_s")) or file_day
+            if day:
+                _add_v2_day(v2, day, row)
+    return ext, v2
+
+
+def _ext_days(path) -> dict:
+    ext, _v2 = _day_bundle(path)
+    return {day: ext[day] for day in sorted(ext)}
+
+
+def _prior_days(day: str):
+    if not isinstance(day, str) or len(day) != 8 or not day.isdigit():
+        return None
+    try:
+        start = date(int(day[:4]), int(day[4:6]), int(day[6:8]))
+    except ValueError:
+        return None
+    if start.strftime("%Y%m%d") != day:
+        return None
+    return [(start - timedelta(days=i)).strftime("%Y%m%d") for i in range(1, 8)]
+
+
+def _commit_ratio(commits, day):
+    if not isinstance(commits, dict):
+        return None
+    rec = commits.get(day)
+    if not isinstance(rec, dict):
+        return None
+    logged = _count(rec.get("v2"))
+    scans = _count(rec.get("scan"))
+    if logged is None or scans is None or scans == 0:
+        return None
+    return logged / scans
+
+
+def _status_item(status: str, **fields) -> dict:
+    item = {"status": status}
+    item.update(fields)
+    return item
+
+
+def _verdict(items: dict) -> str:
+    statuses = [item["status"] for item in items.values()]
+    if "FAIL" in statuses:
+        return "FAIL"
+    if "UNKNOWN" in statuses:
+        return "UNKNOWN"
+    return "PASS"
+
+
+def clean_day(path, day, commits=None) -> dict:
+    """One UTC day's clean-day verdict. Counts only.
+
+    commits maps YYYYMMDD to {"v2": n, "scan": n} when those commit counts
+    exist. Missing comparison data is UNKNOWN and is never reported as PASS.
+    """
+    prior = _prior_days(day)
+    ext, v2 = _day_bundle(path)
+    today_ext = ext.get(day) if isinstance(day, str) else None
+    items = {}
+    if today_ext is None or today_ext["scans"] == 0:
+        for key in ("hook_errors", "stopped", "flag_rejected", "no_v2_header"):
+            items[key] = _status_item("UNKNOWN")
+    else:
+        items["hook_errors"] = _status_item(
+            "PASS" if today_ext["hook_errors"] == 0 else "FAIL",
+            value=today_ext["hook_errors"],
+        )
+        stopped = sum(today_ext["stops"].values())
+        items["stopped"] = _status_item("PASS" if stopped == 0 else "FAIL", value=stopped)
+        items["flag_rejected"] = _status_item(
+            "PASS" if today_ext["flag_rejected"] == 0 else "FAIL",
+            value=today_ext["flag_rejected"],
+        )
+        items["no_v2_header"] = _status_item(
+            "PASS" if today_ext["no_v2_header"] == 0 else "FAIL",
+            value=today_ext["no_v2_header"],
+        )
+    prior_headers = 0
+    if prior:
+        prior_headers = sum(v2.get(one, _empty_v2_day())["headers"] for one in prior)
+    if not prior or prior_headers == 0:
+        items["follow_stop"] = _status_item("UNKNOWN")
+        items["follow_skipped_budget"] = _status_item("UNKNOWN")
+        items["extra_calls_median"] = _status_item("UNKNOWN")
+        items["extra_calls_max"] = _status_item("UNKNOWN")
+    else:
+        stop_max = max(v2.get(one, _empty_v2_day())["follow_stop"] for one in prior)
+        skip_max = max(v2.get(one, _empty_v2_day())["follow_skipped_budget"] for one in prior)
+        today_v2 = v2.get(day, _empty_v2_day())
+        items["follow_stop"] = _status_item(
+            "PASS" if today_v2["follow_stop"] <= stop_max + 1 else "FAIL",
+            value=today_v2["follow_stop"],
+            limit=stop_max + 1,
+        )
+        items["follow_skipped_budget"] = _status_item(
+            "PASS" if today_v2["follow_skipped_budget"] <= skip_max + 1 else "FAIL",
+            value=today_v2["follow_skipped_budget"],
+            limit=skip_max + 1,
+        )
+        prior_calls = []
+        for one in prior:
+            prior_calls.extend(v2.get(one, _empty_v2_day())["extra_calls"])
+        today_calls = list(today_v2["extra_calls"])
+        prior_median = _quantile(prior_calls, 0.5)
+        prior_max = max(prior_calls) if prior_calls else None
+        today_median = _quantile(today_calls, 0.5)
+        today_max = max(today_calls) if today_calls else None
+        if prior_median is None or today_median is None:
+            items["extra_calls_median"] = _status_item("UNKNOWN")
+        else:
+            items["extra_calls_median"] = _status_item(
+                "PASS" if abs(today_median - prior_median) <= 1 else "FAIL",
+                value=today_median,
+                prior=prior_median,
+            )
+        if prior_max is None or today_max is None:
+            items["extra_calls_max"] = _status_item("UNKNOWN")
+        else:
+            items["extra_calls_max"] = _status_item(
+                "PASS" if abs(today_max - prior_max) <= 1 else "FAIL",
+                value=today_max,
+                prior=prior_max,
+            )
+    ratios = []
+    ratio_known = prior is not None
+    if prior:
+        for one in prior:
+            ratio = _commit_ratio(commits, one)
+            if ratio is None:
+                ratio_known = False
+                break
+            ratios.append(ratio)
+    today_ratio = _commit_ratio(commits, day) if prior else None
+    if not ratio_known or today_ratio is None or not ratios:
+        items["commit_ratio"] = _status_item("UNKNOWN")
+    else:
+        floor = min(ratios)
+        items["commit_ratio"] = _status_item(
+            "PASS" if today_ratio >= floor else "FAIL",
+            value=today_ratio,
+            prior_min=floor,
+        )
+    return {
+        "day": day if isinstance(day, str) else None,
+        "verdict": _verdict(items),
+        "items": items,
+        "ext": today_ext if today_ext is not None else _empty_ext_day(),
+    }
 
 
 def main(argv=None) -> int:

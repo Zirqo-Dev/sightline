@@ -20,7 +20,21 @@ Logging only, and off unless the owner sets `SOLANA_DESK_COLLECT_EXT`. The files
 
 A fallback price (`fallback_price_native`, `fallback_price_usd`, with `fallback_dex_id` and `fallback_src`) is indicative only. On a no_liquidity pool it is a stale last-trade quote. It is not a reserve price, it is not `k`, and it is not written into `pools[mint]["obs"]`. `fallback_liq_usd` is not stored. v2 pool-snaps are unchanged.
 
-`ext_passes` sums the ext-run counters. `b4_fallback_present` and `b4_fallback_absent` count null-reserve B3 rows only, so their ratio is the B3 fallback share. A B2 row can still carry the same fields.
+`ext_passes` sums the ext-run counters. `b4_fallback_present` and `b4_fallback_absent` count null-reserve B3 rows only, so their ratio is the B3 fallback share. A B2 row can still carry the same fields. `hook_errors` counts rows whose `outcome` is `hook_error`.
+
+## Clean day
+
+`ext_days` is one object per UTC day from `ext-run-*.jsonl`. The day is the row's `t_s` when that is a whole-second count, otherwise the date in the file name. Each object has `scans`, `calls.b2` and `calls.b3` (sums of `b2_read` and `b3_read`, the mints included in a sent call), `cap_left`, `stops` (`size`, `size_unknown`, and `other` for any other reason without copying the text), `flag_rejected`, `hook_errors`, `no_v2_header`, and `v2_bytes` (the largest finite size that day, or null).
+
+`clean_day(path, day, commits=None)` judges one UTC day. `day` is `YYYYMMDD`. `commits`, when the counts exist, maps that key to `{"v2": n, "scan": n}`: v2-log commits and scan commits. The tool does not read git. The verdict is `PASS` only when every item is `PASS`. Any `FAIL` makes the verdict `FAIL`. Missing comparison data is `UNKNOWN`, and `UNKNOWN` is never turned into `PASS`.
+
+- `hook_errors`, `stopped`, `flag_rejected`, and `no_v2_header` pass only when that day has ext-run rows and the count is zero. No ext-run row for the day is `UNKNOWN`.
+- `follow_stop` is that day's count of manifest scan headers with `follow_stop` set, against the maximum of the prior 7 UTC days, plus 1. A prior day with no header counts as zero only when at least one of those 7 days has a header. Otherwise the item is `UNKNOWN`.
+- `follow_skipped_budget` is that day's sum against the prior 7-day daily maximum plus 1, with the same availability rule.
+- `extra_calls_median` and `extra_calls_max` are that day's per-scan median and max, each within 1 of the prior 7 days' pooled per-scan median and max. No samples on either side is `UNKNOWN`.
+- `commit_ratio` is that day's v2/scan, at least the minimum of the prior 7 daily ratios. Missing any of those eight days is `UNKNOWN`.
+
+The report does not copy mint ids.
 
 ## Mint window (counts only)
 
