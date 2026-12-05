@@ -14,6 +14,18 @@ Observation span is per mint, on snap rows with a numeric `t_s`: last minus firs
 
 The 23 Nov 2026 audit, about 22 Nov, reported 1,521 of 2,097 manifest rows `not_attempted` and without reserves, and a snap span with median 2.0 h and p90 2.01 h, with 311 of 812 snap rows carrying null reserves. Those live gaps are not fixed in this dictionary.
 
+## Group (b) files
+
+Logging only, and off unless the owner sets `SOLANA_DESK_COLLECT_EXT`. The files are `universe-snaps-*.jsonl` (B2), `long-follow-*.jsonl` (B3 and B4), and `ext-run-*.jsonl` (one row per scan). `ext-follow-state.json` is not a coverage file. This tool does not open it. None of these names start with `manifest-`, `pool-snaps-`, or `death-`.
+
+A fallback price (`fallback_price_native`, `fallback_price_usd`, with `fallback_dex_id` and `fallback_src`) is indicative only. On a no_liquidity pool it is a stale last-trade quote. It is not a reserve price, it is not `k`, and it is not written into `pools[mint]["obs"]`. `fallback_liq_usd` is not stored. v2 pool-snaps are unchanged.
+
+`ext_passes` sums the ext-run counters. `b4_fallback_present` and `b4_fallback_absent` count null-reserve B3 rows only, so their ratio is the B3 fallback share. A B2 row can still carry the same fields.
+
+## Mint window (counts only)
+
+First seen is the earliest manifest candidate `t_s` for that mint. A reserve read is a pool-snap in the next 24 h with numeric `sol` and `token` and no `error`. A fallback in that window is a numeric `fallback_price_native` or `fallback_price_usd` on a universe or long-follow row. Never looked up means no candidate in the window whose `pool_lookup` is anything but `not_attempted`. `no_price_24h` counts mints with neither a reserve read nor a fallback in the 24 h. The 60-minute lookup count uses the same lookup rule on a 60-minute window. Shares are those counts over mints. The report does not copy mint ids.
+
 ## Who each field is for
 
 | Field | Fetched for |
