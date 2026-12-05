@@ -33,12 +33,28 @@ that 38 hour gap apply only to forensics. The data-branch age check keeps
 max(15, interval/4) for every workflow.
 
 A due slot is filled by a successful schedule run, or by
-a successful workflow_dispatch whose head_branch is main. races.yml is the
-exception. A counted races run is on main, is attempt 1, and was scheduled,
-or was a workflow_dispatch whose start falls in the outside window (UTC
-hour % 3 == 2 and minute 30-44). A manual run outside that window does not
-count, and a re-run does not. Its denominator stays the frozen 12,42 grid
-(30 minutes), so races may show red. Slots earlier than the later of the
+a successful workflow_dispatch whose head_branch is main. A run that is
+still in progress covers that same slot, so a snapshot taken before the
+run finishes is not a miss. A failure does not cover a slot, and an
+in-progress run does not clear a failure streak.
+races.yml is the exception on cadence and on which runs count. The file
+cron stays 12,42 * * * *. GitHub usually skips it. The heartbeat dispatches
+races about every 3 hours, on the outside window (UTC hour % 3 == 2 and
+minute 30-44). health.json scores races on that cadence: minute 30 of
+hours 2, 5, 8, 11, 14, 17, 20, and 23. A counted races run is on main,
+is attempt 1, and was scheduled, or was a workflow_dispatch whose start
+falls in that window. A manual run outside the window does not count, and
+a re-run does not. One missed 3-hour cycle is amber. Two are red.
+races-data age uses the same 3-hour interval. The snapshot is written
+about a minute before that run's commit. A counted run that is still in
+progress, and that started within RACES_COMMIT_LAG, stands in for the
+commit only when that commit is newer than the interval plus grace plus
+the lag (240 minutes). A later start does not refresh an older commit.
+An in-progress races run covers a slot only for that same lag. A
+cancelled, skipped, or timed-out races run does not cover a slot. When
+one of those lands in the current window, the row is at least amber at
+publish time, while the slot is still inside grace. last_commit_at stays
+the commit time. A failed run is red. Slots earlier than the later of the
 workflow's created_at and
 the commit that added its file to main are ignored.
 ua-f1-data can skip a commit when a run has nothing new, so that branch is
@@ -75,10 +91,22 @@ PUBLISH_BRANCH = "health-data"
 FAILURES = {"failure", "timed_out", "startup_failure"}
 IGNORED_CONCLUSIONS = {"cancelled", "skipped", "neutral", "stale"}
 # A successful workflow_dispatch fills a slot only when head_branch is main.
-# Schedule runs fill a slot on any branch. races.yml is stricter: see
-# _filling_run_at. Its 30-minute grid is not shrunk by the 3h dispatch.
+# Schedule runs fill a slot on any branch. An in-progress run covers the
+# same slot. races.yml is stricter and is scored on RACES_SCORE_CRON, not
+# on its frozen 12,42 cron. See _counted_start.
 _FILLING_EVENTS = frozenset({"schedule", "workflow_dispatch"})
 RACES_WORKFLOW = ".github/workflows/races.yml"
+# Dispatch hours are those with hour % 3 == 2. Minute 30 is the start of
+# the outside window, so a start anywhere in that window falls in the slot.
+RACES_SCORE_CRON = "30 2,5,8,11,14,17,20,23 * * *"
+# The races-data commit lands about a minute after the health snapshot.
+# An in-progress counted run younger than this stands in for that commit,
+# and only while the real commit is newer than interval + grace + this lag.
+# The same lag caps how long an in-progress races run covers a slot.
+RACES_COMMIT_LAG = timedelta(minutes=15)
+# A dispatch that already ended this way is not coverage. Published health
+# is at least amber while that slot is still inside grace.
+_SLOT_ABORTS = frozenset({"cancelled", "skipped", "timed_out"})
 FORENSICS_WORKFLOW = ".github/workflows/run-forensics.yml"
 # Slot grace only. 08:30Z plus 14 hours is 22:30Z.
 # The data-branch age check does not use this number.
@@ -442,24 +470,20 @@ def _first_attempt(run):
     return isinstance(attempt, int) and not isinstance(attempt, bool) and attempt == 1
 
 
-def _filling_run_at(run, races=False):
-    """Time of a successful run that fills one cron slot.
+def _counted_start(run, races=False):
+    """Start time if this run is allowed to fill a slot, ignoring conclusion.
 
-    Other workflows: a successful schedule run, or a successful
-    workflow_dispatch whose head_branch is main. Schedule runs are not
-    filtered by branch.
+    Other workflows: a schedule run, or a workflow_dispatch whose
+    head_branch is main. Schedule runs are not filtered by branch.
 
-    races.yml keeps the frozen 12,42 cron. health.json scores races on that
-    30-minute grid. A live dispatch about every 3 hours does not shrink the
-    denominator, and races may show red. A races run counts only on main and
-    only on attempt 1. A scheduled run counts. A workflow_dispatch counts
-    only when its start is inside in_dispatch_window. A manual run outside
-    that window does not count, and a re-run does not.
+    races.yml is scored on RACES_SCORE_CRON (every 3 hours), not on the
+    frozen 12,42 cron. A races run counts only on main and only on attempt
+    1. A scheduled run counts. A workflow_dispatch counts only when its
+    start is inside in_dispatch_window. A manual run outside that window
+    does not count, and a re-run does not.
     """
     event = run.get("event")
     if event not in _FILLING_EVENTS:
-        return None
-    if run.get("conclusion") != "success":
         return None
     if races:
         if run.get("head_branch") != "main" or not _first_attempt(run):
@@ -475,15 +499,102 @@ def _filling_run_at(run, races=False):
     return parse_time(run.get("at"))
 
 
-def _slot_covered(slot, newer, runs, races=False):
-    """A filling run covers this slot and not the newer one."""
+def _filling_run_at(run, races=False):
+    """Time of a successful run that fills one cron slot.
+
+    Successes only. The forensics success-gap check uses this. An in-progress
+    run covers a slot via _covering_run_at and does not count as a success.
+    """
+    if run.get("conclusion") != "success":
+        return None
+    return _counted_start(run, races=races)
+
+
+def _covering_run_at(run, races=False, now=None):
+    """Time of a success, or of a young in-progress run, that covers a slot.
+
+    An empty conclusion is still in progress. It covers the slot a success
+    would cover, so a snapshot taken before the run finishes is not a miss.
+    A races run that has been in progress longer than RACES_COMMIT_LAG does
+    not cover. A failure, a cancel, a skip, and a timeout do not cover.
+    """
+    conclusion = run.get("conclusion")
+    if conclusion == "success":
+        return _counted_start(run, races=races)
+    if conclusion not in (None, ""):
+        return None
+    at = _counted_start(run, races=races)
+    if at is None:
+        return None
+    if races and now is not None and (at > now or now - at > RACES_COMMIT_LAG):
+        return None
+    return at
+
+
+def _races_commit_hold(runs, now, commit_at, interval, grace):
+    """Start of a young in-progress counted races run, or None.
+
+    The health snapshot is taken while that run is still going. The
+    races-data commit lands about a minute later. The start stands in for
+    the commit only when that commit is newer than interval + grace +
+    RACES_COMMIT_LAG, and only for RACES_COMMIT_LAG after the start. A new
+    start does not refresh a commit older than that. last_commit_at is
+    unchanged.
+    """
+    if commit_at is None or interval is None or grace is None:
+        return None
+    if now - commit_at >= timedelta(minutes=interval + grace) + RACES_COMMIT_LAG:
+        return None
+    held = None
+    for run in runs:
+        if run.get("conclusion") not in (None, ""):
+            continue
+        at = _counted_start(run, races=True)
+        if at is None or at > now or now - at > RACES_COMMIT_LAG:
+            continue
+        if held is None or at > held:
+            held = at
+    return held
+
+
+def _slot_covered(slot, newer, runs, races=False, now=None):
+    """A covering run covers this slot and not the newer one."""
     start = slot - SLOT_SKEW
     end = None if newer is None else newer - SLOT_SKEW
     for run in runs:
-        at = _filling_run_at(run, races=races)
+        at = _covering_run_at(run, races=races, now=now)
         if at is None or at < start:
             continue
         if end is not None and at >= end:
+            continue
+        return True
+    return False
+
+
+def _open_slot_aborted(crons, runs, now, grace, races=False):
+    """True when the newest slot is inside grace and a counted run there aborted.
+
+    Cancelled, skipped, and timed-out runs are not coverage. health.json is
+    published minutes after the races dispatch, while that slot is still
+    inside grace, so the abort has to count now. A success or a young
+    in-progress run in the same window still covers the slot.
+    """
+    if not races or not crons or grace is None:
+        return False
+    slots = recent_slots(crons, now, 1)
+    if not slots:
+        return False
+    slot = slots[0]
+    if now > slot + timedelta(minutes=grace):
+        return False
+    if _slot_covered(slot, None, runs, races=races, now=now):
+        return False
+    start = slot - SLOT_SKEW
+    for run in runs:
+        if run.get("conclusion") not in _SLOT_ABORTS:
+            continue
+        at = _counted_start(run, races=races)
+        if at is None or at < start:
             continue
         return True
     return False
@@ -517,10 +628,12 @@ def missed_count(crons, runs, now, created_at=None, races=False, workflow_file=N
     """How many newest due slots have no filling run.
 
     A filling run is a successful schedule run, or a successful
-    workflow_dispatch whose head_branch is main. races.yml counts a run on
-    main only when it is attempt 1, and only when it was scheduled or its
-    workflow_dispatch start is inside the outside window. The 30-minute grid
-    stays the denominator.
+    workflow_dispatch whose head_branch is main. A run still in progress
+    covers the same slot. A races run covers only for RACES_COMMIT_LAG.
+    races.yml counts a run on main only when it is
+    attempt 1, and only when it was scheduled or its workflow_dispatch
+    start is inside the outside window. Pass RACES_SCORE_CRON for races so
+    the denominator is the 3-hour dispatch, not the frozen 12,42 cron.
 
     Slots earlier than created_at are ignored. Callers pass the slot baseline:
     the later of the workflow created_at and the main add-commit. A file that
@@ -544,7 +657,7 @@ def missed_count(crons, runs, now, created_at=None, races=False, workflow_file=N
         if now <= slot + grace_td:
             continue
         newer = slots[index - 1] if index else None
-        if _slot_covered(slot, newer, runs, races=races):
+        if _slot_covered(slot, newer, runs, races=races, now=now):
             break
         count += 1
     return count
@@ -748,9 +861,14 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
     for spec in ordered:
         runs = _sort_runs(runs_by_file.get(spec["file"]) or [])
         crons = list(spec.get("crons") or [])
-        interval = interval_minutes(tuple(crons))
+        # The file cron stays on the row. races.yml is scored on the 3-hour
+        # dispatch cadence, because GitHub usually skips 12,42.
+        races = spec.get("file") == RACES_WORKFLOW
+        score_crons = [RACES_SCORE_CRON] if races else crons
+        interval = interval_minutes(tuple(score_crons))
         # Slot grace is 14 hours for forensics only. The data-branch age
-        # check keeps the usual quarter-interval grace for every workflow.
+        # check keeps the usual quarter-interval grace for every workflow,
+        # including races on the 3-hour cadence.
         grace = grace_minutes(interval, spec.get("file"))
         branch_grace = grace_minutes(interval)
         latest = runs[0] if runs else None
@@ -761,6 +879,10 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
         if branch_name:
             commit_at = parse_time((branch_commits or {}).get(branch_name))
             fresh_at = _freshness(commit_at, runs, bool(spec.get("noop_commit")))
+            if races:
+                held = _races_commit_hold(runs, now, commit_at, interval, branch_grace)
+                if held is not None and (fresh_at is None or held > fresh_at):
+                    fresh_at = held
             age = None if fresh_at is None else (now - fresh_at).total_seconds() / 60.0
             branch_level = _branch_level(age, interval, branch_grace)
             branch = {
@@ -775,12 +897,14 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
         # created_at can be the pull-request branch. Expect slots only from
         # the later of that time and the commit that added the file to main.
         baseline = _slot_baseline(spec.get("created_at"), spec.get("main_added_at"))
-        # races.yml stays on the 12,42 grid. Do not score it on the 3h dispatch.
-        races = spec.get("file") == RACES_WORKFLOW
         missed = missed_count(
-            crons, runs, now, baseline, races=races, workflow_file=spec.get("file"),
+            score_crons, runs, now, baseline, races=races, workflow_file=spec.get("file"),
         )
         level = miss_level(missed, interval, not runs)
+        # A races dispatch that already aborted is amber at publish time.
+        # The slot grace has not expired yet, and the next publish is hours away.
+        if level is None and _open_slot_aborted(score_crons, runs, now, grace, races=races):
+            level = "amber"
         # No run yet, and no slot has come due since the baseline.
         waiting = bool(crons) and not runs and baseline is not None and missed == 0
         # A forensics day is missed when the last counted success is older
