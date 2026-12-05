@@ -1,5 +1,5 @@
 {
- "at": "2026-12-05T21:14:29Z",
+ "at": "2026-12-05T23:14:58Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -113,10 +113,9 @@
    "policy_short": "c1b89ed4",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~511d5cf7",
-   "reserve_ada": 8880.02,
-   "reserve_qty": 267845519841248,
-   "asof": "2026-12-05T02:35:54Z",
-   "stale": true
+   "reserve_ada": 9495.36,
+   "reserve_qty": 251761227397688,
+   "asof": "2026-12-05T13:05:27Z"
   },
   {
    "ticker": "COCK",
@@ -201,10 +200,9 @@
    "policy_short": "e7c77b27",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~d494ef2a",
-   "reserve_ada": 9299.5,
-   "reserve_qty": 5485223,
-   "asof": "2026-12-04T15:57:00Z",
-   "stale": true
+   "reserve_ada": 8720.21,
+   "reserve_qty": 5863183,
+   "asof": "2026-12-05T02:48:44Z"
   },
   {
    "ticker": "STRIKE",
@@ -284,14 +282,14 @@
    "policy_short": "e7c77b27",
    "rank": 9,
    "unit_source": "listed",
-   "last_checked": "2026-12-05T11:14:31Z"
+   "last_checked": "2026-12-05T23:14:58Z"
   },
   {
    "ticker": "CLOVE",
    "policy_short": "c1b89ed4",
    "rank": 10,
    "unit_source": "listed",
-   "last_checked": "2026-12-05T11:14:31Z"
+   "last_checked": "2026-12-05T23:14:58Z"
   }
  ],
  "skipped": [
@@ -301,25 +299,20 @@
   }
  ],
  "coverage": {
-  "NIGHT": {
-   "read": 0,
-   "complete": false,
-   "pools": 0
-  },
   "SOLADA": {
-   "read": 0,
+   "read": 15,
    "complete": false,
-   "skipped": "budget"
+   "pools": 1
   },
   "CLOVE": {
-   "read": 0,
+   "read": 16,
    "complete": false,
-   "skipped": "budget"
+   "pools": 1
   },
   "STRIKE": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "IAG": {
    "read": 0,
@@ -345,10 +338,14 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "NIGHT": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "NIGHT",
   "SOLADA",
   "CLOVE",
   "STRIKE",
@@ -356,9 +353,10 @@
   "MIN",
   "ASCEND",
   "COCK",
-  "SNEK"
+  "SNEK",
+  "NIGHT"
  ],
- "koios_calls": 4,
+ "koios_calls": 9,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
