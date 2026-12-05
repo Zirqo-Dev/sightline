@@ -1153,6 +1153,24 @@ def _guard(root):
     )
 
 
+def _ensure_origin_main():
+    """CI checks out the pull request commit only, so origin/main may be absent."""
+    probe = subprocess.run(
+        ["git", "rev-parse", "--verify", "--quiet", "refs/remotes/origin/main"],
+        cwd=str(REPO), capture_output=True,
+    )
+    if probe.returncode == 0:
+        return
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    fetched = subprocess.run(
+        ["git", "fetch", "--depth=1", "origin", "main:refs/remotes/origin/main"],
+        cwd=str(REPO), capture_output=True, text=True, env=env,
+    )
+    if fetched.returncode != 0:
+        raise AssertionError("could not fetch origin/main\n" + fetched.stderr)
+
+
 class Workflow(_Env):
     def test_workflow_diff_is_one_insertion(self):
         path = REPO / ".github" / "workflows" / "solana-desk-scan.yml"
@@ -1162,6 +1180,7 @@ class Workflow(_Env):
         start = text.index("- name: Run scanner")
         end = text.index("- name:", start + len("- name: Run scanner"))
         self.assertIn(needle, text[start:end])
+        _ensure_origin_main()
         diff = subprocess.check_output(
             ["git", "diff", "origin/main", "--", ".github/workflows/solana-desk-scan.yml"],
             cwd=str(REPO), text=True,
