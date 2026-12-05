@@ -1,6 +1,6 @@
 {
  "cfg_version": "v1-v6.5",
- "last_run_ts": 1796432437,
+ "last_run_ts": 1796434232,
  "voids": [
   {
    "ts": "2026-11-28T20:30:29Z",
@@ -705,82 +705,12 @@
  ],
  "books": {
   "F": {
-   "cash": 0.1810547127381047,
-   "open": {
-    "F-20261205T0100-5mvmpump": {
-     "entry": 0.0015282822121420474,
-     "peak": 0.0015282822121420474,
-     "steps": 0,
-     "liq0": 159.8607,
-     "opened": 1796432437,
-     "frac": 1.0,
-     "last_mark": 0.0015282822121420474,
-     "stale": 0,
-     "no_route_count": 0,
-     "mint": "5mvmiqDTDRu6UEyo3ux8MMsYZyd4SD77UiEJ4BHApump",
-     "symbol": "Jesus",
-     "tokens": 327164705594,
-     "run_id": "20261205T0100",
-     "why": "pass",
-     "book": "F",
-     "pnl": 0.0,
-     "gross_pnl": 0.0,
-     "entry_haircut": 0.006779492731074385,
-     "entry_cost": 0.5033997463655372,
-     "cost_model": "v3-exit-aware",
-     "cost_model_started_at": "2026-10-29T00:30:25Z",
-     "outage_day": "2026-12-05",
-     "outage_share": 0.0,
-     "obs_v": 1,
-     "entry_sol_reserve": 159.8607,
-     "entry_token_reserve": 121102910.0,
-     "entry_k": 19359595964.637,
-     "entry_reserve_error": null,
-     "last_sol_reserve": 159.8607,
-     "last_token_reserve": 121102910.0,
-     "last_k": 19359595964.637,
-     "last_reserve_error": null,
-     "reserve_snaps": [
-      {
-       "t": "2026-12-05T01:00:37Z",
-       "sol": 159.8607,
-       "token": 121102910.0,
-       "k": 19359595964.637,
-       "pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw"
-      }
-     ],
-     "entry_pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw",
-     "pool_created_at": "2026-12-04T23:21:00Z",
-     "pool_age_at_entry_s": 5977.0,
-     "graduated_pump": true,
-     "boost_window": false,
-     "entry_quote_out": 327164705594,
-     "entry_quote_px": 0.0015282822121420474,
-     "entry_quote_impact": 0.0037229554566966783,
-     "entry_quote_error": null,
-     "max_price_held": 0.0015282822121420474,
-     "min_price_held": 0.0015282822121420474,
-     "max_price_held_pct": 0.0,
-     "min_price_held_pct": 0.0
-    }
-   },
+   "cash": 0.49547423371329147,
+   "open": {},
    "fills_day": "2026-12-05",
    "fills_today": 4,
-   "realized_pnl": -23.728795552437308,
+   "realized_pnl": -23.917775777827657,
    "closed": [
-    {
-     "id": "F-20261028T1400-Cd5npump",
-     "mint": "Cd5n31W4nCxEXQwQCfHUNDZ3WMwurVTW3Zrsp5Xqpump",
-     "symbol": "Nipple",
-     "opened": 1793196029,
-     "closed": 1793197825,
-     "entry": 0.002025000405493776,
-     "exit_px": 2.114956188506864e-05,
-     "why": "liquidity_pulled",
-     "pnl": -0.497323998,
-     "pct": -98.97,
-     "why_entered": "pass"
-    },
     {
      "id": "F-20261028T1400-cwZWpump",
      "mint": "cwZWgCeYgF1ygo2MedxY6bgpr2EbiWZx8ZGjsRUpump",
@@ -16558,6 +16488,73 @@
      "min_price_held": 9.117312985745201e-05,
      "max_price_held_pct": 0.0,
      "min_price_held_pct": -48.4233
+    },
+    {
+     "id": "F-20261205T0100-5mvmpump",
+     "mint": "5mvmiqDTDRu6UEyo3ux8MMsYZyd4SD77UiEJ4BHApump",
+     "symbol": "Jesus",
+     "opened": 1796432437,
+     "closed": 1796434232,
+     "entry": 0.0015282822121420474,
+     "exit_px": 0.0009823153552474576,
+     "why": "hard_stop",
+     "pnl": -0.188980225,
+     "gross_pnl": -0.178621086,
+     "pct": -37.54,
+     "gross_pct": -35.72,
+     "why_entered": "pass",
+     "cost_model": "v3-exit-aware",
+     "cost_model_started_at": "2026-10-29T00:30:25Z",
+     "outage_share": 0.0,
+     "outage_day": "2026-12-05",
+     "obs_v": 1,
+     "entry_sol_reserve": 159.8607,
+     "entry_token_reserve": 121102910.0,
+     "entry_k": 19359595964.637,
+     "entry_reserve_error": null,
+     "exit_sol_reserve": 128.5034,
+     "exit_token_reserve": 147110701.0,
+     "exit_k": 18904225254.8834,
+     "exit_reserve_error": null,
+     "last_sol_reserve": 128.5034,
+     "last_token_reserve": 147110701.0,
+     "last_k": 18904225254.8834,
+     "last_reserve_error": null,
+     "reserve_snaps": [
+      {
+       "t": "2026-12-05T01:00:37Z",
+       "sol": 159.8607,
+       "token": 121102910.0,
+       "k": 19359595964.637,
+       "pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw"
+      },
+      {
+       "t": "2026-12-05T01:30:32Z",
+       "sol": 128.5034,
+       "token": 147110701.0,
+       "k": 18904225254.8834,
+       "pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw"
+      }
+     ],
+     "entry_pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw",
+     "exit_pool": "4jLeMJztRFHUNqbz1ejVFT8dMtMm1QUMgRUqHwgevRZw",
+     "same_pool": true,
+     "pool_created_at": "2026-12-04T23:21:00Z",
+     "pool_age_at_entry_s": 5977.0,
+     "graduated_pump": true,
+     "boost_window": false,
+     "entry_quote_out": 327164705594,
+     "entry_quote_px": 0.0015282822121420474,
+     "entry_quote_impact": 0.0037229554566966783,
+     "entry_quote_error": null,
+     "exit_quote_out": 321378914,
+     "exit_quote_px": 0.0009823153552474576,
+     "exit_quote_impact": 0.015076099301378093,
+     "exit_quote_error": null,
+     "max_price_held": 0.0015282822121420474,
+     "min_price_held": 0.0009823153552474576,
+     "max_price_held_pct": 0.0,
+     "min_price_held_pct": -35.7242
     }
    ],
    "would_halt": [
@@ -16599,7 +16596,7 @@
     }
    ],
    "peak_equity": 14.455376100048777,
-   "realized_gross": -19.18830154398246
+   "realized_gross": -19.366922629982458
   },
   "R": {
    "cash": 0.35808560091488506,
