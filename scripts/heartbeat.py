@@ -794,7 +794,7 @@ def _expected_off(state, path):
     return state == EXPECTED_OFF_STATE and path in EXPECTED_OFF
 
 
-def _status(miss, branch_level, failures, disable_red, days, state, waiting, expected_off):
+def _status(miss, branch_level, failures, disable_red, days, state, waiting, expected_off=False):
     if expected_off:
         return DISABLED_ROW
     if state in DISABLED_STATES or miss == "red" or branch_level == "red" or failures >= 1 or disable_red:
