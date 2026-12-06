@@ -1,11 +1,11 @@
 {
- "at": "2026-12-05T23:12:35Z",
+ "at": "2026-12-06T01:12:44Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14289978,
+ "height": 14291347,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 73.159058,
+ "ada_balance": 69.891433,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 320001754207,
@@ -32,7 +32,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 45981850,
+  "COCK": 45956850,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -59,7 +59,7 @@
   "MEPE": 11750000945496,
   "MISS": 5000000,
   "MSNEK": 8285367129130,
-  "NIGHT": 1514718784815,
+  "NIGHT": 1514975224766,
   "NSNEK": 3127235605656,
   "NVL": 2,
   "NightBringer": 11158478,
@@ -129,7 +129,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 45981850,
+  "COCK": 45956850,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -156,7 +156,7 @@
   "MEPE": 11750000945496,
   "MISS": 5000000,
   "MSNEK": 8285367129130,
-  "NIGHT": 1514718784815,
+  "NIGHT": 1514975224766,
   "NSNEK": 3127235605656,
   "NVL": 2,
   "NightBringer": 11158478,
@@ -329,7 +329,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 45981850
+   "qty": 45956850
   },
   {
    "token": "COCKLOCK",
@@ -464,7 +464,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1514718784815
+   "qty": 1514975224766
   },
   {
    "token": "NSNEK",
@@ -15364,43 +15364,23 @@
    "closed_at": "2026-12-05T15:44:53Z",
    "filled_token": "COCK",
    "filled_qty": 18052
+  },
+  "1ca129d7ee#0": {
+   "ref_short": "1ca129d7ee#0",
+   "token": "COCK",
+   "qty_raw": 25000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "1ca129d7ee",
+   "opened_at": "2026-12-05T23:20:01Z",
+   "own_stake": true,
+   "closed_tx": "284d4cd4c8",
+   "closed_at": "2026-12-05T23:20:01Z",
+   "filled_token": "NIGHT",
+   "filled_qty": 256439951
   }
  },
  "rows": [
-  {
-   "time": "2026-11-14T23:23:40Z",
-   "tx_short": "2d27ddedbb",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 202690000,
-   "ada_leg": 202.69,
-   "counterparty_tag": null,
-   "order_ref_short": "2d27ddedbb#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-14T23:24:04Z",
-   "tx_short": "02662f6dfc",
-   "kind": "order_fill",
-   "token": "FLOW",
-   "qty": 549864781,
-   "ada_leg": 202.69,
-   "counterparty_tag": null,
-   "order_ref_short": "2d27ddedbb#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-14T23:35:53Z",
-   "tx_short": "d76c8b1abf",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 77690000,
-   "ada_leg": 77.69,
-   "counterparty_tag": null,
-   "order_ref_short": "d76c8b1abf#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-14T23:36:06Z",
    "tx_short": "e03fe548db",
@@ -47151,6 +47131,38 @@
    "order_ref_short": "693fff6c3f#0",
    "order_status": "filled",
    "sold": "ADA"
+  },
+  {
+   "time": "2026-12-05T23:20:01Z",
+   "tx_short": "1ca129d7ee",
+   "kind": "order_open",
+   "token": "COCK",
+   "qty": 25000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "1ca129d7ee#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-05T23:20:01Z",
+   "tx_short": "1ca129d7ee",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.267625,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-05T23:20:01Z",
+   "tx_short": "284d4cd4c8",
+   "kind": "order_fill",
+   "token": "NIGHT",
+   "qty": 256439951,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "order_ref_short": "1ca129d7ee#0",
+   "order_status": "filled",
+   "sold": "COCK"
   }
  ],
  "capped": false,
@@ -47161,7 +47173,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 6,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
