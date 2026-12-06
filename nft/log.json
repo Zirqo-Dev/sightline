@@ -1,29 +1,315 @@
 {
   "schema_version": 2,
   "desk": "nft",
-  "asof": "2026-11-05T13:34:37-05:00",
-  "headline": "5 Nov Desk pass: TMO ALERT (within 48h of mint; owners/top10 kills); Vaultlings+Suited floor kills → pass; WFit auction reveal + mint mid-late Nov; PERPs Cardano confirmed via perpsquad.com",
+  "asof": "2026-12-06T17:43:08-05:00",
+  "headline": "2026-12-06: No call. Best total is CyberKongz Genesis 18 but it is above band with a 55% bid gap; Qubit Cats 14 trades mostly off OpenSea. ETH $1,445.",
   "levels": {
-    "pudgy-penguins": "pass",
-    "courtyard": "pass",
-    "retardio-cousins-classic": "pass",
-    "argonauts": "pass",
-    "beezie": "pass",
-    "claus": "pass",
-    "credits": "pass",
-    "cambria-charters": "pass",
-    "birds-marfa": "pass",
-    "milady-maker": "pass",
-    "hypurr": "pass",
-    "frontonauts": "pass"
+    "qubit-cats": "watch",
+    "cyberkongz": "watch",
+    "hooja": "watch",
+    "officialmutantape": "watch"
   },
-  "kill_lines": {},
-  "paper_actions": [],
-  "followups": [
-    "next routine: Nightly learning brief at 2026-11-05T21:45:00-05:00"
+  "kill_lines": {
+    "qubit-cats": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade.",
+    "cyberkongz": "Floor holds while the top offer stays more than 40% under it at the Dec 13 grade (lift with no bid = distribution), or floor back under 0.80.",
+    "hooja": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000.",
+    "officialmutantape": "Floor under 0.13 ETH or owners under 662 (Dec 2 level)."
+  },
+  "paper_actions": [
+    "watch row W2-001 qubit-cats @ 0.0107 ETH floor (shadow, not a ticket), grade 2026-12-13",
+    "watch row W2-002 cyberkongz @ 1.175 ETH floor (shadow, not a ticket), grade 2026-12-13",
+    "watch row W2-003 hooja @ 0.0322 ETH floor (shadow, not a ticket), grade 2026-12-13",
+    "watch row W2-004 officialmutantape @ 0.163 ETH floor (shadow, not a ticket), grade 2026-12-13"
   ],
-  "sources": "CryptoSlam, OpenSea, GlintLore, Blockscout, Magic Eden, Wayup, X (public market data only)",
+  "rules_added": [
+    "Promo- or contest-driven demand ends at the deadline: do not credit low listings or floor strength until the promo window has closed and owners hold or rise for 48h after it."
+  ],
+  "followups": [
+    "grade Spacerz on 2026-12-09",
+    "grade seeyaarar: Unicorn GP > CyberThrone on 2026-12-10",
+    "grade anonchain: Dark Agents sweep of 50 on 2026-12-12",
+    "grade Qubit Cats on 2026-12-13"
+  ],
+  "sources": "CryptoSlam, OpenSea, Magic Eden, Coinbase spot, X public reads (public market data only)",
   "runs": [
+    {
+      "asof": "2026-12-06T14:05:00-05:00",
+      "tape": "2026-12-06T14:05:00-05:00",
+      "type": "all-chain scan",
+      "headline": "2026-12-06: No call. Best total is CyberKongz Genesis 18 but it is above band with a 55% bid gap; Qubit Cats 14 trades mostly off OpenSea. ETH $1,445.",
+      "levels": {
+        "qubit-cats": "watch",
+        "cyberkongz": "watch",
+        "hooja": "watch",
+        "officialmutantape": "watch"
+      },
+      "watchlist": [
+        {
+          "name": "Qubit Cats",
+          "slug": "qubit-cats",
+          "chain": "ethereum",
+          "status": "watch",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "scores": {
+            "attention": 4,
+            "liquidity": 2,
+            "holders": 2,
+            "community": 2,
+            "team_ip": 2,
+            "macro_fit": 2
+          },
+          "total": 14,
+          "kill": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade.",
+          "today": "Free mint 10k, 5/wallet, minted out ~2h after 2:29 AM ET launch. Cats sit in hash-locked vaults; key is a browser JSON file; must unvault (irreversible) to trade on OpenSea, so OS shows only 75 owners / 32 listed. Main market is the project's own: single source. Botted + batch-mint tools."
+        },
+        {
+          "name": "CyberKongz Genesis",
+          "slug": "cyberkongz",
+          "chain": "ethereum",
+          "status": "watch",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "scores": {
+            "attention": 3,
+            "liquidity": 1,
+            "holders": 4,
+            "community": 4,
+            "team_ip": 4,
+            "macro_fit": 2
+          },
+          "total": 18,
+          "kill": "Floor holds while the top offer stays more than 40% under it at the Dec 13 grade (lift with no bid = distribution), or floor back under 0.80.",
+          "today": "Floor 0.8 -> 1.175 on 3 sales, offer 0.532 (55% gap), 20 listed. Thin book lift, not a bid. Above band."
+        },
+        {
+          "name": "Hooja",
+          "slug": "hooja",
+          "chain": "robinhood",
+          "status": "watch",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "scores": {
+            "attention": 2,
+            "liquidity": 3,
+            "holders": 2,
+            "community": 3,
+            "team_ip": 3,
+            "macro_fit": 1
+          },
+          "total": 14,
+          "kill": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000.",
+          "today": "Floor back to 0.0322 (0.0255 Dec 3), offer 0.03 tight, but owners 1,162 -> 1,023 since Dec 2."
+        },
+        {
+          "name": "Mutant Broker Apes",
+          "slug": "officialmutantape",
+          "chain": "robinhood",
+          "status": "watch",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "scores": {
+            "attention": 2,
+            "liquidity": 2,
+            "holders": 2,
+            "community": 3,
+            "team_ip": 3,
+            "macro_fit": 1
+          },
+          "total": 13,
+          "kill": "Floor under 0.13 ETH or owners under 662 (Dec 2 level).",
+          "today": "0.32 (Dec 2) -> 0.163; flat 3 days, owners 662 -> 681; offer gap 23%."
+        }
+      ],
+      "chains": [
+        {
+          "chain": "Ethereum",
+          "status": "alive",
+          "detail": "alive",
+          "sales_24h_usd": 1328376,
+          "wash_pct": 1.9,
+          "buyers": 1392,
+          "tx": 4791,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Still the only broad-buyer chain (1,392 buyers, wash 1.9%). CS 24h -25% vs Dec 5 night. Fresh flow is the quantum-safe free-mint meta (Qubit Cats); Dark Agents bleeding (floor 0.0039)."
+        },
+        {
+          "chain": "Bitcoin/Ordinals",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 8680790,
+          "wash_pct": 0.1,
+          "buyers": 696,
+          "tx": 1097,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Headline $8.68M almost unchanged from Dec 5 ($8.91M) and was a phantom BRC-20 row then; rows not re-decomposed today (stale breakdown). Ordinals markets not rechecked."
+        },
+        {
+          "chain": "Solana",
+          "status": "quiet",
+          "detail": "quiet",
+          "sales_24h_usd": 261410,
+          "wash_pct": 1.4,
+          "buyers": 1834,
+          "tx": 15663,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "15,663 tx vs 1,834 buyers = pack/game rows. ME top-20 secondary 611 SOL (~$37.6k). Mad Lads 9.04 / offer 8.33; Retardio Cousins 0.38 / 0.37 (61 tx). No young name with fresh buyers."
+        },
+        {
+          "chain": "Cardano",
+          "status": "dead",
+          "detail": "quiet dead",
+          "sales_24h_usd": 3135,
+          "wash_pct": 0,
+          "buyers": 70,
+          "tx": 214,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "$3.1k/24h, 70 buyers. No live bid read (jpg.store blocked Dec 5, not retried). No bids = no call."
+        },
+        {
+          "chain": "Base",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 3506379,
+          "wash_pct": 82.6,
+          "buyers": 109,
+          "tx": 31905,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "CS wash 82.6% and 109 buyers vs 31,905 tx; CS Base row nearly identical to Dec 5 night (possible stale feed). OpenSea top-10 only 3.7 ETH / 73 sales; Gribbits floor 0.04, 8 sales."
+        },
+        {
+          "chain": "Polygon",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 112871,
+          "wash_pct": 0,
+          "buyers": 1177,
+          "tx": 8312,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Courtyard card flow (OS 8,781 Courtyard sales of 8,846 top-10). Off desk."
+        },
+        {
+          "chain": "Robinhood Chain",
+          "status": "alive",
+          "detail": "alive cooling",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Still where young names launch, but reveals are dumping (Spacerz floor -15% d/d, listings 261->435+; Owltopia owners -265). Scoreboard leaders Clawlings and Sack of Chaos are dust floors (<0.0001 ETH). Single source (OpenSea)."
+        },
+        {
+          "chain": "Abstract",
+          "status": "dead",
+          "detail": "dead",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Top-10 0.71 ETH / 22 sales; Abstract Eggs 12 sales at 0.0295."
+        },
+        {
+          "chain": "ApeChain",
+          "status": "dead",
+          "detail": "dead",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "0 sales on all top-10 by 7d volume."
+        },
+        {
+          "chain": "Berachain",
+          "status": "dead",
+          "detail": "dead",
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "7 sales, ~0 volume across top-10."
+        },
+        {
+          "chain": "Avalanche",
+          "status": "dead",
+          "detail": "dead",
+          "sales_24h_usd": 537,
+          "wash_pct": 0,
+          "buyers": 23,
+          "tx": 65,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "$537 CS; OpenSea only Castle Crush game items."
+        },
+        {
+          "chain": "Immutable",
+          "status": "quiet",
+          "detail": "off desk gaming",
+          "sales_24h_usd": 316905,
+          "wash_pct": 0,
+          "buyers": 0,
+          "tx": 7416,
+          "last_checked": "2026-12-06T14:05:00-05:00",
+          "note": "Game items; CS row identical to Dec 5 to the cent = stale feed."
+        },
+        {
+          "chain": "Other venues",
+          "status": "quiet",
+          "last_checked": "2026-12-06T14:05:00-05:00"
+        }
+      ],
+      "macro": {
+        "eth_usd": 1444.66,
+        "btc_usd": 46083,
+        "sol_usd": 61.59,
+        "ada_usd": 0.1287,
+        "source": "Coinbase spot 2026-12-06 ~2:00 PM ET (CoinGecko 429)"
+      },
+      "grades": {
+        "graded": "Nov 29 test-day notes",
+        "tally": "right 5 / wrong 1 / unclear 2",
+        "results": [
+          {
+            "name": "Suited Ape Society",
+            "grade": "right",
+            "then": "floor 0.7879 / offer 0.606 / owners 720",
+            "now": "floor 0.379 / offer 0.283 / owners 722 / 173 listed"
+          },
+          {
+            "name": "TMO: Initiates",
+            "grade": "right",
+            "then": "0.062 / 0.0535 / owners 1152",
+            "now": "0.05699 / 0.051 / owners 1125"
+          },
+          {
+            "name": "Vaultlings",
+            "grade": "wrong",
+            "then": "0.2099 / 0.158 / owners 745 / 130 listed",
+            "now": "0.1365 / 0.108 / owners 734 / 112 listed"
+          },
+          {
+            "name": "FrenZz",
+            "grade": "right",
+            "then": "0.0057",
+            "now": "0.00094 (-83%), owners 681 -> 640"
+          },
+          {
+            "name": "Syndicate",
+            "grade": "unclear",
+            "then": "0.049 / 0.046 / owners 1004 / 146 listed",
+            "now": "0.054 / 0.0466 / owners 779 / 292 listed"
+          },
+          {
+            "name": "PERPs",
+            "grade": "unclear",
+            "then": "not minted",
+            "now": "not checked (slug unknown)"
+          },
+          {
+            "name": "Companions by WFit",
+            "grade": "right",
+            "then": "0.02099 / 17% listed",
+            "now": "0.0135 (-36%)"
+          },
+          {
+            "name": "Digital Humans",
+            "grade": "right",
+            "then": "0.022",
+            "now": "0.0126 (-43%)"
+          }
+        ]
+      },
+      "paper_open": [],
+      "paper_watch": [
+        "W2-001 qubit-cats",
+        "W2-002 cyberkongz",
+        "W2-003 hooja",
+        "W2-004 officialmutantape"
+      ],
+      "research_only": true
+    },
     {
       "asof": "2026-11-05T13:34:09-05:00",
       "tape": "2026-11-05T13:34:09-05:00",
@@ -161,7 +447,7 @@
           "buyers": 8704,
           "tx": 27370,
           "last_checked": "2026-10-28T13:24:00-04:00",
-          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X @cydelmg claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
+          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X [handle] claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
         },
         {
           "chain": "Base",
@@ -257,7 +543,7 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
@@ -418,7 +704,7 @@
           "buyers": 8704,
           "tx": 27370,
           "last_checked": "2026-10-28T13:24:00-04:00",
-          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X @cydelmg claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
+          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X [handle] claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
         },
         {
           "chain": "Base",
@@ -514,7 +800,7 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
@@ -675,7 +961,7 @@
           "buyers": 8704,
           "tx": 27370,
           "last_checked": "2026-10-28T13:24:00-04:00",
-          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X @cydelmg claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
+          "note": "CS 28 Oct $3.35M, wash 64%, 8,704 buyers. Courtyard house/pack flow (X [handle] claims Courtyard $13.8M 7d, single-source). quiet_for_desk stands."
         },
         {
           "chain": "Base",
@@ -771,7 +1057,7 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama). 28 Oct: no fresh read; shutdown date 15 Dec unchanged per book (stale since 8 Oct)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
@@ -1033,13 +1319,13 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
           "status": "emerging_unconfirmed",
           "last_checked": "2026-10-19T07:43:00-04:00",
-          "note": "New venue, first logged 19 Oct tape from my own X pass (@GrafinkaVi: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
+          "note": "New venue, first logged 19 Oct tape from my own X pass ([handle]: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
         }
       ],
       "paper_open": [],
@@ -1283,13 +1569,13 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
           "status": "emerging_unconfirmed",
           "last_checked": "2026-10-19T07:43:00-04:00",
-          "note": "New venue, first logged 19 Oct tape from my own X pass (@GrafinkaVi: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
+          "note": "New venue, first logged 19 Oct tape from my own X pass ([handle]: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
         }
       ],
       "paper_open": [],
@@ -1533,13 +1819,13 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
           "status": "emerging_unconfirmed",
           "last_checked": "2026-10-19T07:43:00-04:00",
-          "note": "New venue, first logged 19 Oct tape from my own X pass (@GrafinkaVi: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
+          "note": "New venue, first logged 19 Oct tape from my own X pass ([handle]: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:41 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
         }
       ],
       "paper_open": [],
@@ -1783,13 +2069,13 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         },
         {
           "chain": "HyperEVM (Hyperliquid)",
           "status": "emerging_unconfirmed",
           "last_checked": "2026-10-19T07:55:00-04:00",
-          "note": "New venue, first logged 19 Oct tape from my own X pass (@GrafinkaVi: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:50 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
+          "note": "New venue, first logged 19 Oct tape from my own X pass ([handle]: Hypurr floor +25%, one buyer took 11 for ~$190k, claim). Not on the CryptoSlam chain table. OpenSea slug hypurr-hyperevm 07:50 ET: floor 221.9 HYPE (~$17.5k at HYPE $78.94), best listings 221.9/221.9/222, top collection offer 195 WHYPE ([addr]; [addr] has 8 units at 188), 3,391 owners; 24h 32 sales, priced ~179 rising to ~230 plus one 4,000 HYPE sale, so ~10.4k HYPE (~$820k); OS 1d field 331.17 is ETH-denominated (~$800k), consistent. But only 8 buyers vs 22 sellers and two wallets ([addr] 14, [addr] 11) took 25 of 32. One collection, one venue, two-wallet sweep: not alive until a second venue and a broader buyer base agree."
         }
       ],
       "paper_open": [],
@@ -2014,7 +2300,7 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         }
       ],
       "paper_open": [],
@@ -2239,7 +2525,7 @@
           "chain": "Abstract",
           "status": "dead_closing",
           "last_checked": "2026-10-08T07:45:00-04:00",
-          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake @ChainAbsrtact claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
+          "note": "Igloo shuts the chain 15 Dec 2026; bridge assets off via official Migration Hub (migrate.abs.xyz) or native bridge (3h delay). Not on CS chain table. Fake [handle] claims an Oct 20 date: scam. ~$76M still bridged (CoinDesk/DefiLlama)."
         }
       ],
       "paper_open": [
@@ -2249,6 +2535,10 @@
     }
   ],
   "history": [
+    {
+      "asof": "2026-11-05T13:34:09-05:00",
+      "headline": "5 Nov Desk pass: TMO ALERT (within 48h of mint; owners/top10 kills); Vaultlings+Suited floor kills → pass; WFit auction reveal + mint mid-late Nov; PERPs Cardano confirmed via perpsquad.com"
+    },
     {
       "asof": "2026-11-04T13:20:00-05:00",
       "headline": "4 Nov Desk pass: TMO mint today (first stage 3:00pm ET) ALERT; schedule read from OS drops API"
