@@ -5,15 +5,21 @@ commit time on a workflow's data branch. Writes a public health document:
 workflow names, times, and statuses only. The publish target is health-data.
 main, desk-data, races-data, and ua-f1-data are refused.
 
-Status, worst wins:
+Status, worst wins. A workflow whose Actions state is disabled_manually
+is the exception: the row status is disabled and its detail is expected.
+missed_count stays on that row. The row is left out of the roll-up, so it
+does not turn the overall status red, and it is not green. A missing
+state is not that signal. A late or missing enabled job still counts, and
+so does disabled_inactivity.
   red   two missed cron slots in a row (or one, when the cadence is a day
         or longer, or the workflow has never run), any consecutive failure,
         a data branch older than twice its interval plus grace, a workflow
-        state of disabled_inactivity or disabled_manually, or 10 or fewer
-        days until GitHub's 60-day schedule auto-disable
+        state of disabled_inactivity, or 10 or fewer days until GitHub's
+        60-day schedule auto-disable
   amber one missed slot on a cadence under a day, a data branch older than
         its interval plus grace, or 11 to 20 days left before auto-disable
   green otherwise
+  disabled  Actions state disabled_manually only. Expected off.
 
 The auto-disable clock is the last commit on main. Runs do not reset it,
 and commits on data branches do not either. The expected interval is the
@@ -118,6 +124,11 @@ CONCLUSIONS = FAILURES | IGNORED_CONCLUSIONS | {"success", "action_required", "i
 SLOT_SKEW = timedelta(minutes=2)
 DAY_MINUTES = 24 * 60
 DISABLED_STATES = {"disabled_inactivity", "disabled_manually"}
+# GitHub's workflow state. Only a manual disable is expected off.
+# Inactivity disable stays red. No state at all is not this signal.
+EXPECTED_OFF_STATE = "disabled_manually"
+DISABLED_ROW = "disabled"
+EXPECTED_DETAIL = "expected"
 WAITING_FOR_FIRST = "waiting for first scheduled run"
 _NFT_LANES = ("ethereum", "base")
 _FLAG_FIELDS = {
@@ -778,6 +789,8 @@ def _clean_state(value):
 
 
 def _status(miss, branch_level, failures, disable_red, days, state, waiting):
+    if state == EXPECTED_OFF_STATE:
+        return DISABLED_ROW
     if state in DISABLED_STATES or miss == "red" or branch_level == "red" or failures >= 1 or disable_red:
         return "red"
     warn_disable = days is not None and RED_WITHIN_DAYS < days <= AMBER_WITHIN_DAYS
@@ -917,6 +930,12 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
         name = spec.get("name") or spec["file"]
         if not _NAME_OK.match(name):
             name = os.path.splitext(os.path.basename(spec["file"]))[0]
+        if state == EXPECTED_OFF_STATE:
+            detail = EXPECTED_DETAIL
+        elif waiting:
+            detail = WAITING_FOR_FIRST
+        else:
+            detail = None
         rows.append({
             "name": name,
             "file": spec["file"],
@@ -933,12 +952,15 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
             "days_until_disable": days,
             "disable_red": disable_red,
             "state": state,
-            "detail": WAITING_FOR_FIRST if waiting else None,
+            "detail": detail,
             "data_branch": branch,
         })
     rank = {"green": 0, "amber": 1, "red": 2}
     overall = "green"
     for row in rows:
+        # Manual disable stays on the row. It does not color the roll-up.
+        if row["status"] not in rank:
+            continue
         if rank[row["status"]] > rank[overall]:
             overall = row["status"]
     # Flags are an extra field. They do not change this status.
@@ -1004,7 +1026,7 @@ def assert_public(doc):
             _reject("workflow row has unexpected fields")
         if not _NAME_OK.match(row["name"]) or not _FILE_OK.match(row["file"]):
             _reject("workflow name or file is not public metadata")
-        if row["status"] not in ("green", "amber", "red"):
+        if row["status"] not in ("green", "amber", "red", DISABLED_ROW):
             _reject("has a bad workflow status")
         for key in ("last_run_at",):
             if row[key] is not None and not _ISO_OK.match(row[key]):
@@ -1024,7 +1046,10 @@ def assert_public(doc):
             _reject("has a bad miss count")
         if row["state"] is not None and row["state"] not in _STATES:
             _reject("has a bad workflow state")
-        if row["detail"] not in (None, WAITING_FOR_FIRST):
+        if row["status"] == DISABLED_ROW:
+            if row["state"] != EXPECTED_OFF_STATE or row["detail"] != EXPECTED_DETAIL:
+                _reject("disabled is only for a manual disable")
+        elif row["detail"] not in (None, WAITING_FOR_FIRST):
             _reject("has a bad detail")
         if not isinstance(row["consecutive_failures"], int) or isinstance(row["consecutive_failures"], bool):
             _reject("has a bad failure count")

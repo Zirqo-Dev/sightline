@@ -74,6 +74,32 @@ for (const state of ["green", "red", "stale", "empty"]) {
   });
 }
 
+test("health strip disabled at 360x800", async ({ page }) => {
+  const strip = await openStrip(page, "disabled");
+  await expect(strip.locator(".health-overall strong")).toHaveText("green");
+  await expect(strip.locator(".health-overall strong")).toHaveClass(/is-green/);
+  const off = strip.locator(".health-chip.is-disabled");
+  await expect(off).toHaveCount(1);
+  await expect(off.locator(".st")).toHaveText("disabled");
+  await expect(off.locator(".nm")).toHaveText("lst count");
+  await expect(off.locator(".age")).toHaveText("6 missed");
+  await expect(off.locator(".wait")).toHaveText("expected");
+  await expect(off).not.toHaveClass(/is-green/);
+  await expect(off).not.toHaveClass(/is-red/);
+  const color = await off.locator(".st").evaluate((el) => getComputedStyle(el).color);
+  expect(color).toBe("rgb(132, 142, 156)");
+  const sizes = await off.evaluate((el) => {
+    return [".st", ".nm", ".age", ".wait"].map((sel) => parseFloat(getComputedStyle(el.querySelector(sel)).fontSize));
+  });
+  for (const size of sizes) expect(size).toBeGreaterThanOrEqual(12);
+  await expect(strip.locator(".health-chip.is-green .st")).toHaveText("green");
+  await assertFit(page, strip);
+  await page.screenshot({
+    path: path.join(outDir, "health-strip-disabled.png"),
+    fullPage: false,
+  });
+});
+
 test("missing or unparseable generated_at is stale", async ({ page }) => {
   for (const state of ["nodate", "badtime"]) {
     const strip = await openStrip(page, state);

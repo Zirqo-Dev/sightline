@@ -92,6 +92,8 @@ svg text{font-family:"DM Mono",ui-monospace,monospace}
 .health-overall .is-green,.health-chip.is-green .st{color:var(--up)}
 .health-overall .is-amber,.health-chip.is-amber .st{color:var(--amb)}
 .health-overall .is-red,.health-chip.is-red .st{color:var(--dn)}
+.health-overall .is-disabled,.health-chip.is-disabled .st{color:var(--mute)}
+.health-chip.is-disabled{flex-wrap:wrap;border-color:rgba(132,142,156,.75);color:var(--mute)}
 .health-strip{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-width:100%}
 .health-strip li{margin:0;padding:0;max-width:100%}
 .health-chip{
