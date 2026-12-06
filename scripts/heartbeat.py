@@ -5,15 +5,22 @@ commit time on a workflow's data branch. Writes a public health document:
 workflow names, times, and statuses only. The publish target is health-data.
 main, desk-data, races-data, and ua-f1-data are refused.
 
-Status, worst wins:
+Status, worst wins. Expected off is one path, lst-count.yml, and only
+when its Actions state is disabled_manually. That row is status disabled,
+detail expected, and the roll-up skips it. missed_count stays on the row.
+Any other manual disable stays red. Its failure streak, stale data
+branch, and the 60-day auto-disable clock still apply. A missing state
+is not expected off. If no row is enabled, overall is red.
   red   two missed cron slots in a row (or one, when the cadence is a day
         or longer, or the workflow has never run), any consecutive failure,
         a data branch older than twice its interval plus grace, a workflow
-        state of disabled_inactivity or disabled_manually, or 10 or fewer
-        days until GitHub's 60-day schedule auto-disable
+        state of disabled_inactivity or disabled_manually outside the
+        expected-off set, 10 or fewer days until GitHub's 60-day schedule
+        auto-disable, or no enabled row
   amber one missed slot on a cadence under a day, a data branch older than
         its interval plus grace, or 11 to 20 days left before auto-disable
-  green otherwise
+  green otherwise, and at least one enabled row
+  disabled  lst-count.yml with Actions state disabled_manually. Expected off.
 
 The auto-disable clock is the last commit on main. Runs do not reset it,
 and commits on data branches do not either. The expected interval is the
@@ -118,6 +125,11 @@ CONCLUSIONS = FAILURES | IGNORED_CONCLUSIONS | {"success", "action_required", "i
 SLOT_SKEW = timedelta(minutes=2)
 DAY_MINUTES = 24 * 60
 DISABLED_STATES = {"disabled_inactivity", "disabled_manually"}
+# Drop the path from this set to stop treating that manual disable as expected.
+EXPECTED_OFF = frozenset({".github/workflows/lst-count.yml"})
+EXPECTED_OFF_STATE = "disabled_manually"
+DISABLED_ROW = "disabled"
+EXPECTED_DETAIL = "expected"
 WAITING_FOR_FIRST = "waiting for first scheduled run"
 _NFT_LANES = ("ethereum", "base")
 _FLAG_FIELDS = {
@@ -777,7 +789,14 @@ def _clean_state(value):
     return None
 
 
-def _status(miss, branch_level, failures, disable_red, days, state, waiting):
+def _expected_off(state, path):
+    """Manual disable counts as expected only for a path in EXPECTED_OFF."""
+    return state == EXPECTED_OFF_STATE and path in EXPECTED_OFF
+
+
+def _status(miss, branch_level, failures, disable_red, days, state, waiting, expected_off=False):
+    if expected_off:
+        return DISABLED_ROW
     if state in DISABLED_STATES or miss == "red" or branch_level == "red" or failures >= 1 or disable_red:
         return "red"
     warn_disable = days is not None and RED_WITHIN_DAYS < days <= AMBER_WITHIN_DAYS
@@ -917,10 +936,17 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
         name = spec.get("name") or spec["file"]
         if not _NAME_OK.match(name):
             name = os.path.splitext(os.path.basename(spec["file"]))[0]
+        expected_off = _expected_off(state, spec["file"])
+        if expected_off:
+            detail = EXPECTED_DETAIL
+        elif waiting:
+            detail = WAITING_FOR_FIRST
+        else:
+            detail = None
         rows.append({
             "name": name,
             "file": spec["file"],
-            "status": _status(level, branch_level, failures, disable_red, days, state, waiting),
+            "status": _status(level, branch_level, failures, disable_red, days, state, waiting, expected_off),
             "last_run_at": iso(last_at),
             "last_conclusion": _clean_conclusion(latest.get("conclusion")) if latest else None,
             "last_event": _clean_event(latest.get("event")) if latest else None,
@@ -933,14 +959,21 @@ def build_health(workflows, runs_by_file, branch_commits, now, main_commit_at=No
             "days_until_disable": days,
             "disable_red": disable_red,
             "state": state,
-            "detail": WAITING_FOR_FIRST if waiting else None,
+            "detail": detail,
             "data_branch": branch,
         })
     rank = {"green": 0, "amber": 1, "red": 2}
     overall = "green"
+    enabled = 0
     for row in rows:
+        if row["status"] == DISABLED_ROW:
+            continue
+        enabled += 1
         if rank[row["status"]] > rank[overall]:
             overall = row["status"]
+    # Nothing enabled is not a healthy pipeline. Empty config is the same.
+    if enabled == 0:
+        overall = "red"
     # Flags are an extra field. They do not change this status.
     flags = health_flags(nft_status, prefilter_run, now=now)
     return {
@@ -1004,7 +1037,7 @@ def assert_public(doc):
             _reject("workflow row has unexpected fields")
         if not _NAME_OK.match(row["name"]) or not _FILE_OK.match(row["file"]):
             _reject("workflow name or file is not public metadata")
-        if row["status"] not in ("green", "amber", "red"):
+        if row["status"] not in ("green", "amber", "red", DISABLED_ROW):
             _reject("has a bad workflow status")
         for key in ("last_run_at",):
             if row[key] is not None and not _ISO_OK.match(row[key]):
@@ -1024,7 +1057,10 @@ def assert_public(doc):
             _reject("has a bad miss count")
         if row["state"] is not None and row["state"] not in _STATES:
             _reject("has a bad workflow state")
-        if row["detail"] not in (None, WAITING_FOR_FIRST):
+        if row["status"] == DISABLED_ROW:
+            if row["state"] != EXPECTED_OFF_STATE or row["file"] not in EXPECTED_OFF or row["detail"] != EXPECTED_DETAIL:
+                _reject("disabled is only for an expected manual disable")
+        elif row["detail"] not in (None, WAITING_FOR_FIRST):
             _reject("has a bad detail")
         if not isinstance(row["consecutive_failures"], int) or isinstance(row["consecutive_failures"], bool):
             _reject("has a bad failure count")

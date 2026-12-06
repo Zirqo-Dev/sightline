@@ -214,18 +214,183 @@ class Cases(unittest.TestCase):
         self.assertEqual(row["status"], "red")
         self.assertEqual(doc["status"], "red")
 
-    def test_disabled_state_is_red(self):
+    def test_inactivity_disable_stays_red(self):
         item = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
-        for state in ("disabled_inactivity", "disabled_manually"):
-            item["state"] = state
-            doc = health(
-                [item],
-                {DESK: [run(-5), run(-35)]},
-                {"desk-data": at(timedelta(minutes=-4))},
-            )
-            row = doc["workflows"][0]
-            self.assertEqual(row["state"], state)
+        item["state"] = "disabled_inactivity"
+        doc = health(
+            [item],
+            {DESK: [run(-5), run(-35)]},
+            {"desk-data": at(timedelta(minutes=-4))},
+        )
+        row = doc["workflows"][0]
+        self.assertEqual(row["state"], "disabled_inactivity")
+        self.assertEqual(row["status"], "red")
+        self.assertEqual(doc["status"], "red")
+        self.assertIsNone(row["detail"])
+
+    def test_manual_disable_is_expected_and_not_overall_red(self):
+        # The enabled job is on time. The other job was switched off and its
+        # missed slots keep climbing. That row stays disabled, not green.
+        desk = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
+        desk["state"] = "active"
+        off = spec(".github/workflows/lst-count.yml", "lst count", ["17 * * * *"])
+        off["state"] = "disabled_manually"
+        doc = health(
+            [desk, off],
+            {
+                DESK: [run(-5), run(-35)],
+                off["file"]: [run(-60 * 30)],
+            },
+            {"desk-data": at(timedelta(minutes=-4))},
+        )
+        rows = {row["file"]: row for row in doc["workflows"]}
+        disabled = rows[off["file"]]
+        self.assertEqual(disabled["state"], "disabled_manually")
+        self.assertEqual(disabled["status"], "disabled")
+        self.assertEqual(disabled["detail"], "expected")
+        self.assertNotEqual(disabled["status"], "green")
+        self.assertGreaterEqual(disabled["missed_count"], 2)
+        self.assertTrue(disabled["missed_slot"])
+        self.assertEqual(rows[DESK]["status"], "green")
+        self.assertNotEqual(doc["status"], "red")
+        self.assertEqual(doc["status"], "green")
+        heartbeat.assert_public(doc)
+        self.assertEqual(heartbeat.EXPECTED_OFF, frozenset({".github/workflows/lst-count.yml"}))
+
+    def test_no_enabled_row_is_red(self):
+        # A lone expected-off row, and an empty workflow list, are not green.
+        off = spec(".github/workflows/lst-count.yml", "lst count", ["17 * * * *"])
+        off["state"] = "disabled_manually"
+        covered = health(
+            [off],
+            {off["file"]: [run(-5 - 60 * i) for i in range(6)]},
+        )
+        self.assertEqual(covered["workflows"][0]["missed_count"], 0)
+        self.assertEqual(covered["workflows"][0]["status"], "disabled")
+        self.assertEqual(covered["workflows"][0]["detail"], "expected")
+        self.assertEqual(covered["status"], "red")
+        heartbeat.assert_public(covered)
+        empty = health([], {})
+        self.assertEqual(empty["workflows"], [])
+        self.assertEqual(empty["status"], "red")
+        heartbeat.assert_public(empty)
+
+    def test_other_manual_disable_stays_red_beside_a_healthy_job(self):
+        # races.yml and the desk scan are not in the expected-off set.
+        # A failed run and a stale races-data branch stay on those rows.
+        healthy = spec(".github/workflows/pages.yml", "pages", [])
+        healthy["state"] = "active"
+        races = spec(RACES, "wallet races", ["12,42 * * * *"], "races-data")
+        races["state"] = "disabled_manually"
+        desk = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
+        desk["state"] = "disabled_manually"
+        doc = health(
+            [healthy, races, desk],
+            {
+                healthy["file"]: [run(-30, "success", "push")],
+                RACES: [run(-30, "failure"), run(-240, "failure")],
+                DESK: [run(-5, "failure"), run(-35, "failure")],
+            },
+            {
+                "races-data": at(timedelta(hours=-12)),
+                "desk-data": at(timedelta(minutes=-4)),
+            },
+        )
+        rows = {row["file"]: row for row in doc["workflows"]}
+        self.assertEqual(rows[healthy["file"]]["status"], "green")
+        for path in (RACES, DESK):
+            row = rows[path]
+            self.assertEqual(row["state"], "disabled_manually")
             self.assertEqual(row["status"], "red")
+            self.assertNotEqual(row["status"], "disabled")
+            self.assertIsNone(row["detail"])
+            self.assertGreaterEqual(row["consecutive_failures"], 1)
+            self.assertIsInstance(row["days_until_disable"], int)
+            self.assertFalse(row["disable_red"])
+        self.assertTrue(rows[RACES]["data_branch"]["stale"])
+        self.assertEqual(rows[RACES]["data_branch"]["name"], "races-data")
+        self.assertNotEqual(doc["status"], "green")
+        self.assertEqual(doc["status"], "red")
+
+    def test_manual_disable_outside_expected_set_stays_red(self):
+        item = spec(".github/workflows/other-count.yml", "other count", ["17 * * * *"])
+        item["state"] = "disabled_manually"
+        doc = health(
+            [item],
+            {item["file"]: [run(-5), run(-65), run(-125), run(-185), run(-245), run(-305)]},
+        )
+        row = doc["workflows"][0]
+        self.assertNotIn(item["file"], heartbeat.EXPECTED_OFF)
+        self.assertEqual(row["status"], "red")
+        self.assertNotEqual(row["status"], "disabled")
+        self.assertIsNone(row["detail"])
+        self.assertEqual(row["consecutive_failures"], 0)
+        self.assertEqual(doc["status"], "red")
+
+    def test_late_or_missing_enabled_job_stays_red_beside_a_manual_disable(self):
+        off = spec(".github/workflows/lst-count.yml", "lst count", ["17 * * * *"])
+        off["state"] = "disabled_manually"
+        missing = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
+        missing["state"] = "active"
+        late = spec(".github/workflows/daily-status.yml", "Daily status", ["40 0 * * *"])
+        late["state"] = "active"
+        doc = health(
+            [missing, off],
+            {DESK: [], off["file"]: [run(-60 * 30)]},
+            {"desk-data": at(timedelta(minutes=-4))},
+        )
+        rows = {row["file"]: row for row in doc["workflows"]}
+        self.assertEqual(rows[off["file"]]["status"], "disabled")
+        self.assertGreaterEqual(rows[off["file"]]["missed_count"], 1)
+        self.assertEqual(rows[DESK]["status"], "red")
+        self.assertGreaterEqual(rows[DESK]["missed_count"], 1)
+        self.assertEqual(doc["status"], "red")
+        late_doc = health(
+            [late, off],
+            {
+                late["file"]: [{"at": at(timedelta(days=-1, minutes=50)), "conclusion": "success", "event": "schedule"}],
+                off["file"]: [run(-60 * 30)],
+            },
+        )
+        late_rows = {row["file"]: row for row in late_doc["workflows"]}
+        self.assertEqual(late_rows[late["file"]]["status"], "red")
+        self.assertGreaterEqual(late_rows[late["file"]]["missed_count"], 1)
+        self.assertEqual(late_rows[off["file"]]["status"], "disabled")
+        self.assertEqual(late_doc["status"], "red")
+
+    def test_missing_state_is_not_treated_as_disabled(self):
+        # No Actions state, and a file that is not in the workflow list.
+        # Neither is expected off. A late enabled job is still red.
+        unnamed = spec(".github/workflows/lst-count.yml", "lst count", ["17 * * * *"])
+        self.assertNotIn("state", unnamed)
+        active = spec(DESK, "Solana desk scan", ["*/30 * * * *"])
+        active["state"] = "active"
+        doc = health(
+            [unnamed, active],
+            {unnamed["file"]: [], DESK: [run(-75)]},
+        )
+        rows = {row["file"]: row for row in doc["workflows"]}
+        self.assertIsNone(rows[unnamed["file"]]["state"])
+        self.assertNotEqual(rows[unnamed["file"]]["status"], "disabled")
+        self.assertEqual(rows[unnamed["file"]]["status"], "red")
+        self.assertIsNone(rows[unnamed["file"]]["detail"])
+        self.assertEqual(rows[DESK]["status"], "red")
+        self.assertEqual(doc["status"], "red")
+        ghost = ".github/workflows/not-in-config.yml"
+        present = spec(DESK, "Solana desk scan", ["*/30 * * * *"], "desk-data")
+        quiet = health(
+            [present],
+            {DESK: [run(-5), run(-35)], ghost: []},
+            {"desk-data": at(timedelta(minutes=-4))},
+        )
+        self.assertEqual([row["file"] for row in quiet["workflows"]], [DESK])
+        self.assertEqual(quiet["workflows"][0]["status"], "green")
+        self.assertNotEqual(quiet["status"], "red")
+        forged = json.loads(json.dumps(doc))
+        forged["workflows"][0]["status"] = "disabled"
+        forged["workflows"][0]["detail"] = "expected"
+        with self.assertRaises(ValueError):
+            heartbeat.assert_public(forged)
 
     def test_disable_warning_is_amber_before_the_red_window(self):
         quiet = spec(".github/workflows/pages.yml", "pages", [])

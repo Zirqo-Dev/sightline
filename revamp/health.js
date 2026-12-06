@@ -1,8 +1,10 @@
 /* Pipeline health strip. Reads health.json from the health-data branch.
-   Screenshot states (?health=green|red|empty) are fixtures. A missing file
-   stays empty: this script never invents a count, age, or status. */
+   Screenshot states (?health=green|red|disabled|empty) are fixtures. A missing file
+   stays empty: this script never invents a count, age, or status.
+   A row status of disabled is expected off. It is not green and not red. */
 (function (root) {
-  var STATUSES = { green: 1, amber: 1, red: 1 };
+  var OVERALL = { green: 1, amber: 1, red: 1 };
+  var ROW = { green: 1, amber: 1, red: 1, disabled: 1 };
   var URL = "https://raw.githubusercontent.com/Zirqo-Dev/sightline/health-data/health.json";
 
   function esc(s) {
@@ -85,6 +87,22 @@
         workflows: [row("Solana desk scan", "green", 12, stamp)]
       };
     }
+    if (kind === "disabled") {
+      return {
+        generated_at: iso(stamp),
+        status: "green",
+        workflows: [
+          row("Solana desk scan", "green", 12, stamp),
+          {
+            name: "lst count",
+            status: "disabled",
+            last_run_at: iso(stamp - 8 * 24 * 60 * 60000),
+            detail: "expected",
+            missed_count: 6
+          }
+        ]
+      };
+    }
     return null;
   }
   function empty() {
@@ -92,22 +110,28 @@
       '<p class="health-empty">Pipeline health is not published yet.</p></section>';
   }
   function render(doc, now) {
-    if (!doc || typeof doc !== "object" || !STATUSES[doc.status] || !Array.isArray(doc.workflows)) {
+    if (!doc || typeof doc !== "object" || !OVERALL[doc.status] || !Array.isArray(doc.workflows)) {
       return empty();
     }
     var generated = Date.parse(doc.generated_at);
     var known = isFinite(generated);
     var stale = !known || (now - generated) > 6 * 60 * 60 * 1000;
     var overall = stale ? "red" : doc.status;
+    var offCount = 0;
     var chips = doc.workflows.filter(function (item) {
-      return item && STATUSES[item.status] && item.name;
+      return item && ROW[item.status] && item.name;
     }).map(function (item) {
-      var label = item.status + " " + item.name + " " + (item.detail || ageLabel(item.last_run_at, now));
+      if (item.status === "disabled") offCount += 1;
+      var missed = item.status === "disabled" && typeof item.missed_count === "number";
+      var missedText = missed ? item.missed_count + " missed" : "";
+      var ageText = missed ? missedText : (item.detail ? "" : ageLabel(item.last_run_at, now));
+      var spoken = item.detail ? item.detail + (missedText ? " " + missedText : "") : (missedText || ageLabel(item.last_run_at, now));
+      var label = item.status + " " + item.name + " " + spoken;
       var wait = item.detail ? '<span class="wait">' + esc(item.detail) + "</span>" : "";
       return '<li><div class="health-chip is-' + esc(item.status) + '" role="group" aria-label="' + esc(label) + '">' +
         '<span class="st">' + esc(item.status) + "</span>" +
         '<span class="nm">' + esc(item.name) + "</span>" +
-        '<span class="age">' + esc(item.detail ? "" : ageLabel(item.last_run_at, now)) + "</span>" +
+        '<span class="age">' + esc(ageText) + "</span>" +
         wait +
         "</div></li>";
     }).join("");
@@ -121,8 +145,10 @@
     var body = chips
       ? '<ul class="health-strip">' + chips + "</ul>"
       : '<p class="health-empty">No workflow rows in this health file.</p>';
+    var offNote = offCount > 0 ? '<span class="off">, ' + offCount + " off</span>" : "";
     return '<section id="pipeline-health" class="health" aria-label="Pipeline health">' +
-      '<p class="health-overall">Pipeline <strong class="is-' + esc(overall) + '">' + esc(overall) + "</strong></p>" +
+      '<p class="health-overall">Pipeline <strong class="is-' + esc(overall) + '">' + esc(overall) + "</strong>" +
+      offNote + "</p>" +
       note + body + "</section>";
   }
 
