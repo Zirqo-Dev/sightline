@@ -117,9 +117,11 @@
     var known = isFinite(generated);
     var stale = !known || (now - generated) > 6 * 60 * 60 * 1000;
     var overall = stale ? "red" : doc.status;
+    var offCount = 0;
     var chips = doc.workflows.filter(function (item) {
       return item && ROW[item.status] && item.name;
     }).map(function (item) {
+      if (item.status === "disabled") offCount += 1;
       var missed = item.status === "disabled" && typeof item.missed_count === "number";
       var missedText = missed ? item.missed_count + " missed" : "";
       var ageText = missed ? missedText : (item.detail ? "" : ageLabel(item.last_run_at, now));
@@ -143,8 +145,10 @@
     var body = chips
       ? '<ul class="health-strip">' + chips + "</ul>"
       : '<p class="health-empty">No workflow rows in this health file.</p>';
+    var offNote = offCount > 0 ? '<span class="off">, ' + offCount + " off</span>" : "";
     return '<section id="pipeline-health" class="health" aria-label="Pipeline health">' +
-      '<p class="health-overall">Pipeline <strong class="is-' + esc(overall) + '">' + esc(overall) + "</strong></p>" +
+      '<p class="health-overall">Pipeline <strong class="is-' + esc(overall) + '">' + esc(overall) + "</strong>" +
+      offNote + "</p>" +
       note + body + "</section>";
   }
 

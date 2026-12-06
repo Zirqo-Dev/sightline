@@ -78,6 +78,9 @@ test("health strip disabled at 360x800", async ({ page }) => {
   const strip = await openStrip(page, "disabled");
   await expect(strip.locator(".health-overall strong")).toHaveText("green");
   await expect(strip.locator(".health-overall strong")).toHaveClass(/is-green/);
+  await expect(strip.locator(".health-overall .off")).toHaveText(", 1 off");
+  const offSize = await strip.locator(".health-overall .off").evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(offSize).toBeGreaterThanOrEqual(12);
   const off = strip.locator(".health-chip.is-disabled");
   await expect(off).toHaveCount(1);
   await expect(off.locator(".st")).toHaveText("disabled");
