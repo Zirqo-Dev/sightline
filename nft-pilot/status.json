@@ -12,12 +12,12 @@
       "stop": "call_cap"
     },
     "ethereum": {
-      "calls": 133,
-      "pages": 1,
-      "passing": 10,
+      "calls": 280,
+      "pages": 2,
+      "passing": 7,
       "requested": true,
-      "screened": 23,
-      "stop": "pass_target"
+      "screened": 24,
+      "stop": "call_cap"
     }
   },
   "commit_sha": "ff093d4cf1bee1e510d5b84d3edd19be524e33e6",
@@ -42,9 +42,9 @@
     "gate2_window_hours": 72,
     "result": null
   },
-  "eth_usd": 1399.7,
+  "eth_usd": 1392.05952629,
   "eth_usd_runs": {
-    "chainlink": 610,
+    "chainlink": 611,
     "fallback": 2
   },
   "eth_usd_source": "chainlink",
@@ -52,7 +52,7 @@
     "liquid_tail": 0,
     "sales_truncated": 0
   },
-  "floor_passing_this_run": 10,
+  "floor_passing_this_run": 7,
   "kind": "status",
   "measured": true,
   "median_cost": 0.14833557490282906,
@@ -63,43 +63,43 @@
   "null_cost_count": 719,
   "null_cost_share": 0.3689071318624936,
   "null_cost_share_max": 0.2,
-  "opensea_calls": 333,
+  "opensea_calls": 480,
   "outage_runs": 0,
   "pace_median": 16,
   "pace_ready": true,
   "partial": false,
-  "passers_footnoted": 1,
-  "pending": 10,
+  "passers_footnoted": 0,
+  "pending": 7,
   "pending_deferred": 0,
   "pending_served": 10,
-  "ran_at": "2026-12-06T08:27:12Z",
+  "ran_at": "2026-12-06T09:27:11Z",
   "rate_limit": {
     "limit": "120",
-    "remaining": "119",
-    "reset": "1796546013"
+    "remaining": "118",
+    "reset": "1796549623"
   },
   "raw": "not_kept",
   "reason": null,
   "rejections": {
     "bidders": 1,
-    "buyers": 9,
-    "concentration": 9,
-    "contracts": 3,
+    "buyers": 7,
+    "concentration": 10,
+    "contracts": 13,
     "disabled": 0,
-    "floor": 26,
-    "gas": 9,
-    "listings": 13,
+    "floor": 49,
+    "gas": 113,
+    "listings": 37,
     "mint": 0,
-    "sales": 10,
-    "shared": 3,
-    "standard": 6
+    "sales": 14,
+    "shared": 17,
+    "standard": 14
   },
-  "rule": "v0.3 GET /api/v2/collections order_by=market_cap limit=100 max_list_pages=8 pass_target=10 max_calls=480 chains=ethereum,base pace_per_minute=60 window=7d min_sales=30 min_buyers=10 max_buyer_share=0.20 min_bidders=3 bid_band=0.85 min_listings=5 floor_usd=250 gas_ratio=0.02 min_mint_days=14 event_pages=3 truncated=flag",
+  "rule": "v0.3-eth280 GET /api/v2/collections order_by=market_cap limit=100 max_list_pages=8 pass_target=10 max_calls=480 chains=ethereum,base pace_per_minute=60 window=7d min_sales=30 min_buyers=10 max_buyer_share=0.20 min_bidders=3 bid_band=0.85 min_listings=5 floor_usd=250 gas_ratio=0.02 min_mint_days=14 event_pages=3 truncated=flag",
   "schema_version": 1,
-  "screened": 23,
+  "screened": 24,
   "status": "ok",
-  "stop": "pass_target",
+  "stop": "call_cap",
   "units": 1949,
   "unsellable_share": 0.0,
-  "verdict_footnote": "288 of 1949 units: top seller or one day above 50% of 7d sales; ETH/USD source on measured runs: 610 Chainlink, 2 fallback (fallback USD not published; costs are ETH-only)"
+  "verdict_footnote": "288 of 1949 units: top seller or one day above 50% of 7d sales; ETH/USD source on measured runs: 611 Chainlink, 2 fallback (fallback USD not published; costs are ETH-only)"
 }
