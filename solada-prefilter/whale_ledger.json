@@ -1,11 +1,11 @@
 {
- "at": "2026-12-06T13:12:01Z",
+ "at": "2026-12-06T15:13:20Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14292365,
+ "height": 14294130,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 441.037891,
+ "ada_balance": 982.119679,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 319001754207,
@@ -32,7 +32,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 45994337,
+  "COCK": 46272934,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -89,7 +89,7 @@
   "WJB": 125951481,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+f7db6b52": 168321075,
+  "f5808c+f7db6b52": 166321075,
   "fADA~47c42d": 4639030549,
   "fADA~daa59d": 4639030549,
   "tappy0352": 1,
@@ -129,7 +129,7 @@
   "CHADDY": 16848771299364,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 45994337,
+  "COCK": 46272934,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -186,7 +186,7 @@
   "WJB": 125951481,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+f7db6b52": 168321075,
+  "f5808c+f7db6b52": 166321075,
   "fADA~47c42d": 4639030549,
   "fADA~daa59d": 4639030549,
   "tappy0352": 1,
@@ -329,7 +329,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 45994337
+   "qty": 46272934
   },
   {
    "token": "COCKLOCK",
@@ -614,7 +614,7 @@
   {
    "token": "f5808c+f7db6b52",
    "policy": "f5808c2c",
-   "qty": 168321075
+   "qty": 166321075
   },
   {
    "token": "fADA~47c42d",
@@ -15416,41 +15416,23 @@
    "closed_at": "2026-12-06T04:57:22Z",
    "filled_token": "COCK",
    "filled_qty": 18735
+  },
+  "674581a2fb#0": {
+   "ref_short": "674581a2fb#0",
+   "token": "ADA",
+   "qty_raw": 204000000,
+   "ada": 204.0,
+   "status": "filled",
+   "opened_tx": "674581a2fb",
+   "opened_at": "2026-12-06T14:51:25Z",
+   "own_stake": true,
+   "closed_tx": "70da7471af",
+   "closed_at": "2026-12-06T14:51:25Z",
+   "filled_token": "COCK",
+   "filled_qty": 58404
   }
  },
  "rows": [
-  {
-   "time": "2026-11-15T03:52:03Z",
-   "tx_short": "468b4ed632",
-   "kind": "order_open",
-   "token": "MEPE",
-   "qty": 250000000000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "468b4ed632#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-15T03:52:03Z",
-   "tx_short": "468b4ed632",
-   "kind": "transfer_out",
-   "token": "ADA",
-   "qty": null,
-   "ada_leg": 1.288789,
-   "counterparty_tag": "w-71447d92"
-  },
-  {
-   "time": "2026-11-15T03:52:03Z",
-   "tx_short": "ba49937553",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 167273435,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "order_ref_short": "468b4ed632#0",
-   "order_status": "filled",
-   "sold": "MEPE"
-  },
   {
    "time": "2026-11-15T03:56:48Z",
    "tx_short": "8ff5d60834",
@@ -47201,6 +47183,38 @@
    "ada_leg": 301.658266,
    "counterparty_tag": null,
    "direction": "buy"
+  },
+  {
+   "time": "2026-12-06T14:49:49Z",
+   "tx_short": "9f4f4c58dd",
+   "kind": "lp_remove",
+   "token": "LP:minswap_v2",
+   "qty": 2000000,
+   "ada_leg": 743.501934,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2026-12-06T14:51:25Z",
+   "tx_short": "674581a2fb",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 204000000,
+   "ada_leg": 204.0,
+   "counterparty_tag": null,
+   "order_ref_short": "674581a2fb#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-06T14:51:25Z",
+   "tx_short": "70da7471af",
+   "kind": "order_fill",
+   "token": "COCK",
+   "qty": 58404,
+   "ada_leg": 204.0,
+   "counterparty_tag": null,
+   "order_ref_short": "674581a2fb#0",
+   "order_status": "filled",
+   "sold": "ADA"
   }
  ],
  "capped": false,
@@ -47211,7 +47225,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 6,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
