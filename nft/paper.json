@@ -121,9 +121,17 @@
           "owners": 75,
           "listed": "32",
           "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.00697,
+          "offer": 0.0022,
+          "owners": 78,
+          "listed": "50",
+          "note": "daily mark from os-2026-12-07.json"
         }
       ],
-      "shadow_pct": 0.0,
+      "shadow_pct": -34.86,
       "shadow": true
     },
     {
@@ -167,9 +175,17 @@
           "owners": 542,
           "listed": "20",
           "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.999,
+          "offer": 0.589,
+          "owners": 542,
+          "listed": "20",
+          "note": "daily mark from os-2026-12-07.json"
         }
       ],
-      "shadow_pct": 0.0,
+      "shadow_pct": -14.98,
       "shadow": true
     },
     {
@@ -213,9 +229,17 @@
           "owners": 1023,
           "listed": "286",
           "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.0287,
+          "offer": 0.0249,
+          "owners": 996,
+          "listed": "293",
+          "note": "daily mark from os-2026-12-07.json"
         }
       ],
-      "shadow_pct": 0.0,
+      "shadow_pct": -10.87,
       "shadow": true
     },
     {
@@ -259,6 +283,106 @@
           "owners": 681,
           "listed": "160",
           "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.15,
+          "offer": 0.118,
+          "owners": 681,
+          "listed": "167",
+          "note": "daily mark from os-2026-12-07.json"
+        }
+      ],
+      "shadow_pct": -7.98,
+      "shadow": true
+    },
+    {
+      "id": "W2-005",
+      "ticker": "pocket-dragons",
+      "name": "Pocket Dragons",
+      "status": "watch",
+      "chain": "ethereum",
+      "band": "$50-500 (floor ~$186)",
+      "opened_at": "2026-12-07T14:00:00-05:00",
+      "grade_on": "2026-12-14",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.1268,
+        "top_offer_eth": 0.109,
+        "owners": 402,
+        "listed": "186",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-07.json (~1:50-2:00 PM ET Dec 7); single source"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 4,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 17,
+      "max": 30,
+      "failure_mode": "Floor is held up by the team's buyback pool (about 12 ETH per a holder post, unverified) and burn-for-rewards; when the pool or burn rewards stop, support goes. 402 owners for 1,650 = concentrated (about 4 each). Already about 4.4x from the 0.029 mint (R1: no ticket right after a pump). 11.3% listed is past the 10% distribution line (rule 8). OpenSea only; CoinGecko has no page.",
+      "target": "Floor 0.16 with top offer 0.14 or more by Dec 14.",
+      "kill_line": {
+        "text": "Floor under 0.09 ETH or owners under 380."
+      },
+      "why_not_a_ticket": "17/30, best of the day, but a post-pump print with listings over 10% and a team-funded bid; no call.",
+      "marks": [
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.1268,
+          "offer": 0.109,
+          "owners": 402,
+          "listed": "186",
+          "note": "daily mark from os-2026-12-07.json"
+        }
+      ],
+      "shadow_pct": 0.0,
+      "shadow": true
+    },
+    {
+      "id": "W2-006",
+      "ticker": "bugz-uv",
+      "name": "Bugz (Unvault)",
+      "status": "watch",
+      "chain": "robinhood",
+      "band": "under $50 (floor ~36.6 USDG)",
+      "opened_at": "2026-12-07T14:00:00-05:00",
+      "grade_on": "2026-12-14",
+      "size": 100,
+      "entry": {
+        "floor_eth": 36.6,
+        "top_offer_eth": 33.01,
+        "owners": 3037,
+        "listed": "183",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-07.json (~1:50-2:00 PM ET Dec 7); single source"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 2,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 15,
+      "max": 30,
+      "failure_mode": "Pump into reveal (reveal Dec 8 per holder posts): floor +50% in 24h while owners fell about 3,286 -> 3,037 in 4 days (X post, matches OS 3,037). Copy-paste 'snapshot' promo wave on X (rule 4). Rule 8: drop after reveal is the base case. Unvault token in play, so NFT may trade as a token proxy.",
+      "target": "Floor 45 USDG after the reveal with owners at 3,037 or more.",
+      "kill_line": {
+        "text": "Floor under 25 USDG or owners under 2,900."
+      },
+      "why_not_a_ticket": "15/30, pre-reveal pump on falling owners; no call.",
+      "marks": [
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 36.6,
+          "offer": 33.01,
+          "owners": 3037,
+          "listed": "183",
+          "note": "daily mark from os-2026-12-07.json"
         }
       ],
       "shadow_pct": 0.0,

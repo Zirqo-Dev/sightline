@@ -1,37 +1,268 @@
 {
   "schema_version": 2,
   "desk": "nft",
-  "asof": "2026-12-06T17:43:08-05:00",
-  "headline": "2026-12-06: No call. Best total is CyberKongz Genesis 18 but it is above band with a 55% bid gap; Qubit Cats 14 trades mostly off OpenSea. ETH $1,445.",
+  "asof": "2026-12-07T13:55:53-05:00",
+  "headline": "2026-12-07: No call. Best total Pocket Dragons 17/30 is a post-pump print with listings over 10% and a team-funded bid. ETH $1,465.",
   "levels": {
-    "qubit-cats": "watch",
-    "cyberkongz": "watch",
-    "hooja": "watch",
-    "officialmutantape": "watch"
+    "pocket-dragons": "watch",
+    "bugz-uv": "watch"
   },
   "kill_lines": {
     "qubit-cats": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade.",
     "cyberkongz": "Floor holds while the top offer stays more than 40% under it at the Dec 13 grade (lift with no bid = distribution), or floor back under 0.80.",
     "hooja": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000.",
-    "officialmutantape": "Floor under 0.13 ETH or owners under 662 (Dec 2 level)."
+    "officialmutantape": "Floor under 0.13 ETH or owners under 662 (Dec 2 level).",
+    "pocket-dragons": "Floor under 0.09 ETH or owners under 380.",
+    "bugz-uv": "Floor under 25 USDG or owners under 2,900."
   },
   "paper_actions": [
-    "watch row W2-001 qubit-cats @ 0.0107 ETH floor (shadow, not a ticket), grade 2026-12-13",
-    "watch row W2-002 cyberkongz @ 1.175 ETH floor (shadow, not a ticket), grade 2026-12-13",
-    "watch row W2-003 hooja @ 0.0322 ETH floor (shadow, not a ticket), grade 2026-12-13",
-    "watch row W2-004 officialmutantape @ 0.163 ETH floor (shadow, not a ticket), grade 2026-12-13"
+    "watch row W2-005 pocket-dragons @ 0.1268 ETH floor (shadow, not a ticket), grade 2026-12-14",
+    "watch row W2-006 bugz-uv @ 36.6 ETH floor (shadow, not a ticket), grade 2026-12-14"
   ],
   "rules_added": [
-    "Promo- or contest-driven demand ends at the deadline: do not credit low listings or floor strength until the promo window has closed and owners hold or rise for 48h after it."
+    "Owner counts from a botted or cheap mint are not breadth until owners hold for 7 days; a caller who holds is exit liquidity until he adds.",
+    "A one-day book change (listings down, offer up) is not a trend until it holds 3 days."
   ],
   "followups": [
     "grade Spacerz on 2026-12-09",
     "grade seeyaarar: Unicorn GP > CyberThrone on 2026-12-10",
     "grade anonchain: Dark Agents sweep of 50 on 2026-12-12",
-    "grade Qubit Cats on 2026-12-13"
+    "grade Qubit Cats on 2026-12-13",
+    "grade Pocket Dragons on 2026-12-14",
+    "grade Bugz (Unvault) on 2026-12-14"
   ],
   "sources": "CryptoSlam, OpenSea, Magic Eden, Coinbase spot, X public reads (public market data only)",
   "runs": [
+    {
+      "asof": "2026-12-07T14:05:00-05:00",
+      "tape": "2026-12-07T14:05:00-05:00",
+      "type": "all-chain scan",
+      "headline": "2026-12-07: No call. Best total Pocket Dragons 17/30 is a post-pump print with listings over 10% and a team-funded bid. ETH $1,465.",
+      "levels": {
+        "pocket-dragons": "watch",
+        "bugz-uv": "watch"
+      },
+      "watchlist": [
+        {
+          "name": "Pocket Dragons",
+          "slug": "pocket-dragons",
+          "chain": "ethereum",
+          "status": "watch",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "scores": {
+            "attention": 4,
+            "liquidity": 3,
+            "holders": 2,
+            "community": 4,
+            "team_ip": 3,
+            "macro_fit": 1
+          },
+          "total": 17,
+          "kill": "Floor under 0.09 ETH or owners under 380."
+        },
+        {
+          "name": "Bugz (Unvault)",
+          "slug": "bugz-uv",
+          "chain": "robinhood",
+          "status": "watch",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "scores": {
+            "attention": 4,
+            "liquidity": 3,
+            "holders": 2,
+            "community": 2,
+            "team_ip": 3,
+            "macro_fit": 1
+          },
+          "total": 15,
+          "kill": "Floor under 25 USDG or owners under 2,900."
+        }
+      ],
+      "chains": [
+        {
+          "chain": "Ethereum",
+          "status": "alive",
+          "detail": "alive",
+          "sales_24h_usd": 1175851,
+          "wash_pct": 2.2,
+          "buyers": 1370,
+          "tx": 5585,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "Still the only broad-buyer chain (1,370 buyers, wash 2.2%). CS 24h -11% vs Dec 6. Fresh flow: Pocket Dragons (gamified, 12.6 ETH / 44 buyers). Quantum free-mint meta cooling (Qubit Cats OS floor -35%)."
+        },
+        {
+          "chain": "Bitcoin/Ordinals",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 314155,
+          "wash_pct": 2.2,
+          "buyers": 668,
+          "tx": 1082,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "Phantom BRC-20 row is gone: CS $8.68M -> $314k (the real level). 668 buyers. Quantum-safe Schrodinger Cats (2,079 PQSB inscriptions) sold out per X but has no secondary market yet. Ordinals markets not checked."
+        },
+        {
+          "chain": "Solana",
+          "status": "quiet",
+          "detail": "quiet",
+          "sales_24h_usd": 236497,
+          "wash_pct": 1.7,
+          "buyers": 1788,
+          "tx": 18979,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "18,979 tx vs 1,788 buyers = pack/game rows. Magic Eden stats failed (no healthy upstream / empty list): name level stale."
+        },
+        {
+          "chain": "Cardano",
+          "status": "dead",
+          "detail": "quiet dead",
+          "sales_24h_usd": 2629,
+          "wash_pct": 0,
+          "buyers": 39,
+          "tx": 156,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "$2.6k/24h, 39 buyers (70 Dec 6). No live bid read (jpg.store not retried). No bids = no call."
+        },
+        {
+          "chain": "Base",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 3505760,
+          "wash_pct": 82.6,
+          "buyers": 87,
+          "tx": 32018,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "CS Base value unchanged for 3 reads with wash 82.6% and 87 buyers: stale or wash. OpenSea top-10 3.5 ETH / 75 sales; Gribbits 0.041 floor, 16 sales."
+        },
+        {
+          "chain": "Polygon",
+          "status": "quiet",
+          "detail": "quiet for desk",
+          "sales_24h_usd": 329103,
+          "wash_pct": 56.0,
+          "buyers": 4339,
+          "tx": 10015,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "Courtyard cards (OS 10,284 of 10,300 top-10 sales, USDC). Wash 56% on CS. Not a collectible bid."
+        },
+        {
+          "chain": "Robinhood Chain",
+          "status": "alive",
+          "detail": "alive cooling",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "OpenSea top-10 1d 573 sales (mixed ETH/USDG units). Only young name with buyers is Bugz (Unvault, 99 buyers) pumping into a reveal on falling owners. Hooja owners under 1,000; Yield Field Deeds 9 buyers. hoodwarts_xyz: top-17 market cap -18.2% w/w (X, unverified). No CS row."
+        },
+        {
+          "chain": "Abstract",
+          "status": "dead",
+          "detail": "dead",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "OpenSea top-10 0.49 ETH / 25 sales."
+        },
+        {
+          "chain": "ApeChain",
+          "status": "dead",
+          "detail": "dead",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "OpenSea top-10 zero sales 24h."
+        },
+        {
+          "chain": "Berachain",
+          "status": "dead",
+          "detail": "dead stale",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "OpenSea chain query returned 400 today; last read dead (Dec 6). Stale."
+        },
+        {
+          "chain": "Avalanche",
+          "status": "dead",
+          "detail": "dead",
+          "sales_24h_usd": 245,
+          "wash_pct": 0,
+          "buyers": 27,
+          "tx": 35,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "CS $245, 27 buyers; OS top-10 0.013 AVAX."
+        },
+        {
+          "chain": "Immutable",
+          "status": "quiet",
+          "detail": "off desk gaming",
+          "sales_24h_usd": 316905,
+          "wash_pct": 0,
+          "buyers": 0,
+          "tx": 7416,
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "Gaming rows, 0 buyers reported; CS value identical to Dec 6 (stale)."
+        },
+        {
+          "chain": "Other venues",
+          "status": "quiet",
+          "detail": "mixed",
+          "last_checked": "2026-12-07T14:05:00-05:00",
+          "note": "BNB $211k / 586 buyers (Qubit Dogs copy per X, unverified); Flow $37k / 636 buyers; Panini $18k; Mythos gaming. None on desk."
+        }
+      ],
+      "macro": {
+        "eth_usd": 1465.49,
+        "btc_usd": 47792,
+        "sol_usd": 60.25,
+        "ada_usd": 0.1297,
+        "source": "Coinbase spot 2026-12-07 1:48 PM ET"
+      },
+      "grades": {
+        "graded": "Nov 30 test-day notes",
+        "tally": "right 3 / wrong 2 / unclear 1",
+        "results": [
+          {
+            "name": "Mutant Broker Apes",
+            "grade": "right",
+            "then": "floor 0.39 / offer 0.286 / owners 647",
+            "now": "floor 0.15 / offer 0.118 / owners 681 / 167 listed"
+          },
+          {
+            "name": "Project Zombi",
+            "grade": "wrong",
+            "then": "0.004419 / 0.0039 / 7.7% listed / owners 3471",
+            "now": "0.00234 / 0.0021 / 453+ listed / owners 2742"
+          },
+          {
+            "name": "TMO: Initiates",
+            "grade": "wrong",
+            "then": "0.06999 / 0.0601 / owners 1142",
+            "now": "0.061 / 0.0525 / owners 1118 / 269 listed"
+          },
+          {
+            "name": "Suited Ape Society",
+            "grade": "right",
+            "then": "0.6498 / 0.408",
+            "now": "0.3698 / 0.28 / owners 722"
+          },
+          {
+            "name": "Vaultlings",
+            "grade": "right",
+            "then": "0.1989",
+            "now": "0.1099 / 0.0951 / owners 735"
+          },
+          {
+            "name": "Thinkers Club",
+            "grade": "unclear",
+            "then": "none",
+            "now": "not checked"
+          }
+        ]
+      },
+      "paper_open": [],
+      "paper_watch": [
+        "W2-001 qubit-cats",
+        "W2-002 cyberkongz",
+        "W2-003 hooja",
+        "W2-004 officialmutantape",
+        "W2-005 pocket-dragons",
+        "W2-006 bugz-uv"
+      ],
+      "research_only": true
+    },
     {
       "asof": "2026-12-06T14:05:00-05:00",
       "tape": "2026-12-06T14:05:00-05:00",
@@ -2535,6 +2766,10 @@
     }
   ],
   "history": [
+    {
+      "asof": "2026-12-06T14:05:00-05:00",
+      "headline": "2026-12-06: No call. Best total is CyberKongz Genesis 18 but it is above band with a 55% bid gap; Qubit Cats 14 trades mostly off OpenSea. ETH $1,445."
+    },
     {
       "asof": "2026-11-05T13:34:09-05:00",
       "headline": "5 Nov Desk pass: TMO ALERT (within 48h of mint; owners/top10 kills); Vaultlings+Suited floor kills → pass; WFit auction reveal + mint mid-late Nov; PERPs Cardano confirmed via perpsquad.com"
