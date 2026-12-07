@@ -1,5 +1,5 @@
 {
- "at": "2026-12-07T07:16:19Z",
+ "at": "2026-12-07T09:15:04Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -324,7 +324,8 @@
    "pool_key": "minswap_v2~b4f379d0",
    "reserve_ada": 1249414.52,
    "reserve_qty": 430302436565,
-   "asof": "2026-12-04T15:58:30Z"
+   "asof": "2026-12-04T15:58:30Z",
+   "stale": true
   },
   {
    "ticker": "STRIKE",
@@ -334,7 +335,8 @@
    "pool_key": "sundaeswap_v3~968b2e79",
    "reserve_ada": 752564.41,
    "reserve_qty": 274343748809,
-   "asof": "2026-12-04T23:12:03Z"
+   "asof": "2026-12-04T23:12:03Z",
+   "stale": true
   }
  ],
  "tokens": [
@@ -378,7 +380,7 @@
    "policy_short": "5d16cc1a",
    "rank": 7,
    "unit_source": "cache",
-   "last_checked": "2026-12-06T19:14:57Z"
+   "last_checked": "2026-12-07T09:15:04Z"
   },
   {
    "ticker": "COCK",
@@ -409,20 +411,10 @@
   }
  ],
  "coverage": {
-  "STRIKE": {
-   "read": 30,
-   "complete": false,
-   "pools": 2
-  },
-  "MIN": {
-   "read": 0,
-   "complete": false,
-   "pools": 0
-  },
   "IAG": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "ASCEND": {
    "read": 0,
@@ -453,20 +445,30 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "STRIKE": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
+  },
+  "MIN": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "STRIKE",
-  "MIN",
   "IAG",
   "ASCEND",
   "COCK",
   "SNEK",
   "NIGHT",
   "SOLADA",
-  "CLOVE"
+  "CLOVE",
+  "STRIKE",
+  "MIN"
  ],
- "koios_calls": 8,
+ "koios_calls": 4,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
