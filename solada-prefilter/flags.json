@@ -1,103 +1,59 @@
 {
- "at": "2026-12-07T01:12:00Z",
+ "at": "2026-12-07T03:12:16Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "whale_move",
-   "ticker": "NIGHT",
-   "tag": "w-f3186187",
-   "delta": 6626146152,
-   "decimals": 6,
-   "qty": 6626.1462,
-   "ada_equiv": 2359,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.4,
-   "at": "2026-12-07T01:12:00Z"
+   "kind": "holders_down_mcap_up",
+   "ticker": "BOLT",
+   "holders": [
+    212,
+    211
+   ],
+   "mcap_ada": [
+    70899,
+    71097
+   ],
+   "at": "2026-12-07T03:12:16Z"
   },
   {
    "kind": "whale_move",
-   "ticker": "GIBBON",
+   "ticker": "HEN",
    "tag": "w-f3186187",
-   "delta": -7271466530431,
+   "delta": -31304917420332,
+   "curve_pct": 1.7,
    "decimals": 6,
-   "qty": -7271466.5304,
-   "ada_equiv": 178,
-   "value_basis": "ada_leg",
+   "qty": -31304917.4203,
    "pct": 100.0,
-   "at": "2026-12-07T01:12:00Z"
+   "at": "2026-12-07T03:12:16Z"
   },
   {
    "kind": "whale_move",
    "ticker": "ASCEND",
    "tag": "w-f3186187",
-   "delta": -501000000,
+   "delta": 392237,
    "decimals": 6,
-   "qty": -501.0,
-   "ada_equiv": 537,
+   "qty": 0.3922,
+   "ada_equiv": 0,
    "value_basis": "decimals_x_price",
-   "pct": 0.2,
-   "at": "2026-12-07T01:12:00Z"
-  }
- ],
- "recent": [
+   "dust": true,
+   "at": "2026-12-07T03:12:16Z"
+  },
   {
    "kind": "whale_move",
    "ticker": "STRIKE",
    "tag": "w-f3186187",
-   "delta": 175421,
+   "delta": 103345,
    "decimals": 6,
-   "qty": 0.1754,
-   "ada_equiv": 1,
+   "qty": 0.1033,
+   "ada_equiv": 0,
    "value_basis": "decimals_x_price",
    "dust": true,
-   "at": "2026-11-30T19:11:49Z"
-  },
-  {
-   "kind": "watch_tags_early_buyers",
-   "ticker": "SEIYAN",
-   "tags": [
-    "uxfernv7"
-   ],
-   "roles": [
-    "first_block_sniper"
-   ],
-   "at": "2026-11-30T21:12:08Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "SEIYAN",
-   "wallets": [
-    "w-31c738bf",
-    "w-3850d505",
-    "w-391e7b1c",
-    "w-5f106af4",
-    "w-79620ea4",
-    "w-93a92044",
-    "w-93cda7bd",
-    "w-9575676a",
-    "w-a839fda6",
-    "w-cc579dcb",
-    "w-d2958a30",
-    "w-ddf5e81d",
-    "w-f42ad216"
-   ],
-   "window_s": 120,
-   "at": "2026-11-30T21:12:08Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "SEIYAN",
-   "wallets": [
-    "w-31c738bf",
-    "w-5f106af4",
-    "w-d2958a30",
-    "w-f42ad216"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-11-30T21:12:08Z"
-  },
+   "at": "2026-12-07T03:12:16Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-391e7b1c",
@@ -3453,6 +3409,54 @@
    "value_basis": "decimals_x_price",
    "pct": 0.2,
    "at": "2026-12-07T01:12:00Z"
+  },
+  {
+   "kind": "holders_down_mcap_up",
+   "ticker": "BOLT",
+   "holders": [
+    212,
+    211
+   ],
+   "mcap_ada": [
+    70899,
+    71097
+   ],
+   "at": "2026-12-07T03:12:16Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "HEN",
+   "tag": "w-f3186187",
+   "delta": -31304917420332,
+   "curve_pct": 1.7,
+   "decimals": 6,
+   "qty": -31304917.4203,
+   "pct": 100.0,
+   "at": "2026-12-07T03:12:16Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 392237,
+   "decimals": 6,
+   "qty": 0.3922,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-07T03:12:16Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "STRIKE",
+   "tag": "w-f3186187",
+   "delta": 103345,
+   "decimals": 6,
+   "qty": 0.1033,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-07T03:12:16Z"
   }
  ],
  "api_calls": {

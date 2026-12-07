@@ -1,5 +1,5 @@
 {
- "at": "2026-12-07T01:16:09Z",
+ "at": "2026-12-07T03:15:02Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -258,7 +258,8 @@
    "pool_key": "minswap_v2~3cd5f064",
    "reserve_ada": 1987854.48,
    "reserve_qty": 717007218,
-   "asof": "2026-12-06T23:57:46Z"
+   "asof": "2026-12-06T23:57:46Z",
+   "stale": true
   },
   {
    "ticker": "SOLADA",
@@ -307,7 +308,7 @@
    "policy_short": "0691b2fe",
    "rank": 2,
    "unit_source": "cache",
-   "last_checked": "2026-12-06T09:12:24Z"
+   "last_checked": "2026-12-07T03:15:02Z"
   },
   {
    "ticker": "STRIKE",
@@ -366,11 +367,6 @@
   }
  ],
  "coverage": {
-  "SNEK": {
-   "read": 10,
-   "complete": false,
-   "pools": 1
-  },
   "NIGHT": {
    "read": 0,
    "complete": false,
@@ -379,41 +375,45 @@
   "SOLADA": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "CLOVE": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "STRIKE": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "MIN": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "IAG": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "ASCEND": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
   },
   "COCK": {
    "read": 0,
    "complete": false,
-   "pools": 0
+   "skipped": "budget"
+  },
+  "SNEK": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "SNEK",
   "NIGHT",
   "SOLADA",
   "CLOVE",
@@ -421,11 +421,12 @@
   "MIN",
   "IAG",
   "ASCEND",
-  "COCK"
+  "COCK",
+  "SNEK"
  ],
- "koios_calls": 3,
- "blockfrost_calls": 12,
- "blockfrost_fallbacks": 12,
+ "koios_calls": 4,
+ "blockfrost_calls": 0,
+ "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
- "basis": "mixed"
+ "basis": "koios"
 }
