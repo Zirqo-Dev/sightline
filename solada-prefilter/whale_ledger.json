@@ -1,11 +1,11 @@
 {
- "at": "2026-12-07T11:12:25Z",
+ "at": "2026-12-07T13:12:55Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14296545,
+ "height": 14298073,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 91.917686,
+ "ada_balance": 88.680069,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 317601146444,
@@ -20,7 +20,7 @@
   "BTN": 5,
   "BULL": 252429,
   "Baby Solada": 9515364,
-  "BabySNEK": 810000000,
+  "BabySNEK": 805000000,
   "BabySneklet7146": 1,
   "BabySneklet7504": 1,
   "BabySneklet7541": 1,
@@ -41,7 +41,7 @@
   "Dgens.fun": 10454993,
   "Excalibur": 218,
   "FEED": 23940287134453,
-  "FLOW": 375001223011,
+  "FLOW": 375375871955,
   "GUINEA": 92403152559509,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
@@ -113,7 +113,7 @@
   "BTN": 5,
   "BULL": 252429,
   "Baby Solada": 9515364,
-  "BabySNEK": 810000000,
+  "BabySNEK": 805000000,
   "BabySneklet7146": 1,
   "BabySneklet7504": 1,
   "BabySneklet7541": 1,
@@ -134,7 +134,7 @@
   "Dgens.fun": 10454993,
   "Excalibur": 218,
   "FEED": 23940287134453,
-  "FLOW": 375001223011,
+  "FLOW": 375375871955,
   "GUINEA": 92403152559509,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
@@ -261,7 +261,7 @@
   {
    "token": "BabySNEK",
    "policy": "75077349",
-   "qty": 810000000
+   "qty": 805000000
   },
   {
    "token": "BabySneklet7146",
@@ -366,7 +366,7 @@
   {
    "token": "FLOW",
    "policy": "2d9db8a8",
-   "qty": 375001223011
+   "qty": 375375871955
   },
   {
    "token": "GUINEA",
@@ -15798,53 +15798,20 @@
    "opened_at": "2026-12-07T04:10:14Z",
    "own_stake": true,
    "closed_at": "2026-12-07T05:13:11Z"
+  },
+  "7efd543cda#0": {
+   "ref_short": "7efd543cda#0",
+   "token": "BabySNEK",
+   "qty_raw": 5000000,
+   "ada": 4.0,
+   "status": "closed_elsewhere",
+   "opened_tx": "7efd543cda",
+   "opened_at": "2026-12-07T13:04:48Z",
+   "own_stake": true,
+   "closed_at": "2026-12-07T13:12:55Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-15T15:34:11Z",
-   "tx_short": "d265e9c263",
-   "kind": "order_fill",
-   "token": "NIGHT",
-   "qty": 141528194,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "order_ref_short": "cb230a7272#0",
-   "order_status": "filled",
-   "sold": "SURFY"
-  },
-  {
-   "time": "2026-11-15T16:05:32Z",
-   "tx_short": "bbe80fde56",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 452690000,
-   "ada_leg": 452.69,
-   "counterparty_tag": null,
-   "order_ref_short": "bbe80fde56#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-15T16:05:44Z",
-   "tx_short": "f872cf8ed9",
-   "kind": "order_fill",
-   "token": "FLOW",
-   "qty": 1156964557,
-   "ada_leg": 452.69,
-   "counterparty_tag": null,
-   "order_ref_short": "bbe80fde56#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-15T16:10:16Z",
-   "tx_short": "8b983f3f20",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 297092,
-   "ada_leg": 121.084662,
-   "counterparty_tag": null
-  },
   {
    "time": "2026-11-15T16:10:16Z",
    "tx_short": "9370410eb5",
@@ -47572,6 +47539,46 @@
    "qty": null,
    "ada_leg": 1.275501,
    "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-07T13:04:48Z",
+   "tx_short": "2a883b5d2a",
+   "kind": "swap",
+   "token": "BabySNEK",
+   "qty": 5000000,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-07T13:04:48Z",
+   "tx_short": "2a883b5d2a",
+   "kind": "swap",
+   "token": "FLOW",
+   "qty": 374648944,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-07T13:04:48Z",
+   "tx_short": "7efd543cda",
+   "kind": "order_open",
+   "token": "BabySNEK",
+   "qty": 5000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "7efd543cda#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-07T13:04:48Z",
+   "tx_short": "7efd543cda",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.237617,
+   "counterparty_tag": "w-71447d92"
   }
  ],
  "capped": false,
@@ -47582,7 +47589,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 6,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
