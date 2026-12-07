@@ -6,10 +6,10 @@
   "experimental": true,
   "disclaimer": "Experimental research. Flags are uncalibrated hypotheses, not trading signals. No trading, no signing, no keys.",
   "mint": "Ceuu7uQHwhtHuMhPWrWL9dgri3FaGJZFkTy6FoDow7NA",
-  "symbol": null,
-  "symbol_source": null,
-  "run_at": "2026-12-05T17:23:09Z",
-  "run_at_unix": 1796491389,
+  "symbol": "QBITS",
+  "symbol_source": "dexscreener",
+  "run_at": "2026-12-07T22:02:02Z",
+  "run_at_unix": 1796680922,
   "creation_slot": 458581711,
   "creation_time": 1792358369,
   "creation_time_iso": "2026-10-18T21:19:29Z",
@@ -122,8 +122,8 @@
       "pct_supply": 8.6307,
       "pct_supply_slot0": 0.0,
       "analysed": true,
-      "still_holding_raw": "192196570756015",
-      "still_holding_pct": 19.2197,
+      "still_holding_raw": "182144930756015",
+      "still_holding_pct": 18.2145,
       "funding": {
         "status": "known_infra",
         "fresh": false,
@@ -689,8 +689,8 @@
     {
       "token_account": "w-d4a8c990",
       "owner": "w-f90b8555",
-      "amount_raw": "192196570756015",
-      "pct_supply": 19.2197,
+      "amount_raw": "182144930756015",
+      "pct_supply": 18.2145,
       "label": "INFRA:Solada backing wallet",
       "source": "holder"
     },
@@ -758,33 +758,6 @@
             "label": "INFRA:Solada deployer",
             "reached_oldest": true,
             "wallet_age_seconds": -1691
-          }
-        ]
-      }
-    },
-    {
-      "token_account": "w-3753d1ca",
-      "owner": "w-f58bb3fa",
-      "amount_raw": "3378733000000",
-      "pct_supply": 0.3379,
-      "label": null,
-      "source": "holder",
-      "funding": {
-        "status": "traced",
-        "hops": [
-          {
-            "hop": 1,
-            "wallet": "w-f58bb3fa",
-            "status": "traced",
-            "funder": "w-687cfcb2",
-            "asset": "USDC",
-            "amount_raw": "56643294",
-            "kind": "spl-token.transferChecked",
-            "funded_at": 1791931699,
-            "signature": "38mW1pjqYu1YSkvJwd1UDNWHuFmax9EoZEwdZwyEYUfYxmtYhMkLt8YPEV6ZvYgvQW2Xv8ZJSQePCHBy2y9N4nLP",
-            "label": "INFRA:Solada deployer",
-            "reached_oldest": true,
-            "wallet_age_seconds": 426670
           }
         ]
       }
@@ -960,7 +933,7 @@
         "w-f90b8555"
       ],
       "pct_supply_bought": 17.2745,
-      "pct_supply_still_held": 19.2197,
+      "pct_supply_still_held": 18.2145,
       "edges": [
         {
           "wallets": [
@@ -1068,7 +1041,7 @@
     "n_buyers_slot0": 1,
     "fresh_wallet_ratio": 0.0667,
     "largest_cluster_pct": 17.2745,
-    "largest_cluster_still_held_pct": 19.2197,
+    "largest_cluster_still_held_pct": 18.2145,
     "flags": [
       "CLUSTERED",
       "STILL_LOADED",
@@ -1081,17 +1054,17 @@
     "history_too_deep": false,
     "calls_used": {
       "getTokenSupply": 1,
-      "getSignaturesForAddress": 71,
+      "getSignaturesForAddress": 72,
       "getTransaction": 37,
-      "getTokenAccountsByOwner": 24,
+      "getTokenAccountsByOwner": 22,
       "getTokenLargestAccounts": 1,
-      "getAccountInfo": 20
+      "getAccountInfo": 18
     },
-    "calls_total": 154,
+    "calls_total": 151,
     "budget": 5000,
     "wallets_skipped_old": 5,
     "wallets_unresolved_busy": 8,
-    "cache_hits": 19,
+    "cache_hits": 18,
     "version_unsupported": 0,
     "probable_infra_hubs": [],
     "labels_dropped": [],
