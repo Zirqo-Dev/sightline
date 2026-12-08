@@ -1,5 +1,5 @@
 {
- "at": "2026-12-08T21:13:08Z",
+ "at": "2026-12-08T23:12:41Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -819,7 +819,7 @@
    "tx_short": "8c8720673d",
    "time": "2026-12-07T23:35:51Z",
    "window_ada": 960.66,
-   "pool_pct": 10.6,
+   "pool_pct": 10.7,
    "lp": false,
    "unit_short": "c1b89ed48d",
    "ada_basis": "tx",
@@ -851,7 +851,7 @@
    "tx_short": "c090746afb",
    "time": "2026-12-08T02:05:30Z",
    "window_ada": 110669.4,
-   "pool_pct": 75.0,
+   "pool_pct": 74.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -946,8 +946,8 @@
    "qty_basis": "raw",
    "tx_short": "235244e747",
    "time": "2026-12-08T05:03:28Z",
-   "window_ada": 1734.98,
-   "pool_pct": 19.7,
+   "window_ada": 3206.93,
+   "pool_pct": 36.4,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -1091,7 +1091,7 @@
    "tx_short": "723dbb78dd",
    "time": "2026-12-08T18:37:53Z",
    "window_ada": 110669.4,
-   "pool_pct": 75.0,
+   "pool_pct": 74.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -1123,7 +1123,7 @@
    "tx_short": "b84be5a4af",
    "time": "2026-12-08T18:39:35Z",
    "window_ada": 110669.4,
-   "pool_pct": 75.0,
+   "pool_pct": 74.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -1139,7 +1139,7 @@
    "tx_short": "4531af30b2",
    "time": "2026-12-08T18:43:37Z",
    "window_ada": 960.66,
-   "pool_pct": 10.6,
+   "pool_pct": 10.7,
    "lp": false,
    "unit_short": "c1b89ed48d",
    "ada_basis": "tx",
@@ -1155,7 +1155,7 @@
    "tx_short": "682a8a1a48",
    "time": "2026-12-08T18:51:10Z",
    "window_ada": 41056.71,
-   "pool_pct": 27.8,
+   "pool_pct": 27.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -1171,7 +1171,7 @@
    "tx_short": "6b602b20d1",
    "time": "2026-12-08T18:53:09Z",
    "window_ada": 110669.4,
-   "pool_pct": 75.0,
+   "pool_pct": 74.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -1187,7 +1187,7 @@
    "tx_short": "6b602b20d1",
    "time": "2026-12-08T18:53:09Z",
    "window_ada": 41056.71,
-   "pool_pct": 27.8,
+   "pool_pct": 27.7,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -1224,64 +1224,91 @@
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
    "next_hop": null
+  },
+  {
+   "tag": "m-a1f49a6f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 1002.31,
+   "qty": 686667,
+   "qty_basis": "raw",
+   "tx_short": "746ffbacf0",
+   "time": "2026-12-08T23:07:28Z",
+   "window_ada": 1002.31,
+   "pool_pct": 11.4,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
+  },
+  {
+   "tag": "m-f3186187",
+   "ticker": "SOLADA",
+   "direction": "out",
+   "ada": 1471.95,
+   "qty": 1000000,
+   "qty_basis": "raw",
+   "tx_short": "746ffbacf0",
+   "time": "2026-12-08T23:07:28Z",
+   "window_ada": 3206.93,
+   "pool_pct": 36.4,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
   }
  ],
  "units_scanned": 12,
- "txs_read": 70,
+ "txs_read": 76,
  "capped": [],
  "coverage": {
-  "BOLT": {
-   "read": 4,
-   "complete": true,
-   "pages": 1
-  },
   "CLOVE": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 24,
-   "complete": true,
-   "pages": 1
-  },
-  "VAMP": {
-   "read": 1,
+   "read": 17,
    "complete": true,
    "pages": 1
   },
   "BEAST": {
-   "read": 5,
+   "read": 6,
    "complete": true,
    "pages": 1
   },
-  "FEED": {
+  "VAMP": {
    "read": 3,
    "complete": true,
    "pages": 1
   },
-  "SER": {
+  "FEED": {
    "read": 1,
+   "complete": true,
+   "pages": 1
+  },
+  "SER": {
+   "read": 7,
    "complete": true,
    "pages": 1
   },
   "HOWDY": {
-   "read": 1,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
   "HIVE": {
-   "read": 1,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
   "GOLFY": {
-   "read": 0,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
   "COCK": {
-   "read": 23,
+   "read": 16,
    "complete": true,
    "pages": 1
   },
@@ -1289,7 +1316,12 @@
    "read": 6,
    "complete": true,
    "pages": 1
+  },
+  "BOLT": {
+   "read": 10,
+   "complete": true,
+   "pages": 1
   }
  },
- "koios_calls": 26
+ "koios_calls": 27
 }
