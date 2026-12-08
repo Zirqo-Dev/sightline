@@ -1,5 +1,5 @@
 {
- "at": "2026-12-08T05:12:40Z",
+ "at": "2026-12-08T07:12:03Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-5810cc4b",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 1002.57,
-   "qty": 564202,
-   "qty_basis": "raw",
-   "tx_short": "06c4feffd0",
-   "time": "2026-12-05T05:46:46Z",
-   "window_ada": 2005.18,
-   "pool_pct": 21.2,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-6888c87a",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 1500.63,
-   "qty": 880000,
-   "qty_basis": "raw",
-   "tx_short": "1182e24a05",
-   "time": "2026-12-05T06:34:13Z",
-   "window_ada": 1705.23,
-   "pool_pct": 18.0,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-6888c87a",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 204.61,
-   "qty": 120000,
-   "qty_basis": "raw",
-   "tx_short": "86fe183cd9",
-   "time": "2026-12-05T06:34:42Z",
-   "window_ada": 1705.23,
-   "pool_pct": 18.0,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-2891585a",
    "ticker": "SOLADA",
@@ -1437,7 +1389,6 @@
  "units_scanned": 12,
  "txs_read": 0,
  "capped": [
-  "BEAST",
   "FEED",
   "HOWDY",
   "HIVE",
@@ -1448,14 +1399,10 @@
   "SHARKY",
   "SOLADA",
   "CLOVE",
-  "VAMP"
+  "VAMP",
+  "BEAST"
  ],
  "coverage": {
-  "BEAST": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget/deadline"
-  },
   "FEED": {
    "read": 0,
    "complete": false,
@@ -1507,6 +1454,11 @@
    "skipped": "budget/deadline"
   },
   "VAMP": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
+  },
+  "BEAST": {
    "read": 0,
    "complete": false,
    "skipped": "budget/deadline"
