@@ -1,54 +1,31 @@
 {
- "at": "2026-12-09T21:14:12Z",
+ "at": "2026-12-09T23:11:33Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 11385882594,
-   "decimals": 6,
-   "qty": 11385.8826,
-   "ada_equiv": 3613,
-   "value_basis": "ada_leg_rate",
-   "pct": 16.3,
-   "at": "2026-12-09T21:14:12Z"
+   "kind": "sniper_full_exit",
+   "ticker": "NJAK",
+   "wallet": "w-3fa5ce81",
+   "tags": [],
+   "at": "2026-12-09T23:11:33Z"
+  },
+  {
+   "kind": "holders_down_mcap_up",
+   "ticker": "CLOVE",
+   "holders": [
+    266,
+    265
+   ],
+   "mcap_ada": [
+    33386,
+    35175
+   ],
+   "at": "2026-12-09T23:11:33Z"
   }
  ],
  "recent": [
-  {
-   "kind": "coordinated_buys",
-   "ticker": "STEADY",
-   "wallets": [
-    "w-0a1b4364",
-    "w-3e16c56b",
-    "w-581054df",
-    "w-a442a4f5",
-    "w-bc4272d5",
-    "w-dec6d713"
-   ],
-   "window_s": 120,
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-271c9cde",
-   "launches": [
-    "1STAR",
-    "ANAL",
-    "BREAD",
-    "CASHCAT",
-    "DEBO",
-    "JENSEN",
-    "MIDHOSKY",
-    "OIN",
-    "POPPY",
-    "SNATCH"
-   ],
-   "at": "2026-12-01T03:12:05Z"
-  },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-2fac44f2",
@@ -3401,6 +3378,26 @@
    "value_basis": "ada_leg_rate",
    "pct": 16.3,
    "at": "2026-12-09T21:14:12Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "NJAK",
+   "wallet": "w-3fa5ce81",
+   "tags": [],
+   "at": "2026-12-09T23:11:33Z"
+  },
+  {
+   "kind": "holders_down_mcap_up",
+   "ticker": "CLOVE",
+   "holders": [
+    266,
+    265
+   ],
+   "mcap_ada": [
+    33386,
+    35175
+   ],
+   "at": "2026-12-09T23:11:33Z"
   }
  ],
  "api_calls": {
