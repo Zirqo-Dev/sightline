@@ -844,10 +844,23 @@ class PinTests(PathCase):
             "nft/loop/xbuzz/VERSION",
             "nft/loop/xbuzz/rwa_exclude.json",
         ]
+        # A pull-request checkout is shallow and has no local main, so git diff
+        # exits 128 until that ref exists. Fetch it, then diff those files only.
+        have_main = subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", "main"],
+            cwd=REPO, capture_output=True,
+        )
+        if have_main.returncode != 0:
+            fetched = subprocess.run(
+                ["git", "fetch", "--depth", "1", "origin", "main:refs/heads/main"],
+                cwd=REPO, text=True, capture_output=True,
+            )
+            self.assertEqual(fetched.returncode, 0, fetched.stderr)
         diff = subprocess.run(
             ["git", "diff", "main", "--", *pinned],
-            cwd=REPO, text=True, capture_output=True, check=True,
+            cwd=REPO, text=True, capture_output=True,
         )
+        self.assertEqual(diff.returncode, 0, diff.stderr)
         self.assertEqual(diff.stdout, "")
 
 
