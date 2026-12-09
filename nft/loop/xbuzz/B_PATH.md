@@ -41,14 +41,16 @@ python3 -m xbuzz plan --date YYYY-MM-DD --universe universe.json --state state.j
 python3 -m xbuzz run --date YYYY-MM-DD --universe universe.json --payload <private> \
   --state state.json --state-out state.next.json --prior rows/rows_<yesterday>.jsonl \
   --out rows/rows_<date>.jsonl --ledger ledger/ledger_<date>.json \
-  --budget 40 --refuse-existing
+  --budget 40 --shared-reads <option A reads_used sum for this UTC day> --refuse-existing
 ```
 
 Rename `state.next.json` over `state.json` only after a zero exit. `--refuse-existing` exits 2 with `xbuzz: ValueError` if the rows file, the ledger, or the state-out path already exists, and it does that before any write. A day with no file stays missing. It is not backfilled.
 
 ## Shared ledger
 
-`SHARED_LEDGER_SKIP_ABOVE` stays 700. `execute_run` marks every row that would have been read as `SKIPPED` with reason `shared_ledger_above_700` when `--shared-reads` is greater than 700. 700 itself does not skip. This repository does not define what that counter counts, and it does not store the current total. The CLI default remains 0 because that was already the default. Leaving the default in place is not a decision to turn the guard off. The daily run must pass the real total once that total is known. This path does not change 700.
+The daily B run passes `--shared-reads` as that UTC day's own X reads so far: the sum of option A `reads_used` for the same date. This package does not open the option A log. The caller supplies the sum.
+
+The ledger records the value that was passed as `shared_reads_today`. `shared_skip_above` stays 700. A passed total greater than 700 marks every row that would have been read `SKIPPED` with reason `shared_ledger_above_700`. 700 itself does not skip. The threshold is not changed.
 
 ## Gate
 

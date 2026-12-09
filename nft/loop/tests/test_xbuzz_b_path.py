@@ -799,6 +799,25 @@ class CommandTests(PathCase):
         self.assertEqual(code, 0)
         self.assertIn("known", open(rows, encoding="utf-8").read())
 
+    def test_shared_reads_passed_are_logged(self):
+        root = tempfile.mkdtemp()
+        universe = self._universe(root)
+        payload = os.path.join(root, "payload.json")
+        _write(payload, {"known": {"pages": [{"posts": _posts("2026-12-15", 1), "status": 200, "full": False}]}})
+        rows = os.path.join(root, "rows.jsonl")
+        ledger = os.path.join(root, "ledger.json")
+        code = main([
+            "run", "--date", "2026-12-15", "--universe", universe, "--payload", payload,
+            "--out", rows, "--ledger", ledger, "--shared-reads", "12",
+        ])
+        self.assertEqual(code, 0)
+        with open(ledger, encoding="utf-8") as fh:
+            logged = json.load(fh)
+        self.assertEqual(logged["shared_reads_today"], 12)
+        self.assertEqual(logged["shared_skip_above"], 700)
+        self.assertFalse(logged["skipped_shared_budget"])
+        self.assertEqual(stamps.SHARED_LEDGER_SKIP_ABOVE, 700)
+
     def test_t9_plan_is_public_and_budget_is_capped(self):
         root = tempfile.mkdtemp()
         universe = self._universe(root)

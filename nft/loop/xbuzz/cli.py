@@ -48,7 +48,16 @@ def main(argv=None):
     run.add_argument("--ledger", required=True)
     run.add_argument("--state-out")
     run.add_argument("--budget", type=int, default=40)
-    run.add_argument("--shared-reads", type=int, default=0)
+    run.add_argument(
+        "--shared-reads",
+        type=int,
+        default=0,
+        help=(
+            "X reads already used this UTC day: the option A reads_used sum for that date. "
+            "The ledger records the passed value as shared_reads_today. "
+            "A value above 700 skips the day. The threshold is not changed."
+        ),
+    )
     run.add_argument("--window-start")
     run.add_argument("--window-end")
     run.add_argument(
