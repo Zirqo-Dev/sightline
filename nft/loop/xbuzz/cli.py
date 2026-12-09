@@ -17,6 +17,12 @@ FAILS_CLOSED_READING = (
     "THIN, fails closed: B1/v4/v2 rows and stamped weekly B1 list not found (UNKNOWN). "
     "Not a measured shortfall."
 )
+# A stamped week whose list is empty because the freeze was missed or failed
+# is also not a measured shortfall. counts_for_gate is not changed for this.
+MISSED_LIST_READING = (
+    "THIN, fails closed: weekly B1 freeze MISSED/failed, list not found (UNKNOWN). "
+    "Not a measured shortfall."
+)
 GATE_WINDOW_START = "2026-11-30"
 
 
@@ -259,16 +265,43 @@ def _gate_inputs(history, files, rows):
     }
 
 
-def _fails_closed(args, inputs):
+def _fails_closed(args, inputs, reading=FAILS_CLOSED_READING):
     doc = {
-        "verdict": FAILS_CLOSED_READING,
-        "reading": FAILS_CLOSED_READING,
+        "verdict": reading,
+        "reading": reading,
         "fails_closed": True,
         "inputs": inputs,
     }
     _write(args.out, doc)
-    print(FAILS_CLOSED_READING)
+    print(reading)
     return 3
+
+
+def _covering_empty_failure(history, window_end):
+    """True when every week that covers the gate window failed with an empty list.
+
+    A carried list, an ok week, or a week after the window end does not match.
+    """
+    end = _run_date(window_end)
+    covering = []
+    for record in history or []:
+        if not isinstance(record, dict) or not record.get("frozen_at"):
+            continue
+        try:
+            frozen = _run_date(record["frozen_at"])
+        except (TypeError, ValueError):
+            continue
+        if frozen <= end:
+            covering.append(record)
+    if not covering:
+        return False
+    for record in covering:
+        members = record.get("members") or []
+        if not isinstance(members, list) or members:
+            return False
+        if record.get("status") not in ("MISSED", "SNAPSHOT_FAILED"):
+            return False
+    return True
 
 
 def _gate(args):
@@ -304,6 +337,8 @@ def _gate(args):
             return _fails_closed(args, inputs)
         print("xbuzz: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
         return 2
+    if _covering_empty_failure(history, args.end):
+        return _fails_closed(args, inputs, MISSED_LIST_READING)
     verdict = result.get("verdict")
     doc = dict(result)
     doc["fails_closed"] = False

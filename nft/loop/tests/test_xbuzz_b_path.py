@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import opensea
 import xbuzz_freeze_job as job
 from xbuzz import run, stamps
-from xbuzz.cli import FAILS_CLOSED_READING, main
+from xbuzz.cli import FAILS_CLOSED_READING, MISSED_LIST_READING, main
 from xbuzz.public import assert_public
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -305,6 +305,26 @@ class EndToEndTests(PathCase):
         self.assertEqual(row["names_version"], "v4")
         self.assertEqual(row["query_version"], "v2")
 
+    def test_seven_dates_are_useful(self):
+        data, public, history, universe, _client = self._arm()
+        days = [(date(2026, 12, 14) + timedelta(days=offset)).isoformat() for offset in range(7)]
+
+        def counts_for(_day, slugs):
+            return {slug: 5 for slug in slugs}
+
+        self._measure(public, universe, days, counts_for)
+        out = os.path.join(data, "gate", "gate.json")
+        code, err = self._gate(history, os.path.join(public, "rows"), out)
+        self.assertEqual(code, 0, err)
+        doc = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(doc["verdict"], "USEFUL")
+        self.assertGreaterEqual(doc["qualifying_collections"], 8)
+        self.assertFalse(doc["fails_closed"])
+        self.assertEqual(doc["inputs"]["first_row_date"], MONDAY)
+        self.assertEqual(doc["inputs"]["last_row_date"], "2026-12-20")
+        self.assertTrue(doc["rows_by_collection"])
+        self.assertTrue(all(count == 7 for count in doc["rows_by_collection"].values()))
+
     def test_t2_thin_when_one_median_misses(self):
         data, public, history, universe, _client = self._arm()
         days = [(date(2026, 12, 14) + timedelta(days=offset)).isoformat() for offset in range(8)]
@@ -470,6 +490,69 @@ class GateInputTests(PathCase):
         self.assertFalse(os.path.exists(inside))
         self.assertEqual(_stamp(row_path), rows_before)
 
+    def test_second_freeze_drops_only_that_day(self):
+        _root, history, rows, out = self._dirs()
+        week1 = _snapshot(
+            [_member("keep", rank=1), _member("exit", rank=2), _member("short", rank=3)],
+            frozen_at="2026-12-14T00:00:00Z",
+        )
+        week2 = _snapshot([_member("keep", rank=1)], frozen_at="2026-12-21T00:00:00Z")
+        _jsonl(history, [week1, week2])
+        written = []
+        for offset in range(8):
+            day = (date(2026, 12, 14) + timedelta(days=offset)).isoformat()
+            written.append(self._row("exit", 5, day))
+            written.append(self._row("keep", 5, day))
+            if offset >= 1:
+                written.append(self._row("short", 5, day))
+        _jsonl(os.path.join(rows, "rows_week.jsonl"), written)
+        code, err = self._gate(history, rows, out)
+        self.assertEqual(code, 0, err)
+        doc = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(doc["rows_by_collection"]["exit"], 7)
+        self.assertEqual(doc["rows_by_collection"]["keep"], 8)
+        self.assertEqual(doc["rows_by_collection"]["short"], 6)
+        self.assertIn("exit", doc["qualifying"])
+        self.assertNotIn("short", doc["qualifying"])
+        self.assertFalse(doc["fails_closed"])
+        self.assertEqual(doc["reading"], "measured: THIN")
+
+    def test_unstamped_rows_are_ignored_by_the_cli(self):
+        _root, history, rows, out = self._dirs()
+        _jsonl(history, [_snapshot([_member("b01")])])
+        stamped = self._row("b01", 5)
+        plain = {"slug": "b01", "status": "MEASURABLE", "on_topic_posts": 9, "date": MONDAY}
+        option_a = dict(plain)
+        option_a.update(universe_version="A", names_version="v1", query_version="v1")
+        _jsonl(os.path.join(rows, "rows_2026-12-14.jsonl"), [stamped, plain, option_a])
+        code, err = self._gate(history, rows, out)
+        self.assertEqual(code, 0, err)
+        doc = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(doc["daily_rows"], 1)
+        self.assertEqual(doc["verdict"], "THIN")
+        self.assertFalse(doc["fails_closed"])
+        self.assertEqual(doc["reading"], "measured: THIN")
+
+    def test_empty_failed_week_is_not_a_measured_shortfall(self):
+        _root, history, rows, out = self._dirs()
+        failed = _snapshot([], frozen_at="2026-12-14T00:00:00Z", status="SNAPSHOT_FAILED")
+        _jsonl(history, [failed])
+        _jsonl(os.path.join(rows, "rows_2026-12-14.jsonl"), [self._row("b01", 5)])
+        code, err = self._gate(history, rows, out)
+        self.assertEqual(code, 3, err)
+        doc = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(doc["reading"], MISSED_LIST_READING)
+        self.assertTrue(doc["fails_closed"])
+
+        carried = _snapshot([_member("b01")], frozen_at="2026-12-14T00:00:00Z", status="MISSED")
+        _jsonl(history, [carried])
+        code, err = self._gate(history, rows, out)
+        self.assertEqual(code, 0, err)
+        doc = json.load(open(out, encoding="utf-8"))
+        self.assertEqual(doc["daily_rows"], 1)
+        self.assertEqual(doc["reading"], "measured: THIN")
+        self.assertFalse(doc["fails_closed"])
+
 
 class FreezeJobTests(PathCase):
     def test_t4_late_start_is_missed_without_a_fetch(self):
@@ -499,13 +582,19 @@ class FreezeJobTests(PathCase):
         row.update(slug="b01", status="MEASURABLE", on_topic_posts=5, date=MONDAY)
         _jsonl(os.path.join(rows, "rows_2026-12-14.jsonl"), [row])
         out = os.path.join(data, "gate", "gate.json")
+        before_gate = _bytes(history)
         code, err = self._gate(history, rows, out)
-        self.assertEqual(code, 0, err)
+        self.assertEqual(code, 3, err)
+        self.assertEqual(_bytes(history), before_gate)
         doc = json.load(open(out, encoding="utf-8"))
-        self.assertEqual(doc["verdict"], "THIN")
-        self.assertFalse(doc["fails_closed"])
-        self.assertEqual(doc["reading"], "measured: THIN")
+        self.assertEqual(doc["verdict"], MISSED_LIST_READING)
+        self.assertEqual(
+            doc["reading"],
+            "THIN, fails closed: weekly B1 freeze MISSED/failed, list not found (UNKNOWN). Not a measured shortfall.",
+        )
+        self.assertTrue(doc["fails_closed"])
         self.assertNotIn("universe stamps", err)
+        self.assertNotIn("measured:", doc["reading"])
 
     def test_t5_one_record_per_week_and_a_failed_primary_is_final(self):
         data = tempfile.mkdtemp()
@@ -608,6 +697,11 @@ class FreezeJobTests(PathCase):
             if line.startswith("  ") and not line.startswith("   ") and line.rstrip().endswith(":"):
                 keys.append(line.strip()[:-1])
         self.assertEqual(keys, ["workflow_dispatch"])
+        self.assertIn("simulate_nominal:", text)
+        live, dry = text.split("- name: Dry run", 1)
+        self.assertNotIn("--simulate-nominal", live)
+        self.assertIn("--simulate-nominal", dry)
+        self.assertIn("SIMULATE_NOMINAL", dry)
         self.assertIn("XBUZZ_B_FREEZE_ENABLED", text)
         self.assertIn("vars.XBUZZ_B_FREEZE_ENABLED", text)
         self.assertIn("publish_nft_data.sh", text)
@@ -862,6 +956,20 @@ class PinTests(PathCase):
         )
         self.assertEqual(diff.returncode, 0, diff.stderr)
         self.assertEqual(diff.stdout, "")
+        # After merge, diff against main is empty even if a later edit lands on main.
+        # These digests still name the frozen bytes.
+        pins = {
+            "nft/loop/xbuzz/run.py": "c8c9c38dea59b5c3610df5d3ab5524fb3d9ee069d43395514d2c2af5c6f7c6ed",
+            "nft/loop/xbuzz/universe.py": "3fa4eddad1b5038702ed6a30730c245a8cdd6dd9f8687c4b55f199641b9e564e",
+            "nft/loop/xbuzz/stamps.py": "b13501f9de24ab27b7fb19ee6000f6a85a6fed315c5579ae5366ef317d886e72",
+            "nft/loop/xbuzz/names.py": "09ad1e956eb7d52a17dc1033f317ec3746a67033b1281cd06140bba51c0a2db9",
+            "nft/loop/xbuzz/public.py": "def715b9e37a649ce7d8c67c659f3685f2fd1c6e62fe9c670a8b8322a20849cf",
+            "nft/loop/xbuzz/VERSION": "d14e10b5e51aabdd38cda11292dad2bb5f57219052681ed8637d21d386a2cd09",
+            "nft/loop/xbuzz/rwa_exclude.json": "e61087541bdd95a2c9a831cd37e232845c6590ccfb2ef35ce712db850b5dc29a",
+        }
+        for rel, digest in pins.items():
+            got = hashlib.sha256(open(os.path.join(REPO, rel), "rb").read()).hexdigest()
+            self.assertEqual(got, digest, rel)
 
 
 if __name__ == "__main__":

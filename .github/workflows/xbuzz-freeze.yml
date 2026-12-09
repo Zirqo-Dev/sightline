@@ -14,6 +14,11 @@ on:
         type: boolean
         required: false
         default: false
+      simulate_nominal:
+        description: "Dry run only. UTC instant to treat as the job clock, so a fetch can be tested before Monday. Ignored unless dry_run is true."
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -89,7 +94,13 @@ jobs:
         if: inputs.dry_run == true
         env:
           OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
-        run: python3 code/nft/loop/xbuzz_freeze_job.py --dry-run --data-dir "$(mktemp -d)" --code-sha "${{ github.sha }}"
+          SIMULATE_NOMINAL: ${{ inputs.simulate_nominal }}
+        run: |
+          args=(python3 code/nft/loop/xbuzz_freeze_job.py --dry-run --data-dir "$(mktemp -d)" --code-sha "${{ github.sha }}")
+          if [ -n "$SIMULATE_NOMINAL" ]; then
+            args+=(--simulate-nominal "$SIMULATE_NOMINAL")
+          fi
+          "${args[@]}"
       - name: Privacy guard on nft-data
         if: success() && inputs.dry_run != true
         env:

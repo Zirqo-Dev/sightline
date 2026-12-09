@@ -1,8 +1,8 @@
 # NH-05 option B path
 
-Public freeze records and public daily rows live on the `nft-data` branch under `nft-pilot/xbuzz-b/`. `publish_nft_data.sh` already stages that directory and no other destination. The hourly snapshot does not delete unknown files there. A box-only directory is not the store of record: replacing the box must not drop the rows the gate reads.
+The freeze job writes three public files on the `nft-data` branch, under `nft-pilot/xbuzz-b/`: `history.jsonl`, `universe.json`, and `freeze-receipts.jsonl`. `publish_nft_data.sh` already stages `nft-pilot/` and no other destination. The hourly snapshot does not delete unknown files there.
 
-The private labelled payload is not part of that tree. It holds per-post labels and opaque author keys and must not be written under `nft-pilot/`.
+Daily rows, the ledger, and state are not wired to `nft-data` (R7 owner decision). A private labelled payload is not part of that tree. It holds per-post labels and opaque author keys and must not be written under `nft-pilot/`.
 
 No schedule in this repository is armed. The freeze workflow accepts `workflow_dispatch` only. It reads OpenSea only when the repository variable `XBUZZ_B_FREEZE_ENABLED` is the string `true`. The daily logger is not created here.
 
@@ -10,18 +10,16 @@ No schedule in this repository is armed. The freeze workflow accepts `workflow_d
 
 | Path | What it is |
 |---|---|
-| `nft-pilot/xbuzz-b/history.jsonl` | One stamped weekly snapshot per line. This is the gate universe. |
-| `nft-pilot/xbuzz-b/universe.json` | Latest snapshot, same object as the last history line. |
-| `nft-pilot/xbuzz-b/freeze-receipts.jsonl` | Real start and finish. `frozen_at` on the snapshot stays the nominal Monday 00:00:00Z. |
-| `nft-pilot/xbuzz-b/rows/rows_YYYY-MM-DD.jsonl` | One public day. Never overwritten. |
-| `nft-pilot/xbuzz-b/ledger/ledger_YYYY-MM-DD.json` | That day's read ledger. |
-| `nft-pilot/xbuzz-b/state.json` | Measurement carried from one day to the next. |
+| `nft-pilot/xbuzz-b/history.jsonl` | One stamped weekly snapshot per line. This is the gate universe. Written by the freeze job. |
+| `nft-pilot/xbuzz-b/universe.json` | Latest snapshot, same object as the last history line. Written by the freeze job. |
+| `nft-pilot/xbuzz-b/freeze-receipts.jsonl` | Real start and finish. `frozen_at` on the snapshot stays the nominal Monday 00:00:00Z. Written by the freeze job. |
+| rows, ledger, state | Not wired to `nft-data`. R7 owner decision. |
 
 ## Freeze
 
 The package freezes only at the exact instant Monday 00:00:00Z. The job stamps that nominal instant when the wall clock is Monday and at most 20 minutes late (`GRACE_SECONDS` 1200). The receipt stores the real start, the finish, and `lateness_s`.
 
-A Monday start after 20 minutes appends one `MISSED` record and does not fetch. A second dispatch in a week that already has a record returns `NOT_DUE` and writes nothing. Any other weekday writes nothing. A failed primary fetch appends `SNAPSHOT_FAILED` and carries the previous list. There is no second source and no retry.
+A Monday start after 20 minutes appends one `MISSED` record and does not fetch. A second dispatch in a week that already has a record returns `NOT_DUE` and writes nothing. Any other weekday returns `NOT_MONDAY` and writes nothing. It does not append `MISSED`. A failed primary fetch appends `SNAPSHOT_FAILED` and carries the previous list. There is no second source and no retry.
 
 The job exits 0 for those recorded outcomes, including `MISSED` and `SNAPSHOT_FAILED`. It exits non-zero only for a code or IO failure, including a missing credential before any record is written.
 
@@ -30,7 +28,7 @@ python3 nft/loop/xbuzz_freeze_job.py --data-dir /path/to/nft-data-checkout --cod
 python3 nft/loop/xbuzz_freeze_job.py --dry-run --data-dir /path/to/nft-data-checkout --code-sha <sha>
 ```
 
-`--dry-run` runs the same decisions, can take `--simulate-nominal`, and does not write under `--data-dir`. An injected client makes that path runnable with no network. `--simulate-nominal` is refused unless `--dry-run` is set. The workflow dry run is the live fetch, still behind the flag, and it does not publish.
+`--dry-run` runs the same decisions, can take `--simulate-nominal`, and does not write under `--data-dir`. An injected client makes that path runnable with no network. `--simulate-nominal` is refused unless `--dry-run` is set. The workflow dry-run input `simulate_nominal` is passed only on that step, so a dry dispatch before Monday can still exercise the fetch. The live step does not take it. The flag still has to be the string `true`, and a dry run does not publish.
 
 ## Daily rows
 
@@ -62,10 +60,11 @@ python3 -m xbuzz gate --history history.jsonl --rows-dir rows --end 2026-12-21 -
 
 | Result | Exit | Output |
 |---|---|---|
-| Missing history, empty history, or `universe stamps` | 3 | The fails-closed sentence and `fails_closed` true. Coverage is not reported as zero. |
-| Stamped history, including zero qualifying rows | 0 | `verdict` `USEFUL` or `THIN`, `fails_closed` false, `reading` `measured: USEFUL` or `measured: THIN` |
+| Missing history, empty history, or `universe stamps` | 3 | `THIN, fails closed: B1/v4/v2 rows and stamped weekly B1 list not found (UNKNOWN). Not a measured shortfall.` and `fails_closed` true. |
+| Every covering week is `MISSED` or `SNAPSHOT_FAILED` and its member list is empty | 3 | `THIN, fails closed: weekly B1 freeze MISSED/failed, list not found (UNKNOWN). Not a measured shortfall.` |
+| Stamped history with a real list, including zero qualifying rows | 0 | `verdict` `USEFUL` or `THIN`, `fails_closed` false, `reading` `measured: USEFUL` or `measured: THIN` |
 | Any other malformed input (`count`, `duplicate count`, `universe freeze`, `universe size`, `gate window`) | 2 | Class and message only. No verdict file. |
 
 The command never writes into the history directory or the rows directory.
 
-A first freeze on 2026-12-14 counts only rows dated that day through Dec 21, because membership is per date. The Nov 30 constant is unchanged. Two weekly snapshots in one history file are both used. A `MISSED` snapshot with an empty member list is stamped, so the verdict is measured `THIN`, not the fails-closed sentence.
+A first freeze on 2026-12-14 counts only rows dated that day through Dec 21, because membership is per date. The Nov 30 constant is unchanged. Two weekly snapshots in one history file are both used. A row counts only when its slug is in the latest list whose freeze day is on or before that row's date, so a collection that leaves at the second freeze loses that later day only. A `MISSED` or `SNAPSHOT_FAILED` week that still carries members is measured. One whose member list is empty is the second fails-closed sentence above.
