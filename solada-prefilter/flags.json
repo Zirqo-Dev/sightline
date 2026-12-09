@@ -1,146 +1,23 @@
 {
- "at": "2026-12-09T19:11:52Z",
+ "at": "2026-12-09T21:14:12Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "coordinated_buys",
-   "ticker": "CROC",
-   "wallets": [
-    "w-141aa55c",
-    "w-391e7b1c",
-    "w-4c98cdba",
-    "w-79620ea4"
-   ],
-   "window_s": 120,
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-391e7b1c",
-   "launches": [
-    "JPY",
-    "MEPEG",
-    "MOONBIT",
-    "PLAY",
-    "PVP",
-    "RACCONI",
-    "SEIYAN",
-    "SUCK",
-    "TOBY",
-    "UGO"
-   ],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-492d215b",
-   "launches": [
-    "CROC",
-    "DAY",
-    "GATOR",
-    "JAY",
-    "QMARIO"
-   ],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-4c98cdba",
-   "launches": [
-    "CROC",
-    "GATOR",
-    "GTADA",
-    "MOGE",
-    "QMARIO"
-   ],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-79620ea4",
-   "launches": [
-    "HUANG",
-    "JAY",
-    "JPY",
-    "MEPEG",
-    "PLAY",
-    "PVP",
-    "RACCONI",
-    "SEIYAN",
-    "SUCK",
-    "TOBY"
-   ],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-c4d7a569",
-   "launches": [
-    "CROC",
-    "GATOR",
-    "SEIYAN",
-    "UGO"
-   ],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "CROC",
-   "wallet": "w-141aa55c",
-   "tags": [],
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
    "kind": "whale_move",
    "ticker": "IAG",
    "tag": "w-f3186187",
-   "delta": 1299829338,
+   "delta": 11385882594,
    "decimals": 6,
-   "qty": 1299.8293,
-   "ada_equiv": 2383,
+   "qty": 11385.8826,
+   "ada_equiv": 3613,
    "value_basis": "ada_leg_rate",
-   "pct": 1.9,
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 278805,
-   "decimals": 6,
-   "qty": 0.2788,
-   "ada_equiv": 0,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-12-09T19:11:52Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": 144180,
-   "decimals": 6,
-   "qty": 0.1442,
-   "ada_equiv": 0,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-12-09T19:11:52Z"
+   "pct": 16.3,
+   "at": "2026-12-09T21:14:12Z"
   }
  ],
  "recent": [
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "STEADY",
-   "tags": [
-    "u9rwdkfjtr"
-   ],
-   "roles": [
-    "swarm_launcher"
-   ],
-   "at": "2026-12-01T03:12:05Z"
-  },
   {
    "kind": "coordinated_buys",
    "ticker": "STEADY",
@@ -3512,11 +3389,22 @@
    "value_basis": "decimals_x_price",
    "dust": true,
    "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 11385882594,
+   "decimals": 6,
+   "qty": 11385.8826,
+   "ada_equiv": 3613,
+   "value_basis": "ada_leg_rate",
+   "pct": 16.3,
+   "at": "2026-12-09T21:14:12Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 5
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
