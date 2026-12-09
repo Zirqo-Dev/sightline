@@ -4,11 +4,12 @@
   "book": "nft",
   "chain": "multi",
   "chains": [
-    "ethereum"
+    "ethereum",
+    "robinhood"
   ],
   "unit": "USD",
   "ticket_size": 100,
-  "disclaimer": "KING NFT paper book — paper only, NFA. No real execution, keys, or sizing.",
+  "disclaimer": "KING NFT paper book, restarted 2026-12-06 (week 2). Paper only, NFA. No real execution, keys, or sizing.",
   "unit_note": "1 paper unit = $100 notional at entry floor, fixed for every ticket; never sized by conviction",
   "default_window_hours": 48,
   "open_rules": "Open when scoring puts a name at highest conviction (call), plus the run's single strongest watch if clearly best and above its kill line. One open ticket per name. Window 48h.",
@@ -18,7 +19,7 @@
     {
       "id": "P001",
       "ticker": "argonauts",
-      "name": "Argonauts",
+      "name": "argonauts",
       "status": "closed",
       "opened_at": "2026-10-18T08:55:00-04:00",
       "window_ends_at": "2026-10-20T08:55:00-04:00",
@@ -78,6 +79,364 @@
       }
     }
   ],
+  "watch_rows": [
+    {
+      "id": "W2-001",
+      "ticker": "qubit-cats",
+      "name": "Qubit Cats",
+      "status": "watch",
+      "chain": "ethereum",
+      "band": "$0 (free mint, floor ~$15)",
+      "opened_at": "2026-12-06T14:00:00-05:00",
+      "grade_on": "2026-12-13",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.0107,
+        "top_offer_eth": 0.0069,
+        "owners": 75,
+        "listed": "32",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-06.json (~1:50-2:05 PM ET Dec 6); matches king-test-log Dec 6 entry and chain book top_names_dec6; single source"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 2,
+        "holders": 2,
+        "community": 2,
+        "team_ip": 2,
+        "macro_fit": 2
+      },
+      "total": 14,
+      "max": 30,
+      "failure_mode": "Custody first: cats sit in hash-locked vaults whose key is a browser JSON file (lose it, lose the cat); getting one onto OpenSea needs an irreversible unvault, so OS shows only 75 owners / 32 listed and most trading is on the project's own market (single source). Botted free mint, batch-mint tools out; free-mint day-1 pumps fade (Dark Agents -38% in a day).",
+      "target": "OS floor 0.0134 (+25%) with OS owners growing past 75 by Dec 13 (unvaulting is real).",
+      "kill_line": {
+        "text": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade."
+      },
+      "why_not_a_ticket": "Score 14/30, no call; trades mostly off OpenSea (single source) so a mark is not trustworthy; R1 (no ticket right after a pump): day-1 free-mint spike.",
+      "marks": [
+        {
+          "t": "2026-12-06T14:00:00-05:00",
+          "floor": 0.0107,
+          "offer": 0.0069,
+          "owners": 75,
+          "listed": "32",
+          "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.00697,
+          "offer": 0.0022,
+          "owners": 78,
+          "listed": "50",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 0.005349,
+          "offer": 0.0014,
+          "owners": 81,
+          "listed": "48",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": -50.01,
+      "shadow": true
+    },
+    {
+      "id": "W2-002",
+      "ticker": "cyberkongz",
+      "name": "CyberKongz Genesis",
+      "status": "watch",
+      "chain": "ethereum",
+      "band": "above band (floor 1.175 ETH, over the 0.5 ETH scope)",
+      "opened_at": "2026-12-06T14:00:00-05:00",
+      "grade_on": "2026-12-13",
+      "size": 100,
+      "entry": {
+        "floor_eth": 1.175,
+        "top_offer_eth": 0.532,
+        "owners": 542,
+        "listed": "20",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-06.json (~1:50-2:05 PM ET Dec 6); matches king-test-log Dec 6 entry and chain book top_names_dec6; single source"
+      },
+      "scores": {
+        "attention": 3,
+        "liquidity": 1,
+        "holders": 4,
+        "community": 4,
+        "team_ip": 4,
+        "macro_fit": 2
+      },
+      "total": 18,
+      "max": 30,
+      "failure_mode": "Thin book lift, not a bid: floor 0.8 -> 1.175 on just 3 sales, 20 listed, top offer 0.532 (55% under floor). Liquidity score 1. Floor can snap back as soon as one listing is hit.",
+      "target": "Top offer rises to 0.70 or more (gap under 40%) with floor at or above 1.0.",
+      "kill_line": {
+        "text": "Floor holds while the top offer stays more than 40% under it at the Dec 13 grade (lift with no bid = distribution), or floor back under 0.80."
+      },
+      "why_not_a_ticket": "Highest score (18/30) but above the 0.5 ETH band, and the kill (offer 55% under floor) is already met at entry, so it is not 'above its kill line'; R1: +47% floor on 3 sales is a pump.",
+      "marks": [
+        {
+          "t": "2026-12-06T14:00:00-05:00",
+          "floor": 1.175,
+          "offer": 0.532,
+          "owners": 542,
+          "listed": "20",
+          "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.999,
+          "offer": 0.589,
+          "owners": 542,
+          "listed": "20",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 1.05,
+          "offer": 0.6,
+          "owners": 542,
+          "listed": "20",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": -10.64,
+      "shadow": true
+    },
+    {
+      "id": "W2-003",
+      "ticker": "hooja",
+      "name": "Hooja",
+      "status": "watch",
+      "chain": "robinhood",
+      "band": "under $50 (floor ~$46)",
+      "opened_at": "2026-12-06T14:00:00-05:00",
+      "grade_on": "2026-12-13",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.0322,
+        "top_offer_eth": 0.03,
+        "owners": 1023,
+        "listed": "286",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-06.json (~1:50-2:05 PM ET Dec 6); matches king-test-log Dec 6 entry and chain book top_names_dec6; single source"
+      },
+      "scores": {
+        "attention": 2,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 3,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 14,
+      "max": 30,
+      "failure_mode": "Owners falling (1,162 -> 1,023 since Dec 2) while 286 of 3,333 are listed; Robinhood chain cooling, reveals dumping, OpenSea is the only source; floor bounced from 0.0255 (Dec 3) on 73 sales.",
+      "target": "Floor 0.040 ETH (+24%) or owners stop falling and hold 1,023 or more at the grade.",
+      "kill_line": {
+        "text": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000."
+      },
+      "why_not_a_ticket": "Score 14/30, no call; owners are falling, which fails the holder check; only the single strongest watch can get a ticket and it did not qualify.",
+      "marks": [
+        {
+          "t": "2026-12-06T14:00:00-05:00",
+          "floor": 0.0322,
+          "offer": 0.03,
+          "owners": 1023,
+          "listed": "286",
+          "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.0287,
+          "offer": 0.0249,
+          "owners": 996,
+          "listed": "293",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 0.035,
+          "offer": 0.0309,
+          "owners": 938,
+          "listed": "259",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": 8.7,
+      "shadow": true
+    },
+    {
+      "id": "W2-004",
+      "ticker": "officialmutantape",
+      "name": "Mutant Broker Apes",
+      "status": "watch",
+      "chain": "robinhood",
+      "band": "$50-500 (floor ~$235)",
+      "opened_at": "2026-12-06T14:00:00-05:00",
+      "grade_on": "2026-12-13",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.163,
+        "top_offer_eth": 0.126,
+        "owners": 681,
+        "listed": "160",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-06.json (~1:50-2:05 PM ET Dec 6); matches king-test-log Dec 6 entry and chain book top_names_dec6; single source"
+      },
+      "scores": {
+        "attention": 2,
+        "liquidity": 2,
+        "holders": 2,
+        "community": 3,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 13,
+      "max": 30,
+      "failure_mode": "Floor halved since Dec 2 (0.32 -> 0.163) and is flat 3 days; 160 of 2,222 listed, only 15 sales / 10 buyers a day; Robinhood chain cooling; OpenSea is the only source.",
+      "target": "Floor 0.20 ETH (+23%) with owners at 681 or more.",
+      "kill_line": {
+        "text": "Floor under 0.13 ETH or owners under 662 (Dec 2 level)."
+      },
+      "why_not_a_ticket": "Score 13/30, lowest of the four; no call.",
+      "marks": [
+        {
+          "t": "2026-12-06T14:00:00-05:00",
+          "floor": 0.163,
+          "offer": 0.126,
+          "owners": 681,
+          "listed": "160",
+          "note": "entry mark (shadow)"
+        },
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.15,
+          "offer": 0.118,
+          "owners": 681,
+          "listed": "167",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 0.1376,
+          "offer": 0.119,
+          "owners": 685,
+          "listed": "185",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": -15.58,
+      "shadow": true
+    },
+    {
+      "id": "W2-005",
+      "ticker": "pocket-dragons",
+      "name": "Pocket Dragons",
+      "status": "watch",
+      "chain": "ethereum",
+      "band": "$50-500 (floor ~$186)",
+      "opened_at": "2026-12-07T14:00:00-05:00",
+      "grade_on": "2026-12-14",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.1268,
+        "top_offer_eth": 0.109,
+        "owners": 402,
+        "listed": "186",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-07.json (~1:50-2:00 PM ET Dec 7); single source"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 4,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 17,
+      "max": 30,
+      "failure_mode": "Floor is held up by the team's buyback pool (about 12 ETH per a holder post, unverified) and burn-for-rewards; when the pool or burn rewards stop, support goes. 402 owners for 1,650 = concentrated (about 4 each). Already about 4.4x from the 0.029 mint (R1: no ticket right after a pump). 11.3% listed is past the 10% distribution line (rule 8). OpenSea only; CoinGecko has no page.",
+      "target": "Floor 0.16 with top offer 0.14 or more by Dec 14.",
+      "kill_line": {
+        "text": "Floor under 0.09 ETH or owners under 380."
+      },
+      "why_not_a_ticket": "17/30, best of the day, but a post-pump print with listings over 10% and a team-funded bid; no call.",
+      "marks": [
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 0.1268,
+          "offer": 0.109,
+          "owners": 402,
+          "listed": "186",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 0.1148,
+          "offer": 0.0991,
+          "owners": 395,
+          "listed": "207",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": -9.46,
+      "shadow": true
+    },
+    {
+      "id": "W2-006",
+      "ticker": "bugz-uv",
+      "name": "Bugz (Unvault)",
+      "status": "watch",
+      "chain": "robinhood",
+      "band": "under $50 (floor ~36.6 USDG)",
+      "opened_at": "2026-12-07T14:00:00-05:00",
+      "grade_on": "2026-12-14",
+      "size": 100,
+      "entry": {
+        "floor_eth": 36.6,
+        "top_offer_eth": 33.01,
+        "owners": 3037,
+        "listed": "183",
+        "source": "OpenSea API v2 desk snapshot os-2026-12-07.json (~1:50-2:00 PM ET Dec 7); single source"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 2,
+        "team_ip": 3,
+        "macro_fit": 1
+      },
+      "total": 15,
+      "max": 30,
+      "failure_mode": "Pump into reveal (reveal Dec 8 per holder posts): floor +50% in 24h while owners fell about 3,286 -> 3,037 in 4 days (X post, matches OS 3,037). Copy-paste 'snapshot' promo wave on X (rule 4). Rule 8: drop after reveal is the base case. Unvault token in play, so NFT may trade as a token proxy.",
+      "target": "Floor 45 USDG after the reveal with owners at 3,037 or more.",
+      "kill_line": {
+        "text": "Floor under 25 USDG or owners under 2,900."
+      },
+      "why_not_a_ticket": "15/30, pre-reveal pump on falling owners; no call.",
+      "marks": [
+        {
+          "t": "2026-12-07T13:51:02-05:00",
+          "floor": 36.6,
+          "offer": 33.01,
+          "owners": 3037,
+          "listed": "183",
+          "note": "daily mark from os-2026-12-07.json"
+        },
+        {
+          "t": "2026-12-08T13:48:20-05:00",
+          "floor": 38.0,
+          "offer": 33.5,
+          "owners": 3033,
+          "listed": "185",
+          "note": "daily mark from os-2026-12-08.json"
+        }
+      ],
+      "shadow_pct": 3.83,
+      "shadow": true
+    }
+  ],
   "rules": [
     {
       "id": "R001",
@@ -135,7 +494,7 @@
       "evidence": [
         "tmo-initiates"
       ],
-      "rule": "A crossover ticket (and every mark) must name the contract address, and that address must be the one behind the link the team's official X account posted. A slug match alone is not enough. Evidence 3 Nov: at the 1pm Desk pass the OpenSea slug tmo-initiates read as an unlinked collection (contract tag [addr], 48 pre-minted to 23 owners); at 4:40pm ET @TMO_RH posted that slug as the official link, and at 9:55pm ET it reads contract [addr] with 0 minted, @TMO_RH, the Discord and robinhood.mallardorder.io attached, safelist not requested.",
+      "rule": "A crossover ticket (and every mark) must name the contract address, and that address must be the one behind the link the team's official X account posted. A slug match alone is not enough. Evidence 3 Nov: at the 1pm Desk pass the OpenSea slug tmo-initiates read as an unlinked collection (contract tag [addr], 48 pre-minted to 23 owners); at 4:40pm ET [handle] posted that slug as the official link, and at 9:55pm ET it reads contract [addr] with 0 minted, [handle], the Discord and robinhood.mallardorder.io attached, safelist not requested.",
       "source": "KING"
     },
     {
@@ -148,6 +507,20 @@
         "vaultlings"
       ],
       "rule": "A sold-out crossover mint gets no ticket if, on the onchain holder read at sellout, owners are under 25% of minted or the top 10 wallets hold over 15%, however far the floor sits above the mint price; re-read both at 24h and only then consider the floor. Evidence 4 Nov: TMO: Initiates sold out all 10,000 the same evening (onchain totalSupply 10,000) with OS floor 0.0169 ETH, 4.6x the 0.0037 public price, but only 1,887 owners (18.9%, OS 1,886) and the top 10 wallets on 1,535 (15.3%, largest 510). Same night Vaultlings' floor slid to 0.0658 under its 0.07 kill, showing a premium on a free-heavy mint can unwind inside a week.",
+      "source": "KING"
+    },
+    {
+      "id": "R007",
+      "added_at": "2026-12-06",
+      "title": "Restart: watch rows are shadow-marked, not tickets, until they pass the open rule",
+      "category": "entry",
+      "evidence": [
+        "qubit-cats",
+        "cyberkongz",
+        "hooja",
+        "officialmutantape"
+      ],
+      "rule": "Week 2 restart (6 Dec). A scored name that fails the open rule (no call, not the single strongest watch above its kill line, or R1 pump) is logged as a watch row with entry floor, kill and grade date from the checked tape, marked once a day and graded at 7 days. Watch rows never enter book P&L; they exist to grade the method. A watch row opens as a real paper ticket only when it passes the open rule on a later run.",
       "source": "KING"
     }
   ],
@@ -199,6 +572,13 @@
         "paper R3 no crossover-mint ticket before 24h post-mint proof (1 Nov)"
       ],
       "note": "No paper tickets this week. The desk was mostly idle 20-31 Oct (one ad-hoc pass on 28 Oct) and restarted on 1 Nov with the crossover focus. Paper only, NFA."
+    },
+    {
+      "at": "2026-12-06",
+      "type": "restart",
+      "week": "2026-12-06/2026-12-12",
+      "tickets": 0,
+      "note": "Restart. No real tickets today: the open rule allows only a call, plus the single strongest watch if clearly best and above its kill line. Dec 6 had no call; the strongest watch (CyberKongz Genesis 18/30) is already at its kill line and was a +47% pump on 3 sales (R1). So the four scored names are recorded as shadow watch rows: same fields as a ticket, marked daily, graded Dec 13, never counted in book P&L."
     }
   ]
 }
