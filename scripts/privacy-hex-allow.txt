@@ -35,6 +35,10 @@ field:contract_address shape:0x-40
 
 # nft-pilot. Collection ids are nft_collection:eip155:<chain>:0x<40>.
 # Order digests are the whole digests[] item. Contract is the whole contract value.
+# B1 freeze records store one sha256 of the list bodies. That field is the
+# only long hex the public freeze record allows. It is not a key.
+path:nft-pilot/xbuzz-b/history.jsonl field:response_sha256 shape:bare-64
+path:nft-pilot/xbuzz-b/universe.json field:response_sha256 shape:bare-64
 path:nft-pilot/books.json shape:collection-id
 path:nft-pilot/units.jsonl shape:collection-id
 path:nft-pilot/books.json field:digests shape:bare-64
