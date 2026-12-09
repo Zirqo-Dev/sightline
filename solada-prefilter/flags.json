@@ -1,140 +1,135 @@
 {
- "at": "2026-12-09T17:11:52Z",
+ "at": "2026-12-09T19:11:52Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
+  {
+   "kind": "coordinated_buys",
+   "ticker": "CROC",
+   "wallets": [
+    "w-141aa55c",
+    "w-391e7b1c",
+    "w-4c98cdba",
+    "w-79620ea4"
+   ],
+   "window_s": 120,
+   "at": "2026-12-09T19:11:52Z"
+  },
   {
    "kind": "repeat_early_buyer",
-   "wallet": "w-9dd9f645",
+   "wallet": "w-391e7b1c",
    "launches": [
-    "FUN",
-    "KURO"
+    "JPY",
+    "MEPEG",
+    "MOONBIT",
+    "PLAY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SUCK",
+    "TOBY",
+    "UGO"
    ],
-   "at": "2026-12-01T01:11:47Z"
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-492d215b",
+   "launches": [
+    "CROC",
+    "DAY",
+    "GATOR",
+    "JAY",
+    "QMARIO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "QMARIO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "HUANG",
+    "JAY",
+    "JPY",
+    "MEPEG",
+    "PLAY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SUCK",
+    "TOBY"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-c4d7a569",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "SEIYAN",
+    "UGO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
   },
   {
    "kind": "sniper_full_exit",
-   "ticker": "FUN",
-   "wallet": "w-9dd9f645",
-   "tags": [
-    "uyetfdape9"
-   ],
-   "at": "2026-12-01T01:11:47Z"
+   "ticker": "CROC",
+   "wallet": "w-141aa55c",
+   "tags": [],
+   "at": "2026-12-09T19:11:52Z"
   },
   {
-   "kind": "coordinated_buys",
-   "ticker": "DEBO",
-   "wallets": [
-    "w-1d4b4a0e",
-    "w-271c9cde",
-    "w-391e7b1c",
-    "w-4a618a89",
-    "w-5fc29d48",
-    "w-79620ea4",
-    "w-80e74c4a",
-    "w-9337d76e",
-    "w-b0293283",
-    "w-c9bd7134",
-    "w-ce2c53b6",
-    "w-d5281382",
-    "w-e3b2981a",
-    "w-f1af2243",
-    "w-f5575bc5",
-    "w-f7757e32",
-    "w-fcb9f2f4"
-   ],
-   "window_s": 120,
-   "at": "2026-12-01T03:12:05Z"
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 1299829338,
+   "decimals": 6,
+   "qty": 1299.8293,
+   "ada_equiv": 2383,
+   "value_basis": "ada_leg_rate",
+   "pct": 1.9,
+   "at": "2026-12-09T19:11:52Z"
   },
   {
-   "kind": "identical_size_buys",
-   "ticker": "DEBO",
-   "wallets": [
-    "w-391e7b1c",
-    "w-c9bd7134",
-    "w-ce2c53b6"
-   ],
-   "ada_each": 118.89,
-   "window_s": 600,
-   "at": "2026-12-01T03:12:05Z"
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 278805,
+   "decimals": 6,
+   "qty": 0.2788,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-09T19:11:52Z"
   },
   {
-   "kind": "identical_size_buys",
-   "ticker": "DEBO",
-   "wallets": [
-    "w-271c9cde",
-    "w-e3b2981a",
-    "w-fcb9f2f4"
-   ],
-   "ada_each": 116.42,
-   "window_s": 600,
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "LFG",
-   "wallets": [
-    "w-320bca31",
-    "w-57eba999",
-    "w-867f603b",
-    "w-9b2ed7e6"
-   ],
-   "window_s": 120,
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "MIHAO",
-   "tags": [
-    "uyetfdape9"
-   ],
-   "roles": [
-    "repeat_launcher"
-   ],
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "MIHAO",
-   "wallets": [
-    "w-374bbab5",
-    "w-619ae3a7",
-    "w-7b2a9414",
-    "w-9dd9f645",
-    "w-bde0ff7c"
-   ],
-   "window_s": 120,
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "RINGS",
-   "tags": [
-    "u9rwdkfjtr"
-   ],
-   "roles": [
-    "swarm_launcher"
-   ],
-   "at": "2026-12-01T03:12:05Z"
-  },
-  {
-   "kind": "coordinated_buys",
-   "ticker": "RINGS",
-   "wallets": [
-    "w-05e41ab1",
-    "w-2fac44f2",
-    "w-3006ed01",
-    "w-3f450395",
-    "w-581054df",
-    "w-dd66655e",
-    "w-ef5c0897",
-    "w-fa2334ff"
-   ],
-   "window_s": 120,
-   "at": "2026-12-01T03:12:05Z"
-  },
+   "kind": "whale_move",
+   "ticker": "STRIKE",
+   "tag": "w-f3186187",
+   "delta": 144180,
+   "decimals": 6,
+   "qty": 0.1442,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-09T19:11:52Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "known_launcher_deploy",
    "ticker": "STEADY",
@@ -3393,10 +3388,135 @@
    "value_basis": "ada_leg_rate",
    "pct": 12.4,
    "at": "2026-12-08T23:11:34Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "CROC",
+   "wallets": [
+    "w-141aa55c",
+    "w-391e7b1c",
+    "w-4c98cdba",
+    "w-79620ea4"
+   ],
+   "window_s": 120,
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-391e7b1c",
+   "launches": [
+    "JPY",
+    "MEPEG",
+    "MOONBIT",
+    "PLAY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SUCK",
+    "TOBY",
+    "UGO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-492d215b",
+   "launches": [
+    "CROC",
+    "DAY",
+    "GATOR",
+    "JAY",
+    "QMARIO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "QMARIO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "HUANG",
+    "JAY",
+    "JPY",
+    "MEPEG",
+    "PLAY",
+    "PVP",
+    "RACCONI",
+    "SEIYAN",
+    "SUCK",
+    "TOBY"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-c4d7a569",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "SEIYAN",
+    "UGO"
+   ],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "CROC",
+   "wallet": "w-141aa55c",
+   "tags": [],
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 1299829338,
+   "decimals": 6,
+   "qty": 1299.8293,
+   "ada_equiv": 2383,
+   "value_basis": "ada_leg_rate",
+   "pct": 1.9,
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ASCEND",
+   "tag": "w-f3186187",
+   "delta": 278805,
+   "decimals": 6,
+   "qty": 0.2788,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-09T19:11:52Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "STRIKE",
+   "tag": "w-f3186187",
+   "delta": 144180,
+   "decimals": 6,
+   "qty": 0.1442,
+   "ada_equiv": 0,
+   "value_basis": "decimals_x_price",
+   "dust": true,
+   "at": "2026-12-09T19:11:52Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 5
  },
  "thresholds": {
   "enabled": true,
