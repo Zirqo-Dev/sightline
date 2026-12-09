@@ -1,0 +1,260 @@
+"""Weekly B1 freeze. This file is the only place that calls OpenSea.
+
+The xbuzz package stays network-free. A real runner cannot start at exactly
+Monday 00:00:00Z, so a start within GRACE_SECONDS stamps that nominal instant
+and writes the real start on the receipt. A later start appends MISSED and
+does not fetch. The repository variable XBUZZ_B_FREEZE_ENABLED must be the
+string true; any other value writes nothing and does not fetch.
+
+Public records go under nft-pilot/xbuzz-b/ on the nft-data branch. The key
+is read from the environment and is never logged or written.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+
+import opensea
+from xbuzz import stamps
+from xbuzz.cli import _append, _load, _load_jsonl, _write
+from xbuzz.public import assert_public
+from xbuzz import universe
+
+# 20 minutes. A start after this on Monday is MISSED, with no fetch.
+GRACE_SECONDS = 1200
+
+REL_DIR = os.path.join("nft-pilot", "xbuzz-b")
+
+
+def classify_start(wall_now):
+    """Nominal Monday 00:00:00Z, seconds late, and FREEZE, LATE, or NOT_MONDAY."""
+    dt = universe.as_utc(wall_now)
+    nominal = universe.week_start(dt)
+    exact = (dt - nominal).total_seconds()
+    lateness_s = int(exact) if float(exact).is_integer() else exact
+    if dt.weekday() != 0:
+        decision = "NOT_MONDAY"
+    elif 0 <= exact <= GRACE_SECONDS:
+        decision = "FREEZE"
+    else:
+        decision = "LATE"
+    return {"nominal": nominal, "lateness_s": lateness_s, "decision": decision}
+
+
+def _call_count(client):
+    raw = getattr(client, "calls", 0)
+    if isinstance(raw, bool):
+        return 0
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, (list, tuple)):
+        return len(raw)
+    return 0
+
+
+def fetch_primary(api_key, client=None, chains=None):
+    """One primary_from_client pass. The client's own retries are the only retries.
+
+    A missing key raises before any call. Auth, budget, and read errors come
+    back as ok false; they are not retried here.
+    """
+    if client is None:
+        if not api_key:
+            raise RuntimeError("missing credential")
+        client = opensea.OpenSea(api_key)
+    got = universe.primary_from_client(client, chains=chains)
+    if not isinstance(got, dict):
+        got = {"ok": False, "key_health": "failed", "error": "read", "collections": [], "bodies": []}
+    else:
+        got = dict(got)
+    got["calls"] = _call_count(client)
+    return got
+
+
+def _layout(root):
+    base = os.path.join(root, REL_DIR)
+    return {
+        "base": base,
+        "history": os.path.join(base, "history.jsonl"),
+        "universe": os.path.join(base, "universe.json"),
+        "receipts": os.path.join(base, "freeze-receipts.jsonl"),
+    }
+
+
+def _exclusion_counts(snapshot):
+    counts = {}
+    for item in (snapshot or {}).get("exclusions") or []:
+        if not isinstance(item, dict):
+            continue
+        for reason in item.get("reasons") or []:
+            if isinstance(reason, str):
+                counts[reason] = counts.get(reason, 0) + 1
+    return counts
+
+
+def _load_previous(path):
+    if not os.path.exists(path):
+        return {"members": [], "formers": []}
+    doc = _load(path)
+    if isinstance(doc, dict):
+        return doc
+    return {"members": [], "formers": []}
+
+
+def run_freeze(
+    data_dir,
+    wall_now,
+    api_key,
+    enabled,
+    dry_run=False,
+    simulate_nominal=None,
+    client=None,
+    code_sha=None,
+):
+    """Freeze one Monday, or record that this run did not.
+
+    dry_run reads `data_dir` and writes only under a temporary directory.
+    simulate_nominal replaces the clock only when dry_run is set.
+    """
+    started = time.monotonic()
+    if not enabled:
+        return {"decision": "DISABLED", "wrote": False, "calls": 0, "minutes": 0.0}
+    if simulate_nominal is not None and not dry_run:
+        raise ValueError("simulate")
+    clock = simulate_nominal if simulate_nominal is not None else wall_now
+    classified = classify_start(clock)
+    nominal_iso = universe.iso(classified["nominal"])
+
+    def done(**extra):
+        out = {
+            "decision": classified["decision"],
+            "nominal": nominal_iso,
+            "lateness_s": classified["lateness_s"],
+            "wrote": False,
+            "calls": 0,
+            "members": 0,
+            "exclusion_reasons": {},
+            "minutes": (time.monotonic() - started) / 60.0,
+            "dry_run": bool(dry_run),
+        }
+        out.update(extra)
+        out["minutes"] = (time.monotonic() - started) / 60.0
+        return out
+
+    if classified["decision"] == "NOT_MONDAY":
+        return done()
+
+    paths = _layout(data_dir)
+    history = _load_jsonl(paths["history"]) if os.path.exists(paths["history"]) else []
+    previous = _load_previous(paths["universe"])
+    if universe._week_has_record(classified["nominal"], history):
+        return done(decision="NOT_DUE", status="NOT_DUE")
+
+    calls = 0
+    fetched_at = None
+    if classified["decision"] == "FREEZE":
+        primary = fetch_primary(api_key, client=client)
+        calls = int(primary.pop("calls", 0) or 0)
+        fetched_at = datetime.now(timezone.utc)
+        frozen = universe.freeze_week(nominal_iso, {"primary": primary}, previous, history)
+    else:
+        frozen = universe.freeze_week(universe.iso(clock), {}, previous, history)
+
+    snapshot = frozen.get("snapshot")
+    if not frozen.get("appended") or not isinstance(snapshot, dict):
+        return done(decision=frozen.get("status") or "NOT_DUE", status=frozen.get("status"), calls=calls)
+
+    temp = None
+    write_root = data_dir
+    if dry_run:
+        temp = tempfile.mkdtemp(prefix="xbuzz-b-dry-")
+        write_root = temp
+    try:
+        dest = _layout(write_root)
+        os.makedirs(dest["base"], exist_ok=True)
+        _append(dest["history"], snapshot)
+        _write(dest["universe"], snapshot)
+        receipt = {
+            "nominal": nominal_iso,
+            "job_started_at": universe.iso(clock),
+            "fetch_finished_at": universe.iso(fetched_at) if fetched_at is not None else None,
+            "lateness_s": classified["lateness_s"],
+            "decision": classified["decision"],
+            "status": snapshot.get("status"),
+            "source": snapshot.get("source"),
+            "members": len(snapshot.get("members") or []),
+            "calls": calls,
+            "code_sha": code_sha,
+            "script_version": stamps.VERSION,
+        }
+        _append(dest["receipts"], receipt)
+        return done(
+            status=snapshot.get("status"),
+            source=snapshot.get("source"),
+            members=len(snapshot.get("members") or []),
+            calls=calls,
+            exclusion_reasons=_exclusion_counts(snapshot),
+            wrote=not dry_run,
+        )
+    finally:
+        if temp is not None:
+            shutil.rmtree(temp, ignore_errors=True)
+
+
+def format_summary(result):
+    """Counts only. No slugs, no key, no response body."""
+    lines = ["decision=%s" % result.get("decision")]
+    if result.get("status"):
+        lines.append("status=%s" % result["status"])
+    if result.get("decision") not in ("DISABLED", "NOT_MONDAY"):
+        lines.append("members=%s" % int(result.get("members") or 0))
+        lines.append("calls=%s" % int(result.get("calls") or 0))
+        reasons = result.get("exclusion_reasons") or {}
+        for reason in sorted(reasons):
+            lines.append("exclusion_%s=%s" % (reason, reasons[reason]))
+        lines.append("minutes=%.3f" % float(result.get("minutes") or 0.0))
+    return "\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="xbuzz-freeze")
+    parser.add_argument("--data-dir", required=True)
+    parser.add_argument("--code-sha", default=None)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--simulate-nominal", default=None)
+    args = parser.parse_args(argv)
+    enabled = os.environ.get("XBUZZ_B_FREEZE_ENABLED") == "true"
+    api_key = os.environ.get("OPENSEA_API_KEY")
+    try:
+        result = run_freeze(
+            args.data_dir,
+            datetime.now(timezone.utc),
+            api_key,
+            enabled,
+            dry_run=args.dry_run,
+            simulate_nominal=args.simulate_nominal,
+            code_sha=args.code_sha,
+        )
+        text = format_summary(result)
+        assert_public(text)
+    except ValueError:
+        print("xbuzz-freeze: ValueError", file=sys.stderr)
+        return 2
+    except Exception as exc:
+        print("xbuzz-freeze: %s" % type(exc).__name__, file=sys.stderr)
+        return 1
+    sys.stdout.write(text)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

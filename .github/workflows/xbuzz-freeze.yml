@@ -1,0 +1,113 @@
+name: xbuzz freeze
+
+# Weekly universe B freeze. Dispatch only. No cron is defined in this file.
+# XBUZZ_B_FREEZE_ENABLED must be the string true. If the variable is absent
+# or any other value, the job exits 0 without reading OpenSea and without writing.
+# The Monday 00:00 UTC dispatch that arms this job is not in this repository.
+# A dry_run dispatch fetches into a temp directory and does not publish.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: fetch into a temp dir, write only the step summary, never publish"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xbuzz-freeze
+  cancel-in-progress: false
+
+jobs:
+  freeze:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      XBUZZ_B_FREEZE_ENABLED: ${{ vars.XBUZZ_B_FREEZE_ENABLED }}
+      NFT_DRY_RUN: ${{ inputs.dry_run == true }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: code
+          persist-credentials: false
+      - name: Look up nft-data
+        id: nft_branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          body=$(mktemp)
+          if ! code=$(curl -sS -o "$body" -w '%{http_code}' \
+            -H "Authorization: Bearer ${TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/branches/nft-data"); then
+            rm -f "$body"
+            echo "nft-data lookup failed" >&2
+            exit 1
+          fi
+          rm -f "$body"
+          if [ "$code" = "200" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" = "404" ]; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "nft-data lookup failed: HTTP ${code}" >&2
+            exit 1
+          fi
+      - name: Check out nft-data
+        if: steps.nft_branch.outputs.exists == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: nft-data
+          path: data
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Start nft-data if this is the first run
+        if: steps.nft_branch.outputs.exists != 'true'
+        run: |
+          rm -rf data
+          mkdir -p data
+          git -C data init -b nft-data
+          git -C data remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Freeze
+        if: inputs.dry_run != true
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+        run: python3 code/nft/loop/xbuzz_freeze_job.py --data-dir "$GITHUB_WORKSPACE/data" --code-sha "${{ github.sha }}"
+      - name: Dry run
+        if: inputs.dry_run == true
+        env:
+          OPENSEA_API_KEY: ${{ secrets.OPENSEA_API_KEY }}
+        run: python3 code/nft/loop/xbuzz_freeze_job.py --dry-run --data-dir "$(mktemp -d)" --code-sha "${{ github.sha }}"
+      - name: Privacy guard on nft-data
+        if: success() && inputs.dry_run != true
+        env:
+          PRIVACY_GUARD_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
+          PRIVACY_IDENTITY_HASHES: ${{ secrets.PRIVACY_IDENTITY_HASHES }}
+          SIGHTLINE_PRIVATE_TOKEN: ${{ secrets.SIGHTLINE_PRIVATE_TOKEN }}
+          RUGGER_ID_PEPPER: ${{ secrets.RUGGER_ID_PEPPER }}
+        working-directory: data
+        run: |
+          git add -A nft-pilot
+          if git diff --cached --quiet; then
+            echo "no nft-data changes"
+            exit 0
+          fi
+          bash "$GITHUB_WORKSPACE/code/scripts/privacy-guard.sh" --root "$GITHUB_WORKSPACE/data"
+      - name: Commit to nft-data
+        if: success() && inputs.dry_run != true
+        working-directory: data
+        env:
+          TOKEN: ${{ github.token }}
+        run: bash "$GITHUB_WORKSPACE/code/nft/loop/publish_nft_data.sh"
