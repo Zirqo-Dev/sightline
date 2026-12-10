@@ -132,20 +132,49 @@ def _scrub_node(node, key):
     return node, 0
 
 
+def _kind_bucket(kind):
+    if kind == "forbidden_key":
+        return "key"
+    if kind in ("hex40", "hex64", "handle"):
+        return kind
+    return "other"
+
+
+def _drop_note(row):
+    """Kind, verified flag, and 7-day volume for one dropped row. No free text."""
+    if not isinstance(row, dict):
+        return {"kind": "other", "verified": False, "volume": None}
+    kind = "other"
+    for ident in (row.get("slug"), row.get("collection")):
+        if isinstance(ident, str):
+            found = locate_refusal(ident, "slug")
+            if found:
+                kind = _kind_bucket(found[0])
+                break
+    volume = universe.normalize(row).get("volume_7d")
+    return {
+        "kind": kind,
+        "verified": row.get("safelist_status") == "verified",
+        "volume": volume,
+    }
+
+
 def scrub_primary(primary):
     """Drop rows whose slug is not public. Drop other refused free text, keep counts.
 
     The returned dict is what gets stored. Bodies used only for the response
-    digest are left unchanged.
+    digest are left unchanged. Drop notes are counts and kinds, not the text.
     """
     if not isinstance(primary, dict):
-        return primary, 0, 0
+        return primary, 0, 0, []
     kept = []
     dropped = 0
     redacted = 0
+    notes = []
     for row in primary.get("collections") or []:
         if not isinstance(row, dict):
             dropped += 1
+            notes.append({"kind": "other", "verified": False, "volume": None})
             continue
         refused = False
         for ident in (row.get("slug"), row.get("collection")):
@@ -154,13 +183,53 @@ def scrub_primary(primary):
                 break
         if refused:
             dropped += 1
+            notes.append(_drop_note(row))
             continue
         cleaned, count = _scrub_node(row, None)
         redacted += count
         kept.append(cleaned)
     out = dict(primary)
     out["collections"] = kept
-    return out, dropped, redacted
+    return out, dropped, redacted, notes
+
+
+def drop_stats(notes, snapshot):
+    """Counts by kind, and how many verified drops outrank the 30th member."""
+    kinds = {"hex40": 0, "hex64": 0, "handle": 0, "key": 0, "other": 0}
+    for item in notes or []:
+        bucket = item.get("kind")
+        if bucket not in kinds:
+            bucket = "other"
+        kinds[bucket] += 1
+    members = [item for item in (snapshot or {}).get("members") or [] if isinstance(item, dict)]
+    threshold = None
+    for member in members:
+        if member.get("rank") != 30:
+            continue
+        volume = member.get("volume_7d")
+        if isinstance(volume, bool) or not isinstance(volume, (int, float)):
+            continue
+        threshold = volume
+    top = 0
+    for item in notes or []:
+        if not item.get("verified"):
+            continue
+        volume = item.get("volume")
+        if isinstance(volume, bool) or not isinstance(volume, (int, float)):
+            continue
+        if len(members) < 30 or (threshold is not None and volume >= threshold):
+            top += 1
+    return kinds, top
+
+
+def sanitise_field(field):
+    """Letters, digits, underscore, and dot. Capped. Refused text becomes unknown."""
+    raw = field if isinstance(field, str) else ""
+    cleaned = "".join(ch for ch in raw if ch.isascii() and (ch.isalnum() or ch in "_."))
+    cleaned = cleaned[:80]
+    if not cleaned or locate_refusal(cleaned, "field"):
+        return "unknown"
+    return cleaned
 
 
 def _load_previous(path):
@@ -225,11 +294,13 @@ def run_freeze(
     fetched_at = None
     dropped_rows = 0
     redacted_fields = 0
+    drop_notes = []
 
     def fail_closed(reason_class, reason_kind=None, reason_field=None, stage=None, http_status=None):
-        # An empty failed list records the week. The gate already treats that as not measured.
+        # Record the week. Week 1 carries nothing. A later week carries the previous list.
         frozen_fail = universe.freeze_week(nominal_iso, {}, previous, history)
         fail_snapshot = frozen_fail.get("snapshot") if frozen_fail.get("appended") else None
+        safe_field = sanitise_field(reason_field)
         if not isinstance(fail_snapshot, dict):
             return done(
                 decision="FREEZE",
@@ -237,10 +308,12 @@ def run_freeze(
                 calls=calls,
                 reason_class=reason_class,
                 reason_kind=reason_kind or "unknown",
-                reason_field=reason_field or "unknown",
+                reason_field=safe_field,
                 stage=stage,
-                http_status=http_status,
+                http_status=http_status if isinstance(http_status, int) else None,
                 wrote=False,
+                dropped_rows=dropped_rows,
+                redacted_fields=redacted_fields,
             )
         return _persist(
             done,
@@ -255,11 +328,12 @@ def run_freeze(
             code_sha,
             dropped_rows,
             redacted_fields,
+            drop_notes,
             reason_class=reason_class,
             reason_kind=reason_kind or "unknown",
-            reason_field=reason_field or "unknown",
+            reason_field=safe_field,
             stage=stage,
-            http_status=http_status,
+            http_status=http_status if isinstance(http_status, int) else None,
         )
 
     try:
@@ -267,7 +341,7 @@ def run_freeze(
             primary = fetch_primary(api_key, client=client)
             calls = int(primary.pop("calls", 0) or 0)
             fetched_at = datetime.now(timezone.utc)
-            primary, dropped_rows, redacted_fields = scrub_primary(primary)
+            primary, dropped_rows, redacted_fields, drop_notes = scrub_primary(primary)
             frozen = universe.freeze_week(nominal_iso, {"primary": primary}, previous, history)
         else:
             frozen = universe.freeze_week(universe.iso(clock), {}, previous, history)
@@ -281,7 +355,7 @@ def run_freeze(
     except json.JSONDecodeError:
         if client is not None:
             calls = _call_count(client)
-        return fail_closed("JSON_DECODE", stage="fetch", http_status="unknown")
+        return fail_closed("JSON_DECODE", stage="fetch")
 
     snapshot = frozen.get("snapshot")
     if not frozen.get("appended") or not isinstance(snapshot, dict):
@@ -291,6 +365,7 @@ def run_freeze(
             calls=calls,
             dropped_rows=dropped_rows,
             redacted_fields=redacted_fields,
+            drop_notes=drop_notes,
         )
 
     return _persist(
@@ -306,6 +381,7 @@ def run_freeze(
         code_sha,
         dropped_rows,
         redacted_fields,
+        drop_notes,
     )
 
 
@@ -322,6 +398,7 @@ def _persist(
     code_sha,
     dropped_rows,
     redacted_fields,
+    drop_notes,
     reason_class=None,
     reason_kind=None,
     reason_field=None,
@@ -338,6 +415,12 @@ def _persist(
         os.makedirs(dest["base"], exist_ok=True)
         _append(dest["history"], snapshot)
         _write(dest["universe"], snapshot)
+        by_kind, in_top30 = drop_stats(drop_notes, snapshot)
+        # "handle" is a refused key name, so the kind is stored as a value.
+        public_kinds = [
+            {"kind": name, "count": by_kind[name]}
+            for name in ("hex40", "hex64", "handle", "key", "other")
+        ]
         receipt = {
             "nominal": nominal_iso,
             "job_started_at": universe.iso(clock),
@@ -352,13 +435,16 @@ def _persist(
             "script_version": stamps.VERSION,
             "dropped_rows": dropped_rows,
             "redacted_fields": redacted_fields,
+            "dropped_by_kind": public_kinds,
+            "dropped_in_top30": in_top30,
         }
         if reason_class:
             receipt["reason_class"] = reason_class
             receipt["reason_kind"] = reason_kind
-            receipt["reason_field"] = reason_field
+            receipt["reason_field"] = sanitise_field(reason_field)
             receipt["stage"] = stage
-            receipt["http_status"] = http_status
+            if isinstance(http_status, int) and not isinstance(http_status, bool):
+                receipt["http_status"] = http_status
         _append(dest["receipts"], receipt)
         return done(
             status=snapshot.get("status"),
@@ -368,12 +454,14 @@ def _persist(
             exclusion_reasons=_exclusion_counts(snapshot),
             dropped_rows=dropped_rows,
             redacted_fields=redacted_fields,
+            dropped_by_kind=by_kind,
+            dropped_in_top30=in_top30,
             wrote=not dry_run,
             reason_class=reason_class,
             reason_kind=reason_kind,
-            reason_field=reason_field,
+            reason_field=receipt.get("reason_field"),
             stage=stage,
-            http_status=http_status,
+            http_status=receipt.get("http_status"),
         )
     finally:
         if temp is not None:
@@ -389,10 +477,11 @@ def diagnosis_line(result):
             result.get("reason_field") or "unknown",
         )
     if kind == "JSON_DECODE":
-        return "xbuzz-freeze: JSON_DECODE stage=%s http_status=%s" % (
-            result.get("stage") or "unknown",
-            result.get("http_status") or "unknown",
-        )
+        line = "xbuzz-freeze: JSON_DECODE stage=%s" % (result.get("stage") or "unknown")
+        status = result.get("http_status")
+        if isinstance(status, int) and not isinstance(status, bool):
+            line += " http_status=%s" % status
+        return line
     if kind:
         return "xbuzz-freeze: %s" % kind
     return None
@@ -414,6 +503,12 @@ def format_summary(result):
         lines.append("calls=%s" % int(result.get("calls") or 0))
         lines.append("dropped_rows=%s" % int(result.get("dropped_rows") or 0))
         lines.append("redacted_fields=%s" % int(result.get("redacted_fields") or 0))
+        if "dropped_by_kind" in result:
+            by_kind = result.get("dropped_by_kind") or {}
+            for name in ("hex40", "hex64", "handle", "key", "other"):
+                lines.append("dropped_%s=%s" % (name, int(by_kind.get(name) or 0)))
+        if "dropped_in_top30" in result:
+            lines.append("dropped_in_top30=%s" % int(result.get("dropped_in_top30") or 0))
         reasons = result.get("exclusion_reasons") or {}
         for reason in sorted(reasons):
             lines.append("exclusion_%s=%s" % (reason, reasons[reason]))
@@ -461,19 +556,20 @@ def main(argv=None):
     except Exception as exc:
         print("xbuzz-freeze: %s" % type(exc).__name__, file=sys.stderr)
         return 1
+    recorded_live = bool(result.get("reason_class") and result.get("wrote") and not result.get("dry_run"))
     if line:
         print(line, file=sys.stderr)
+    if recorded_live and line:
+        print("::warning::%s" % line)
     sys.stdout.write(text)
-    if result.get("reason_class"):
-        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
-            with open(summary, "a", encoding="utf-8") as fh:
-                fh.write(line + "\n")
-                fh.write(text)
-        return 2
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
+            if line:
+                fh.write(line + "\n")
             fh.write(text)
+    if result.get("reason_class") and not recorded_live:
+        return 2
     return 0
 
 

@@ -1014,6 +1014,36 @@ class FreezeFailureTests(PathCase):
         client = Listing(eligible=35)
         marker = _address()
         client.rows.append({
+            "slug": "0" + "x" + ("cd" * 20),
+            "collection": "0" + "x" + ("cd" * 20),
+            "chain": "ethereum",
+            "name": "Set low",
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 1,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+        })
+        client.rows.append({
+            "slug": "x-" + "@" + "bb",
+            "collection": "x-" + "@" + "bb",
+            "chain": "ethereum",
+            "name": "Set other",
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 1,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+        })
+        client.rows.append({
             "slug": marker,
             "collection": marker,
             "chain": "ethereum",
@@ -1048,7 +1078,18 @@ class FreezeFailureTests(PathCase):
         self.assertEqual(result["status"], "ok")
         self.assertGreaterEqual(result["dropped_rows"], 1)
         self.assertGreaterEqual(result["redacted_fields"], 1)
+        self.assertEqual(result["dropped_by_kind"]["hex40"], 2)
+        self.assertEqual(result["dropped_by_kind"]["handle"], 1)
+        self.assertEqual(result["dropped_in_top30"], 1)
         public = self._public(data)
+        receipt = _read_jsonl(os.path.join(public, "freeze-receipts.jsonl"))[0]
+        assert_public(receipt)
+        listed = {item["kind"]: item["count"] for item in receipt["dropped_by_kind"]}
+        self.assertEqual(listed["hex40"], 2)
+        self.assertEqual(listed["handle"], 1)
+        self.assertEqual(receipt["dropped_in_top30"], 1)
+        self.assertIn("dropped_hex40=", job.format_summary(result))
+        self.assertIn("dropped_in_top30=", job.format_summary(result))
         blob = open(os.path.join(public, "history.jsonl"), encoding="utf-8").read()
         self.assertNotIn(marker, blob)
         self.assertNotIn("drop-this-key", blob)
@@ -1070,7 +1111,11 @@ class FreezeFailureTests(PathCase):
         def wrapped(*args, **kwargs):
             seen["n"] += 1
             if seen["n"] == 1:
-                raise PublicError("public output refused (hex)", kind="hex40", field="exclusions.0.slug")
+                raise PublicError(
+                    "public output refused (hex)",
+                    kind="hex40",
+                    field="exclusions.0.slug <bad>",
+                )
             return real(*args, **kwargs)
 
         def fake_fetch(api_key, client=None, chains=None):
@@ -1095,7 +1140,7 @@ class FreezeFailureTests(PathCase):
                 sys.stderr, sys.stdout = old_err, old_out
             text = err.getvalue() + out.getvalue()
             self.assertEqual(code, 2)
-            self.assertIn("PRIVACY_REFUSAL kind=hex40 field=exclusions.0.slug", text)
+            self.assertIn("PRIVACY_REFUSAL kind=hex40 field=exclusions.0.slugbad", text)
             self.assertIn("decision=FREEZE", text)
             self.assertIn("members=0", text)
             self.assertIn("calls=4", text)
@@ -1113,7 +1158,7 @@ class FreezeFailureTests(PathCase):
             receipt = _read_jsonl(os.path.join(self._public(data), "freeze-receipts.jsonl"))[0]
             self.assertEqual(receipt["reason_class"], "PRIVACY_REFUSAL")
             self.assertEqual(receipt["reason_kind"], "hex40")
-            self.assertEqual(receipt["reason_field"], "exclusions.0.slug")
+            self.assertEqual(receipt["reason_field"], "exclusions.0.slugbad")
             assert_public(receipt)
             gate_out = os.path.join(data, "gate", "gate.json")
             rows = os.path.join(data, "rows")
@@ -1126,6 +1171,80 @@ class FreezeFailureTests(PathCase):
         finally:
             original.build_snapshot = real
             job.fetch_primary = saved_fetch
+
+    def test_live_recorded_failure_exits_zero_and_blocks_a_refetch(self):
+        data = tempfile.mkdtemp()
+        original = __import__("xbuzz.universe", fromlist=["build_snapshot"])
+        real_build = original.build_snapshot
+        real_fetch = job.fetch_primary
+        real_clock = job.datetime
+        seen = {"n": 0}
+
+        def wrapped(*args, **kwargs):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise PublicError("public output refused (hex)", kind="hex40", field="slug")
+            return real_build(*args, **kwargs)
+
+        def fake_fetch(api_key, client=None, chains=None):
+            return {"ok": True, "key_health": "ok", "collections": [], "bodies": [], "calls": 2}
+
+        class Clock(real_clock):
+            @classmethod
+            def now(cls, tz=None):
+                return real_clock(2026, 12, 14, 0, 7, tzinfo=tz or job.timezone.utc)
+
+        original.build_snapshot = wrapped
+        job.fetch_primary = fake_fetch
+        job.datetime = Clock
+        try:
+            os.environ["XBUZZ_B_FREEZE_ENABLED"] = "true"
+            err = StringIO()
+            out = StringIO()
+            old_err, old_out = sys.stderr, sys.stdout
+            sys.stderr, sys.stdout = err, out
+            try:
+                code = job.main(["--data-dir", data, "--code-sha", "code-sha"])
+            finally:
+                sys.stderr, sys.stdout = old_err, old_out
+            self.assertEqual(code, 0)
+            self.assertIn("::warning::", out.getvalue())
+            self.assertIn("PRIVACY_REFUSAL kind=hex40 field=slug", out.getvalue() + err.getvalue())
+            self.assertIn("decision=FREEZE", out.getvalue())
+            history = os.path.join(self._public(data), "history.jsonl")
+            self.assertEqual(_read_jsonl(history)[0]["status"], "SNAPSHOT_FAILED")
+            client = Listing()
+            again, client = self._freeze(data, "2026-12-14T00:10:00Z", client=client)
+            self.assertEqual(again["decision"], "NOT_DUE")
+            self.assertEqual(client.calls, [])
+        finally:
+            original.build_snapshot = real_build
+            job.fetch_primary = real_fetch
+            job.datetime = real_clock
+
+    def test_later_failure_carries_the_previous_list(self):
+        data = tempfile.mkdtemp()
+        self._freeze(data, "2026-12-14T00:07:00Z", client=Listing(eligible=35))
+        carried = [item["slug"] for item in _read_jsonl(os.path.join(self._public(data), "history.jsonl"))[0]["members"]]
+        original = __import__("xbuzz.universe", fromlist=["build_snapshot"])
+        real = original.build_snapshot
+        seen = {"n": 0}
+
+        def wrapped(*args, **kwargs):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise PublicError("public output refused (hex)", kind="hex40", field="slug")
+            return real(*args, **kwargs)
+
+        original.build_snapshot = wrapped
+        try:
+            result, _client = self._freeze(data, "2026-12-21T00:05:00Z", client=Listing())
+        finally:
+            original.build_snapshot = real
+        self.assertEqual(result["status"], "SNAPSHOT_FAILED")
+        lines = _read_jsonl(os.path.join(self._public(data), "history.jsonl"))
+        self.assertEqual([item["slug"] for item in lines[-1]["members"]], carried)
+        self.assertGreater(len(carried), 0)
 
     def test_json_decode_records_stage_without_the_body(self):
         data = tempfile.mkdtemp()
@@ -1147,15 +1266,17 @@ class FreezeFailureTests(PathCase):
             sys.stderr, sys.stdout = old_err, old_out
         self.assertEqual(result["reason_class"], "JSON_DECODE")
         self.assertEqual(result["stage"], "fetch")
-        self.assertEqual(result["http_status"], "unknown")
+        self.assertIsNone(result.get("http_status"))
         self.assertEqual(result["status"], "SNAPSHOT_FAILED")
         self.assertTrue(result["wrote"])
         line = job.diagnosis_line(result)
-        self.assertEqual(line, "xbuzz-freeze: JSON_DECODE stage=fetch http_status=unknown")
+        self.assertEqual(line, "xbuzz-freeze: JSON_DECODE stage=fetch")
+        self.assertNotIn("http_status", line)
         self.assertNotIn(snippet, line)
         self.assertNotIn(snippet, job.format_summary(result))
         receipt = _read_jsonl(os.path.join(self._public(data), "freeze-receipts.jsonl"))[0]
         self.assertEqual(receipt["reason_class"], "JSON_DECODE")
+        self.assertNotIn("http_status", receipt)
         self.assertNotIn(snippet, json.dumps(receipt))
 
 
