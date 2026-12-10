@@ -17,7 +17,7 @@ import opensea
 import xbuzz_freeze_job as job
 from xbuzz import run, stamps
 from xbuzz.cli import FAILS_CLOSED_READING, MISSED_LIST_READING, main
-from xbuzz.public import assert_public
+from xbuzz.public import PublicError, assert_public
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ARM = {
@@ -953,7 +953,6 @@ class PinTests(PathCase):
             "nft/loop/xbuzz/universe.py",
             "nft/loop/xbuzz/stamps.py",
             "nft/loop/xbuzz/names.py",
-            "nft/loop/xbuzz/public.py",
             "nft/loop/xbuzz/VERSION",
             "nft/loop/xbuzz/rwa_exclude.json",
         ]
@@ -982,13 +981,303 @@ class PinTests(PathCase):
             "nft/loop/xbuzz/universe.py": "3fa4eddad1b5038702ed6a30730c245a8cdd6dd9f8687c4b55f199641b9e564e",
             "nft/loop/xbuzz/stamps.py": "b13501f9de24ab27b7fb19ee6000f6a85a6fed315c5579ae5366ef317d886e72",
             "nft/loop/xbuzz/names.py": "09ad1e956eb7d52a17dc1033f317ec3746a67033b1281cd06140bba51c0a2db9",
-            "nft/loop/xbuzz/public.py": "def715b9e37a649ce7d8c67c659f3685f2fd1c6e62fe9c670a8b8322a20849cf",
+            "nft/loop/xbuzz/public.py": "757ac168a58fa24cb99f8851df9baa690b672eccfcaae8b17967d93c96817360",
             "nft/loop/xbuzz/VERSION": "d14e10b5e51aabdd38cda11292dad2bb5f57219052681ed8637d21d386a2cd09",
             "nft/loop/xbuzz/rwa_exclude.json": "e61087541bdd95a2c9a831cd37e232845c6590ccfb2ef35ce712db850b5dc29a",
         }
         for rel, digest in pins.items():
             got = hashlib.sha256(open(os.path.join(REPO, rel), "rb").read()).hexdigest()
             self.assertEqual(got, digest, rel)
+
+
+def _address():
+    return "0" + "x" + ("ab" * 20)
+
+
+class FreezeFailureTests(PathCase):
+    def test_refusal_names_kind_and_field_not_the_value(self):
+        marker = _address()
+        try:
+            assert_public({"slug": marker})
+        except PublicError as exc:
+            self.assertEqual(exc.kind, "hex40")
+            self.assertEqual(exc.field, "slug")
+            self.assertNotIn(marker, str(exc))
+            self.assertIn("hex", str(exc))
+        else:
+            self.fail("expected refusal")
+        digest = "ab" * 32
+        assert_public({"response_sha256": digest})
+
+    def test_address_slug_and_name_are_not_stored(self):
+        data = tempfile.mkdtemp()
+        client = Listing(eligible=35)
+        marker = _address()
+        client.rows.append({
+            "slug": "0" + "x" + ("cd" * 20),
+            "collection": "0" + "x" + ("cd" * 20),
+            "chain": "ethereum",
+            "name": "Set low",
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 1,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+        })
+        client.rows.append({
+            "slug": "x-" + "@" + "bb",
+            "collection": "x-" + "@" + "bb",
+            "chain": "ethereum",
+            "name": "Set other",
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 1,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+        })
+        client.rows.append({
+            "slug": marker,
+            "collection": marker,
+            "chain": "ethereum",
+            "name": "Set marker",
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 9000,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+        })
+        client.rows.append({
+            "slug": "kept-name",
+            "collection": "kept-name",
+            "chain": "ethereum",
+            "name": "Set " + marker,
+            "safelist_status": "verified",
+            "is_disabled": False,
+            "total_supply": 1000,
+            "num_owners": 500,
+            "volume_7d": 8000,
+            "sales_7d": 40,
+            "unique_buyers_7d": 20,
+            "top3_wallet_share": 0.1,
+            "redeemable": False,
+            "owner": "drop-this-key",
+        })
+        result, _client = self._freeze(data, "2026-12-14T00:07:00Z", client=client)
+        self.assertEqual(result["status"], "ok")
+        self.assertGreaterEqual(result["dropped_rows"], 1)
+        self.assertGreaterEqual(result["redacted_fields"], 1)
+        self.assertEqual(result["dropped_by_kind"]["hex40"], 2)
+        self.assertEqual(result["dropped_by_kind"]["handle"], 1)
+        self.assertEqual(result["dropped_in_top30"], 1)
+        public = self._public(data)
+        receipt = _read_jsonl(os.path.join(public, "freeze-receipts.jsonl"))[0]
+        assert_public(receipt)
+        listed = {item["kind"]: item["count"] for item in receipt["dropped_by_kind"]}
+        self.assertEqual(listed["hex40"], 2)
+        self.assertEqual(listed["handle"], 1)
+        self.assertEqual(receipt["dropped_in_top30"], 1)
+        self.assertIn("dropped_hex40=", job.format_summary(result))
+        self.assertIn("dropped_in_top30=", job.format_summary(result))
+        blob = open(os.path.join(public, "history.jsonl"), encoding="utf-8").read()
+        self.assertNotIn(marker, blob)
+        self.assertNotIn("drop-this-key", blob)
+        line = _read_jsonl(os.path.join(public, "history.jsonl"))[0]
+        assert_public(line)
+        slugs = [item["slug"] for item in line["members"]]
+        self.assertIn("kept-name", slugs)
+        self.assertNotIn(marker, slugs)
+        kept = next(item for item in line["members"] if item["slug"] == "kept-name")
+        self.assertIsNone(kept.get("safe_name"))
+        self.assertIsNone(kept.get("query"))
+
+    def test_residual_privacy_error_writes_a_failed_receipt(self):
+        data = tempfile.mkdtemp()
+        original = __import__("xbuzz.universe", fromlist=["build_snapshot"])
+        real = original.build_snapshot
+        seen = {"n": 0}
+
+        def wrapped(*args, **kwargs):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise PublicError(
+                    "public output refused (hex)",
+                    kind="hex40",
+                    field="exclusions.0.slug <bad>",
+                )
+            return real(*args, **kwargs)
+
+        def fake_fetch(api_key, client=None, chains=None):
+            return {"ok": True, "key_health": "ok", "collections": [], "bodies": [], "calls": 4}
+
+        original.build_snapshot = wrapped
+        saved_fetch = job.fetch_primary
+        job.fetch_primary = fake_fetch
+        try:
+            os.environ["XBUZZ_B_FREEZE_ENABLED"] = "true"
+            err = StringIO()
+            out = StringIO()
+            old_err, old_out = sys.stderr, sys.stdout
+            sys.stderr, sys.stdout = err, out
+            try:
+                code = job.main([
+                    "--data-dir", data, "--dry-run",
+                    "--simulate-nominal", "2026-12-14T00:07:00Z",
+                    "--code-sha", "code-sha",
+                ])
+            finally:
+                sys.stderr, sys.stdout = old_err, old_out
+            text = err.getvalue() + out.getvalue()
+            self.assertEqual(code, 2)
+            self.assertIn("PRIVACY_REFUSAL kind=hex40 field=exclusions.0.slugbad", text)
+            self.assertIn("decision=FREEZE", text)
+            self.assertIn("members=0", text)
+            self.assertIn("calls=4", text)
+            self.assertFalse(os.path.exists(os.path.join(data, "nft-pilot")))
+
+            seen["n"] = 0
+            result, _client = self._freeze(data, "2026-12-14T00:07:00Z", client=Listing())
+            self.assertEqual(result["reason_class"], "PRIVACY_REFUSAL")
+            self.assertEqual(result["status"], "SNAPSHOT_FAILED")
+            self.assertTrue(result["wrote"])
+            history = os.path.join(self._public(data), "history.jsonl")
+            line = _read_jsonl(history)[0]
+            self.assertEqual(line["status"], "SNAPSHOT_FAILED")
+            self.assertEqual(line["members"], [])
+            receipt = _read_jsonl(os.path.join(self._public(data), "freeze-receipts.jsonl"))[0]
+            self.assertEqual(receipt["reason_class"], "PRIVACY_REFUSAL")
+            self.assertEqual(receipt["reason_kind"], "hex40")
+            self.assertEqual(receipt["reason_field"], "exclusions.0.slugbad")
+            assert_public(receipt)
+            gate_out = os.path.join(data, "gate", "gate.json")
+            rows = os.path.join(data, "rows")
+            os.makedirs(rows)
+            gate_code, gate_err = self._gate(history, rows, gate_out)
+            self.assertEqual(gate_code, 3, gate_err)
+            doc = json.load(open(gate_out, encoding="utf-8"))
+            self.assertEqual(doc["reading"], MISSED_LIST_READING)
+            self.assertTrue(doc["fails_closed"])
+        finally:
+            original.build_snapshot = real
+            job.fetch_primary = saved_fetch
+
+    def test_live_recorded_failure_exits_zero_and_blocks_a_refetch(self):
+        data = tempfile.mkdtemp()
+        original = __import__("xbuzz.universe", fromlist=["build_snapshot"])
+        real_build = original.build_snapshot
+        real_fetch = job.fetch_primary
+        real_clock = job.datetime
+        seen = {"n": 0}
+
+        def wrapped(*args, **kwargs):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise PublicError("public output refused (hex)", kind="hex40", field="slug")
+            return real_build(*args, **kwargs)
+
+        def fake_fetch(api_key, client=None, chains=None):
+            return {"ok": True, "key_health": "ok", "collections": [], "bodies": [], "calls": 2}
+
+        class Clock(real_clock):
+            @classmethod
+            def now(cls, tz=None):
+                return real_clock(2026, 12, 14, 0, 7, tzinfo=tz or job.timezone.utc)
+
+        original.build_snapshot = wrapped
+        job.fetch_primary = fake_fetch
+        job.datetime = Clock
+        try:
+            os.environ["XBUZZ_B_FREEZE_ENABLED"] = "true"
+            err = StringIO()
+            out = StringIO()
+            old_err, old_out = sys.stderr, sys.stdout
+            sys.stderr, sys.stdout = err, out
+            try:
+                code = job.main(["--data-dir", data, "--code-sha", "code-sha"])
+            finally:
+                sys.stderr, sys.stdout = old_err, old_out
+            self.assertEqual(code, 0)
+            self.assertIn("::warning::", out.getvalue())
+            self.assertIn("PRIVACY_REFUSAL kind=hex40 field=slug", out.getvalue() + err.getvalue())
+            self.assertIn("decision=FREEZE", out.getvalue())
+            history = os.path.join(self._public(data), "history.jsonl")
+            self.assertEqual(_read_jsonl(history)[0]["status"], "SNAPSHOT_FAILED")
+            client = Listing()
+            again, client = self._freeze(data, "2026-12-14T00:10:00Z", client=client)
+            self.assertEqual(again["decision"], "NOT_DUE")
+            self.assertEqual(client.calls, [])
+        finally:
+            original.build_snapshot = real_build
+            job.fetch_primary = real_fetch
+            job.datetime = real_clock
+
+    def test_later_failure_carries_the_previous_list(self):
+        data = tempfile.mkdtemp()
+        self._freeze(data, "2026-12-14T00:07:00Z", client=Listing(eligible=35))
+        carried = [item["slug"] for item in _read_jsonl(os.path.join(self._public(data), "history.jsonl"))[0]["members"]]
+        original = __import__("xbuzz.universe", fromlist=["build_snapshot"])
+        real = original.build_snapshot
+        seen = {"n": 0}
+
+        def wrapped(*args, **kwargs):
+            seen["n"] += 1
+            if seen["n"] == 1:
+                raise PublicError("public output refused (hex)", kind="hex40", field="slug")
+            return real(*args, **kwargs)
+
+        original.build_snapshot = wrapped
+        try:
+            result, _client = self._freeze(data, "2026-12-21T00:05:00Z", client=Listing())
+        finally:
+            original.build_snapshot = real
+        self.assertEqual(result["status"], "SNAPSHOT_FAILED")
+        lines = _read_jsonl(os.path.join(self._public(data), "history.jsonl"))
+        self.assertEqual([item["slug"] for item in lines[-1]["members"]], carried)
+        self.assertGreater(len(carried), 0)
+
+    def test_json_decode_records_stage_without_the_body(self):
+        data = tempfile.mkdtemp()
+        snippet = "not-a-value"
+
+        class Bad(Listing):
+            def request(self, path, params):
+                raise json.JSONDecodeError("bad", snippet, 0)
+
+        err = StringIO()
+        out = StringIO()
+        old_err, old_out = sys.stderr, sys.stdout
+        sys.stderr, sys.stdout = err, out
+        try:
+            os.environ["XBUZZ_B_FREEZE_ENABLED"] = "true"
+            # main() uses the wall clock, which is not the freeze Monday. Drive run_freeze.
+            result, client = self._freeze(data, "2026-12-14T00:07:00Z", client=Bad())
+        finally:
+            sys.stderr, sys.stdout = old_err, old_out
+        self.assertEqual(result["reason_class"], "JSON_DECODE")
+        self.assertEqual(result["stage"], "fetch")
+        self.assertIsNone(result.get("http_status"))
+        self.assertEqual(result["status"], "SNAPSHOT_FAILED")
+        self.assertTrue(result["wrote"])
+        line = job.diagnosis_line(result)
+        self.assertEqual(line, "xbuzz-freeze: JSON_DECODE stage=fetch")
+        self.assertNotIn("http_status", line)
+        self.assertNotIn(snippet, line)
+        self.assertNotIn(snippet, job.format_summary(result))
+        receipt = _read_jsonl(os.path.join(self._public(data), "freeze-receipts.jsonl"))[0]
+        self.assertEqual(receipt["reason_class"], "JSON_DECODE")
+        self.assertNotIn("http_status", receipt)
+        self.assertNotIn(snippet, json.dumps(receipt))
 
 
 if __name__ == "__main__":
