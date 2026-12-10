@@ -1,11 +1,11 @@
 {
- "at": "2026-12-10T11:12:15Z",
+ "at": "2026-12-10T13:12:30Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14308838,
+ "height": 14310981,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 411.539854,
+ "ada_balance": 108.391327,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 315000425249,
@@ -44,7 +44,7 @@
   "GUINEA": 87507229937873,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
-  "IAG": 83494307157,
+  "IAG": 85347737493,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -137,7 +137,7 @@
   "GUINEA": 87507229937873,
   "HOSKITO": 3231757310682,
   "Hoskilien": 4000000,
-  "IAG": 83494307157,
+  "IAG": 85347737493,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -381,7 +381,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 83494307157
+   "qty": 85347737493
   },
   {
    "token": "IAGONE",
@@ -16623,27 +16623,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-17T02:38:24Z",
-   "tx_short": "e5da84a956",
-   "kind": "swap",
-   "token": "NIGHT",
-   "qty": 865995061,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-17T02:38:24Z",
-   "tx_short": "36a22e070e",
-   "kind": "order_open",
-   "token": "CHEESE",
-   "qty": 5000000499592,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "36a22e070e#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-17T02:41:15Z",
    "tx_short": "4873a78f5e",
@@ -48452,6 +48431,25 @@
    "order_ref_short": "487e039ea6#0",
    "order_status": "filled",
    "sold": "ADA"
+  },
+  {
+   "time": "2026-12-10T13:08:48Z",
+   "tx_short": "87910abb31",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 72239842,
+   "ada_leg": 305.648527,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-10T13:08:48Z",
+   "tx_short": "c822de6ec0",
+   "kind": "transfer_in",
+   "token": "IAG",
+   "qty": 1781190494,
+   "ada_leg": null,
+   "counterparty_tag": "w-6b512744"
   }
  ],
  "capped": false,
@@ -48462,7 +48460,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 6,
+ "koios_calls": 7,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
