@@ -26,44 +26,66 @@ _SECRET_NAME = re.compile(r"OPENSEA_API_KEY|API_KEY|api_key\s*[:=]")
 
 
 class PublicError(ValueError):
-    pass
+    def __init__(self, message, kind=None, field=None):
+        super().__init__(message)
+        self.kind = kind
+        self.field = field
+
+
+def _coarse(kind):
+    if kind in ("hex40", "hex64"):
+        return "hex"
+    if kind == "forbidden_key":
+        return "key"
+    return kind
+
+
+def text_refusal(text, key=None):
+    """Class of one string, or None when it may be stored. The value is not returned."""
+    if not isinstance(text, str):
+        return None
+    if _HANDLE.search(text) or "-from:" in text:
+        return "handle"
+    if _SECRET_NAME.search(text):
+        return "secret"
+    if _OX40.search(text):
+        return "hex40"
+    if _OX64.search(text):
+        return "hex64"
+    if key not in HASH_FIELDS and _BARE64.search(text):
+        return "hex64"
+    return None
+
+
+def locate_refusal(node, key=None, path=""):
+    """First refusal as (kind, field path). The path is keys and indexes, never the value."""
+    if isinstance(node, dict):
+        for child_key, value in node.items():
+            child = ("%s.%s" % (path, child_key)) if path else str(child_key)
+            if child_key in FORBIDDEN_KEYS:
+                return "forbidden_key", child
+            found = locate_refusal(value, child_key, child)
+            if found:
+                return found
+        return None
+    if isinstance(node, list):
+        for index, value in enumerate(node):
+            child = "%s.%d" % (path, index) if path else str(index)
+            found = locate_refusal(value, key, child)
+            if found:
+                return found
+        return None
+    if isinstance(node, str):
+        kind = text_refusal(node, key)
+        if kind:
+            return kind, path or "value"
+    return None
 
 
 def assert_public(node):
     """Raise if `node` is not safe to commit or print. The message names a class, not the value."""
-    problems = []
-    _walk(node, None, problems)
-    if problems:
-        kind = problems[0]
-        raise PublicError("public output refused (%s)" % kind)
+    found = locate_refusal(node)
+    if found:
+        kind, field = found
+        raise PublicError("public output refused (%s)" % _coarse(kind), kind=kind, field=field)
 
-
-def _walk(node, key, problems):
-    if isinstance(node, dict):
-        for child_key, value in node.items():
-            if child_key in FORBIDDEN_KEYS:
-                problems.append("key")
-                return
-            _walk(value, child_key, problems)
-            if problems:
-                return
-        return
-    if isinstance(node, list):
-        for value in node:
-            _walk(value, key, problems)
-            if problems:
-                return
-        return
-    if not isinstance(node, str):
-        return
-    if _HANDLE.search(node) or "-from:" in node:
-        problems.append("handle")
-        return
-    if _SECRET_NAME.search(node):
-        problems.append("secret")
-        return
-    if _OX40.search(node) or _OX64.search(node):
-        problems.append("hex")
-        return
-    if key not in HASH_FIELDS and _BARE64.search(node):
-        problems.append("hex")

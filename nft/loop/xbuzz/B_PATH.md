@@ -19,6 +19,8 @@ No schedule in this repository is armed. The freeze workflow accepts `workflow_d
 
 The package freezes only at the exact instant Monday 00:00:00Z. The job stamps that nominal instant when the wall clock is Monday and at most 20 minutes late (`GRACE_SECONDS` 1200). The receipt stores the real start, the finish, and `lateness_s`.
 
+A list row whose slug fails the public check is not stored. Other free-text fields that fail the same check are dropped, and the slug and counts stay when the slug itself is safe. The refusal value is never printed. A residual error still appends one `SNAPSHOT_FAILED` record with an empty list and a receipt that names the reason class and field path. The gate treats that week like a missed empty list.
+
 A Monday start after 20 minutes appends one `MISSED` record and does not fetch. A second dispatch in a week that already has a record returns `NOT_DUE` and writes nothing. Any other weekday returns `NOT_MONDAY` and writes nothing. It does not append `MISSED`. A failed primary fetch appends `SNAPSHOT_FAILED` and carries the previous list. There is no second source and no retry.
 
 The job exits 0 for those recorded outcomes, including `MISSED` and `SNAPSHOT_FAILED`. It exits non-zero only for a code or IO failure, including a missing credential before any record is written.

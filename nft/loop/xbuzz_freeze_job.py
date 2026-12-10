@@ -12,6 +12,7 @@ is read from the environment and is never logged or written.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import sys
@@ -22,8 +23,10 @@ from datetime import datetime, timezone
 import opensea
 from xbuzz import stamps
 from xbuzz.cli import _append, _load, _load_jsonl, _write
-from xbuzz.public import assert_public
+from xbuzz.public import FORBIDDEN_KEYS, PublicError, assert_public, locate_refusal
 from xbuzz import universe
+
+_DROP = object()
 
 # 20 minutes. A start after this on Monday is MISSED, with no fetch.
 GRACE_SECONDS = 1200
@@ -97,6 +100,69 @@ def _exclusion_counts(snapshot):
     return counts
 
 
+def _scrub_node(node, key):
+    """Drop forbidden keys and refused free text. Return (node, redacted_count)."""
+    if isinstance(node, dict):
+        out = {}
+        redacted = 0
+        for child, value in node.items():
+            if child in FORBIDDEN_KEYS:
+                redacted += 1
+                continue
+            cleaned, count = _scrub_node(value, child)
+            redacted += count
+            if cleaned is _DROP:
+                redacted += 1
+                continue
+            out[child] = cleaned
+        return out, redacted
+    if isinstance(node, list):
+        out = []
+        redacted = 0
+        for value in node:
+            cleaned, count = _scrub_node(value, key)
+            redacted += count
+            if cleaned is _DROP:
+                redacted += 1
+                continue
+            out.append(cleaned)
+        return out, redacted
+    if isinstance(node, str) and locate_refusal(node, key):
+        return _DROP, 0
+    return node, 0
+
+
+def scrub_primary(primary):
+    """Drop rows whose slug is not public. Drop other refused free text, keep counts.
+
+    The returned dict is what gets stored. Bodies used only for the response
+    digest are left unchanged.
+    """
+    if not isinstance(primary, dict):
+        return primary, 0, 0
+    kept = []
+    dropped = 0
+    redacted = 0
+    for row in primary.get("collections") or []:
+        if not isinstance(row, dict):
+            dropped += 1
+            continue
+        refused = False
+        for ident in (row.get("slug"), row.get("collection")):
+            if isinstance(ident, str) and locate_refusal(ident, "slug"):
+                refused = True
+                break
+        if refused:
+            dropped += 1
+            continue
+        cleaned, count = _scrub_node(row, None)
+        redacted += count
+        kept.append(cleaned)
+    out = dict(primary)
+    out["collections"] = kept
+    return out, dropped, redacted
+
+
 def _load_previous(path):
     if not os.path.exists(path):
         return {"members": [], "formers": []}
@@ -157,18 +223,111 @@ def run_freeze(
 
     calls = 0
     fetched_at = None
-    if classified["decision"] == "FREEZE":
-        primary = fetch_primary(api_key, client=client)
-        calls = int(primary.pop("calls", 0) or 0)
-        fetched_at = datetime.now(timezone.utc)
-        frozen = universe.freeze_week(nominal_iso, {"primary": primary}, previous, history)
-    else:
-        frozen = universe.freeze_week(universe.iso(clock), {}, previous, history)
+    dropped_rows = 0
+    redacted_fields = 0
+
+    def fail_closed(reason_class, reason_kind=None, reason_field=None, stage=None, http_status=None):
+        # An empty failed list records the week. The gate already treats that as not measured.
+        frozen_fail = universe.freeze_week(nominal_iso, {}, previous, history)
+        fail_snapshot = frozen_fail.get("snapshot") if frozen_fail.get("appended") else None
+        if not isinstance(fail_snapshot, dict):
+            return done(
+                decision="FREEZE",
+                status="SNAPSHOT_FAILED",
+                calls=calls,
+                reason_class=reason_class,
+                reason_kind=reason_kind or "unknown",
+                reason_field=reason_field or "unknown",
+                stage=stage,
+                http_status=http_status,
+                wrote=False,
+            )
+        return _persist(
+            done,
+            data_dir,
+            dry_run,
+            fail_snapshot,
+            nominal_iso,
+            clock,
+            fetched_at,
+            classified,
+            calls,
+            code_sha,
+            dropped_rows,
+            redacted_fields,
+            reason_class=reason_class,
+            reason_kind=reason_kind or "unknown",
+            reason_field=reason_field or "unknown",
+            stage=stage,
+            http_status=http_status,
+        )
+
+    try:
+        if classified["decision"] == "FREEZE":
+            primary = fetch_primary(api_key, client=client)
+            calls = int(primary.pop("calls", 0) or 0)
+            fetched_at = datetime.now(timezone.utc)
+            primary, dropped_rows, redacted_fields = scrub_primary(primary)
+            frozen = universe.freeze_week(nominal_iso, {"primary": primary}, previous, history)
+        else:
+            frozen = universe.freeze_week(universe.iso(clock), {}, previous, history)
+    except PublicError as exc:
+        return fail_closed(
+            "PRIVACY_REFUSAL",
+            reason_kind=getattr(exc, "kind", None) or "unknown",
+            reason_field=getattr(exc, "field", None) or "unknown",
+            stage="snapshot",
+        )
+    except json.JSONDecodeError:
+        if client is not None:
+            calls = _call_count(client)
+        return fail_closed("JSON_DECODE", stage="fetch", http_status="unknown")
 
     snapshot = frozen.get("snapshot")
     if not frozen.get("appended") or not isinstance(snapshot, dict):
-        return done(decision=frozen.get("status") or "NOT_DUE", status=frozen.get("status"), calls=calls)
+        return done(
+            decision=frozen.get("status") or "NOT_DUE",
+            status=frozen.get("status"),
+            calls=calls,
+            dropped_rows=dropped_rows,
+            redacted_fields=redacted_fields,
+        )
 
+    return _persist(
+        done,
+        data_dir,
+        dry_run,
+        snapshot,
+        nominal_iso,
+        clock,
+        fetched_at,
+        classified,
+        calls,
+        code_sha,
+        dropped_rows,
+        redacted_fields,
+    )
+
+
+def _persist(
+    done,
+    data_dir,
+    dry_run,
+    snapshot,
+    nominal_iso,
+    clock,
+    fetched_at,
+    classified,
+    calls,
+    code_sha,
+    dropped_rows,
+    redacted_fields,
+    reason_class=None,
+    reason_kind=None,
+    reason_field=None,
+    stage=None,
+    http_status=None,
+):
     temp = None
     write_root = data_dir
     if dry_run:
@@ -191,7 +350,15 @@ def run_freeze(
             "calls": calls,
             "code_sha": code_sha,
             "script_version": stamps.VERSION,
+            "dropped_rows": dropped_rows,
+            "redacted_fields": redacted_fields,
         }
+        if reason_class:
+            receipt["reason_class"] = reason_class
+            receipt["reason_kind"] = reason_kind
+            receipt["reason_field"] = reason_field
+            receipt["stage"] = stage
+            receipt["http_status"] = http_status
         _append(dest["receipts"], receipt)
         return done(
             status=snapshot.get("status"),
@@ -199,11 +366,36 @@ def run_freeze(
             members=len(snapshot.get("members") or []),
             calls=calls,
             exclusion_reasons=_exclusion_counts(snapshot),
+            dropped_rows=dropped_rows,
+            redacted_fields=redacted_fields,
             wrote=not dry_run,
+            reason_class=reason_class,
+            reason_kind=reason_kind,
+            reason_field=reason_field,
+            stage=stage,
+            http_status=http_status,
         )
     finally:
         if temp is not None:
             shutil.rmtree(temp, ignore_errors=True)
+
+
+def diagnosis_line(result):
+    """One privacy-safe line. It never includes the refused value."""
+    kind = result.get("reason_class")
+    if kind == "PRIVACY_REFUSAL":
+        return "xbuzz-freeze: PRIVACY_REFUSAL kind=%s field=%s" % (
+            result.get("reason_kind") or "unknown",
+            result.get("reason_field") or "unknown",
+        )
+    if kind == "JSON_DECODE":
+        return "xbuzz-freeze: JSON_DECODE stage=%s http_status=%s" % (
+            result.get("stage") or "unknown",
+            result.get("http_status") or "unknown",
+        )
+    if kind:
+        return "xbuzz-freeze: %s" % kind
+    return None
 
 
 def format_summary(result):
@@ -211,9 +403,17 @@ def format_summary(result):
     lines = ["decision=%s" % result.get("decision")]
     if result.get("status"):
         lines.append("status=%s" % result["status"])
+    if result.get("reason_class"):
+        lines.append("reason_class=%s" % result["reason_class"])
+    if result.get("reason_kind"):
+        lines.append("reason_kind=%s" % result["reason_kind"])
+    if result.get("reason_field"):
+        lines.append("reason_field=%s" % result["reason_field"])
     if result.get("decision") not in ("DISABLED", "NOT_MONDAY"):
         lines.append("members=%s" % int(result.get("members") or 0))
         lines.append("calls=%s" % int(result.get("calls") or 0))
+        lines.append("dropped_rows=%s" % int(result.get("dropped_rows") or 0))
+        lines.append("redacted_fields=%s" % int(result.get("redacted_fields") or 0))
         reasons = result.get("exclusion_reasons") or {}
         for reason in sorted(reasons):
             lines.append("exclusion_%s=%s" % (reason, reasons[reason]))
@@ -241,14 +441,35 @@ def main(argv=None):
             code_sha=args.code_sha,
         )
         text = format_summary(result)
+        line = diagnosis_line(result)
+        if line:
+            assert_public(line)
         assert_public(text)
+    except PublicError as exc:
+        print(
+            "xbuzz-freeze: PRIVACY_REFUSAL kind=%s field=%s"
+            % (getattr(exc, "kind", None) or "unknown", getattr(exc, "field", None) or "unknown"),
+            file=sys.stderr,
+        )
+        return 2
+    except json.JSONDecodeError:
+        print("xbuzz-freeze: JSON_DECODE stage=unknown http_status=unknown", file=sys.stderr)
+        return 2
     except ValueError:
         print("xbuzz-freeze: ValueError", file=sys.stderr)
         return 2
     except Exception as exc:
         print("xbuzz-freeze: %s" % type(exc).__name__, file=sys.stderr)
         return 1
+    if line:
+        print(line, file=sys.stderr)
     sys.stdout.write(text)
+    if result.get("reason_class"):
+        if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a", encoding="utf-8") as fh:
+                fh.write(line + "\n")
+                fh.write(text)
+        return 2
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as fh:
