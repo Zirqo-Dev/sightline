@@ -1117,26 +1117,30 @@ def public_summary(report):
     Slot-0 supply is suppressed when fewer than three slot-0 buyers are present,
     because a count of one is that buyer's share. Cluster percentages and every
     flag are suppressed when that count is under three or the largest cluster
-    has fewer than three wallets.
+    has fewer than three wallets. A missing cluster size is treated as small.
+    The cluster-size count is omitted when the token is suppressed.
     """
     summary = (report or {}).get("summary") or {}
     n0 = int(summary.get("n_buyers_slot0") or 0)
     n_cluster = _cluster_size(report)
     small_slot = n0 < SMALL_COUNT
     small_cluster = n_cluster < SMALL_COUNT
+    suppress = small_slot or small_cluster
     flags = summary.get("flags") or []
-    return {
+    out = {
         "n_buyers_slot0": n0,
-        "n_largest_cluster": n_cluster,
         "pct_supply_slot0": None if small_slot else _one_decimal(summary.get("pct_supply_slot0")),
         "pct_supply_window": _one_decimal(summary.get("pct_supply_window")),
-        "largest_cluster_pct": None if small_cluster else _one_decimal(summary.get("largest_cluster_pct")),
+        "largest_cluster_pct": None if suppress else _one_decimal(summary.get("largest_cluster_pct")),
         "largest_cluster_still_held_pct": (
-            None if small_cluster else _one_decimal(summary.get("largest_cluster_still_held_pct"))
+            None if suppress else _one_decimal(summary.get("largest_cluster_still_held_pct"))
         ),
-        "flags": [] if small_slot or small_cluster else (list(flags) if isinstance(flags, list) else []),
-        "suppressed": SUPPRESSED if small_slot or small_cluster else None,
+        "flags": [] if suppress else (list(flags) if isinstance(flags, list) else []),
+        "suppressed": SUPPRESSED if suppress else None,
     }
+    if not suppress:
+        out["n_largest_cluster"] = n_cluster
+    return out
 
 
 def public_report(report):
@@ -1168,7 +1172,8 @@ def scrub_index_row(row):
     stored = row.get("n_largest_cluster")
     n_cluster = stored if isinstance(stored, int) and not isinstance(stored, bool) else None
     small_slot = n0 < SMALL_COUNT
-    small_cluster = n_cluster is not None and n_cluster < SMALL_COUNT
+    # Unknown cluster size fails closed: the percentages are not published.
+    suppress_cluster = small_slot or n_cluster is None or n_cluster < SMALL_COUNT
     out = dict(row)
     for key in (
         "pct_supply_slot0",
@@ -1180,15 +1185,12 @@ def scrub_index_row(row):
             out[key] = _one_decimal(out[key])
     if small_slot:
         out["pct_supply_slot0"] = None
+    if suppress_cluster:
         out["largest_cluster_pct"] = None
         out["largest_cluster_still_held_pct"] = None
         out["flags"] = []
         out["suppressed"] = SUPPRESSED
-    elif small_cluster:
-        out["largest_cluster_pct"] = None
-        out["largest_cluster_still_held_pct"] = None
-        out["flags"] = []
-        out["suppressed"] = SUPPRESSED
+        out.pop("n_largest_cluster", None)
     return out
 
 
@@ -1227,16 +1229,17 @@ def _persist(config, report, cache):
         "history_too_deep": report["data_quality"]["history_too_deep"],
         "n_buyers": len(report["buyers"]),
         "n_buyers_slot0": summary["n_buyers_slot0"],
-        "n_largest_cluster": summary["n_largest_cluster"],
         "pct_supply_slot0": summary["pct_supply_slot0"],
         "pct_supply_window": summary["pct_supply_window"],
         "largest_cluster_pct": summary["largest_cluster_pct"],
         "largest_cluster_still_held_pct": summary["largest_cluster_still_held_pct"],
         "flags": summary["flags"],
         "suppressed": summary["suppressed"],
-        "calls_total": report["data_quality"]["calls_total"],
-        "calls_used": report["data_quality"]["calls_used"],
     }
+    if "n_largest_cluster" in summary:
+        line["n_largest_cluster"] = summary["n_largest_cluster"]
+    line["calls_total"] = report["data_quality"]["calls_total"]
+    line["calls_used"] = report["data_quality"]["calls_used"]
     with index.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(line) + "\n")
     remember(cache_path, cache)
@@ -1272,10 +1275,9 @@ def _write_panel(panel_path, reports_dir):
             except json.JSONDecodeError:
                 continue
             sym = report.get("symbol") or (report.get("pump") or {}).get("symbol") or str(report.get("mint") or "")[:8]
-            summary = report.get("summary") or {}
+            summary = public_summary(report)
             quality = report.get("data_quality") or {}
-            n0 = int(summary.get("n_buyers_slot0") or 0)
-            n_cluster = _cluster_size(report)
+            n0 = summary["n_buyers_slot0"]
             bits = []
             if quality.get("history_too_deep"):
                 bits.append("History is deeper than the page cap, so early buyers were not traced.")
@@ -1283,7 +1285,7 @@ def _write_panel(panel_path, reports_dir):
                 bits.append("This run is partial.")
             slot_supply = _pct_phrase(summary.get("pct_supply_slot0"), n0 < SMALL_COUNT)
             window_supply = _pct_phrase(summary.get("pct_supply_window"), False)
-            if n_cluster < SMALL_COUNT:
+            if summary.get("largest_cluster_pct") is None:
                 cluster = "Cluster percentages: suppressed (small count)."
             else:
                 cluster = (
