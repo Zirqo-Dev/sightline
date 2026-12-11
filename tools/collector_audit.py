@@ -10,6 +10,9 @@ file named status.json and does not walk that tree.
 
 The locked-field check is the same pattern as tools.replay.load. No flag,
 environment variable, or caller clock can skip a refuse.
+
+Slot coverage is the 48 scheduled HHMM ids in a UTC day. That denominator
+does not follow ext-run rows or commit counts.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from tools.replay.load import BANNED_NAMES, ReplayRefused, _LOCKED_FIELD
+from tools.slot_redispatch import EXPECTED_SLOT_IDS, SLOT_DENOMINATOR
 
 _SKIP_TYPES = frozenset({"obs", "label", "skip", "death"})
 _BOOK_NAMES = BANNED_NAMES
@@ -681,6 +685,192 @@ def _ext_match(day, headers, ext_ids, ext_bucket, unscoped) -> dict:
     return _status_item("PASS", **fields)
 
 
+def _refuse_coverage_root(path: Path) -> None:
+    if path.name in _BOOK_NAMES or path.name == "captures.jsonl":
+        raise ReplayRefused(f"refused: {path.name} is not a coverage source")
+    if "lst-count-data" in path.parts:
+        raise ReplayRefused("refused: lst-count-data is not a coverage source")
+
+
+def _coverage_dirs(path: Path) -> list[Path]:
+    """Directories that may hold scan timing. Does not list their children."""
+    _refuse_coverage_root(path)
+    found = []
+    if path.is_file():
+        found.append(path.parent)
+    else:
+        found.append(path)
+        if path.name == "v2":
+            found.append(path.parent)
+        found.append(path / "solana-desk")
+    unique = []
+    for item in found:
+        if item not in unique:
+            unique.append(item)
+    return unique
+
+
+def _first_named(dirs: list[Path], name: str):
+    for directory in dirs:
+        candidate = directory / name
+        if "lst-count-data" in candidate.parts or candidate.name in _BOOK_NAMES:
+            raise ReplayRefused("refused: path is not a coverage source")
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _hhmm_for_day(run_id, day: str):
+    if not isinstance(run_id, str) or len(day) != 8:
+        return None
+    if len(run_id) != 13 or run_id[8] != "T":
+        return None
+    if run_id[:8] != day:
+        return None
+    hhmm = run_id[9:]
+    if hhmm not in EXPECTED_SLOT_IDS:
+        return None
+    return hhmm
+
+
+def _row_hhmm(row, day: str):
+    if not isinstance(row, dict):
+        return None
+    found = _hhmm_for_day(row.get("run_id"), day)
+    if found:
+        return found
+    text = row.get("scheduled_utc")
+    if not isinstance(text, str) or len(text) < 16 or text[4] != "-" or text[7] != "-":
+        return None
+    compact = text[0:4] + text[5:7] + text[8:10]
+    hhmm = text[11:13] + text[14:16]
+    if compact == day and hhmm in EXPECTED_SLOT_IDS:
+        return hhmm
+    return None
+
+
+def slot_coverage(day: str, rows, marked=()) -> dict:
+    """Present, missing, and re-dispatched over the 48 scheduled slots.
+
+    `rows` are scan-timing objects. `marked` are run ids listed as
+    re-dispatches. A mark with no row stays missing. The denominator is 48.
+    """
+    present = set()
+    flagged = set()
+    for row in rows or []:
+        hhmm = _row_hhmm(row, day)
+        if hhmm is None:
+            continue
+        present.add(hhmm)
+        if isinstance(row, dict) and row.get("redispatch") is True:
+            flagged.add(hhmm)
+    for item in marked or []:
+        hhmm = _hhmm_for_day(item, day)
+        if hhmm is not None:
+            flagged.add(hhmm)
+    slots = []
+    n_present = n_missing = n_re = 0
+    for hhmm in EXPECTED_SLOT_IDS:
+        if hhmm in present and hhmm in flagged:
+            status = "re-dispatched"
+            n_re += 1
+        elif hhmm in present:
+            status = "present"
+            n_present += 1
+        else:
+            status = "missing"
+            n_missing += 1
+        slots.append({"id": hhmm, "status": status})
+    covered = n_present + n_re
+    return {
+        "day": day if isinstance(day, str) else None,
+        "expected": SLOT_DENOMINATOR,
+        "denominator": SLOT_DENOMINATOR,
+        "present": n_present,
+        "missing": n_missing,
+        "redispatched": n_re,
+        "line": (
+            f"slots {covered}/{SLOT_DENOMINATOR} covered, "
+            f"{n_missing} missing, {n_re} re-dispatched"
+        ),
+        "slots": slots,
+    }
+
+
+def _timing_rows(path: Path) -> list:
+    text = _read_text(path)
+    rows = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
+def _state_slot_rows(path: Path, day: str) -> list:
+    """Slot ids still stored for this UTC day. A locked file is skipped."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return []
+    if _LOCKED_FIELD.search(text):
+        return []
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(doc, dict):
+        return []
+    slots = doc.get("slots")
+    if not isinstance(slots, list):
+        return []
+    rows = []
+    for item in slots:
+        if _hhmm_for_day(item, day):
+            rows.append({"run_id": item})
+    return rows
+
+
+def _marked_ids(path: Path, day: str) -> list:
+    text = _read_text(path)
+    try:
+        doc = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(doc, dict):
+        return []
+    raw = doc.get("redispatches")
+    if not isinstance(raw, list):
+        return []
+    return [item for item in raw if _hhmm_for_day(item, day)]
+
+
+def coverage_for_path(path, day: str) -> dict:
+    """Slot coverage from scan timing, state.json slots, and re-dispatch marks.
+
+    Opens only those names. Does not walk the tree and does not open captures.
+    """
+    root = Path(path)
+    dirs = _coverage_dirs(root)
+    rows = []
+    timing = _first_named(dirs, "scan_timing.jsonl")
+    if timing is not None:
+        rows.extend(_timing_rows(timing))
+    state = _first_named(dirs, "state.json")
+    if state is not None:
+        rows.extend(_state_slot_rows(state, day))
+    marked = []
+    note = _first_named(dirs, "slot_redispatch.json")
+    if note is not None:
+        marked.extend(_marked_ids(note, day))
+    return slot_coverage(day, rows, marked)
+
+
 def clean_day(path, day, commits=None) -> dict:
     """One UTC day's clean-day verdict. Counts only.
 
@@ -776,6 +966,7 @@ def clean_day(path, day, commits=None) -> dict:
         "verdict": _verdict(items),
         "items": items,
         "ext": today_ext if today_ext is not None else _empty_ext_day(),
+        "coverage": coverage_for_path(path, day if isinstance(day, str) else ""),
     }
 
 
@@ -877,10 +1068,35 @@ def _clean_day_cli(argv) -> int:
     return 0
 
 
+def _coverage_cli(argv) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.collector_audit coverage",
+        description="48 scheduled slots for one UTC day. Read-only.",
+    )
+    parser.add_argument("--date", required=True, help="UTC day YYYY-MM-DD")
+    parser.add_argument("--data-root", default=".", help="desk-data git checkout")
+    args = parser.parse_args(argv)
+    day = _cli_day(args.date)
+    if day is None:
+        print("coverage: date must be YYYY-MM-DD", file=sys.stderr)
+        return 2
+    root = Path(args.data_root)
+    try:
+        report = coverage_for_path(_series_root(root), day)
+    except (ReplayRefused, OSError) as exc:
+        print(f"coverage: {exc}", file=sys.stderr)
+        return 2
+    json.dump(report, sys.stdout, indent=1, sort_keys=True)
+    sys.stdout.write("\n")
+    return 0
+
+
 def main(argv=None) -> int:
     args_in = list(sys.argv[1:] if argv is None else argv)
     if args_in and args_in[0] == "clean-day":
         return _clean_day_cli(args_in[1:])
+    if args_in and args_in[0] == "coverage":
+        return _coverage_cli(args_in[1:])
     parser = argparse.ArgumentParser(description="Read-only collector coverage counts.")
     parser.add_argument("--series", help="manifest and pool-snap file or directory")
     parser.add_argument("--lst-status", help="one status.json; a missing file is MISSING")

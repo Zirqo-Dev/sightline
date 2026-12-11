@@ -1,0 +1,80 @@
+name: Solana desk slot redispatch
+
+# Follow-up for one failed scheduled Solana desk scan. No cron is defined here.
+# The */30 schedule stays on solana-desk-scan.yml and is not changed.
+#
+# Trigger the owner is approving: workflow_run after "Solana desk scan"
+# (solana-desk-scan.yml) completes. The job runs only when that run failed or
+# timed out, the event was schedule, the branch was main, and the repository
+# is this one. A success, a manual run, and a dispatch do nothing.
+#
+# The slot is the 30-minute bucket of that run's start. If this job starts
+# after that window, it exits without writing. If the slot's data is already
+# on desk-data, it exits without writing. The privacy guard is the same script
+# the scan job runs. A failed guard does not commit. Each slot is tried once.
+#
+# Permissions: contents write, so a recovered slot can be pushed to desk-data.
+# That is the same push the scan job already does. No new secret. The job
+# reads the same secrets and repository variables the scan job already uses.
+# Concurrency group solana-desk-redispatch serializes follow-ups. It is not a schedule.
+
+on:
+  workflow_run:
+    workflows: ["solana-desk-scan.yml"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: solana-desk-redispatch
+  cancel-in-progress: false
+
+jobs:
+  redispatch:
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out') &&
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 11
+    permissions:
+      contents: write
+    steps:
+      - name: Check out main (code)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: code
+      - name: Check out desk-data (generated files)
+        uses: actions/checkout@v4
+        with:
+          ref: desk-data
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Re-dispatch the same slot or do nothing
+        working-directory: data
+        env:
+          JUPITER_API_KEY: ${{ secrets.JUPITER_API_KEY }}
+          PRIVACY_GUARD_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
+          PRIVACY_IDENTITY_HASHES: ${{ secrets.PRIVACY_IDENTITY_HASHES }}
+          SIGHTLINE_PRIVATE_TOKEN: ${{ secrets.SIGHTLINE_PRIVATE_TOKEN }}
+          RUGGER_ID_PEPPER: ${{ secrets.RUGGER_ID_PEPPER }}
+          RUGGER_ACCEPT_RESET: ${{ vars.RUGGER_ACCEPT_RESET }}
+          SOLANA_DESK_V2_LOG: ${{ vars.SOLANA_DESK_V2_LOG || '1' }}
+          SOLANA_DESK_COLLECT_EXT: ${{ vars.SOLANA_DESK_COLLECT_EXT || '0' }}
+          MODE: ${{ vars.SOLANA_DESK_MODE || 'auto' }}
+        run: |
+          git config user.name "solana-desk-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PYTHONPATH="$GITHUB_WORKSPACE/code" python3 -m tools.slot_redispatch run \
+            --data-root "$GITHUB_WORKSPACE/data" \
+            --code-root "$GITHUB_WORKSPACE/code" \
+            --started "${{ github.event.workflow_run.run_started_at }}" \
+            --event-name "${{ github.event.workflow_run.event }}" \
+            --guard-script "$GITHUB_WORKSPACE/code/scripts/privacy-guard.sh" \
+            --mode "$MODE" \
+            --push
