@@ -1085,12 +1085,65 @@ def _load_cache(path):
     return empty
 
 
+# A count under 3 is one wallet, or a pair. Publishing its percentage or a flag
+# lets a reader recover that holding from the public chain.
+SMALL_COUNT = 3
+SUPPRESSED = "small count"
+
+
+def _one_decimal(value):
+    if value is None:
+        return None
+    return round(float(value), 1)
+
+
+def _cluster_size(report):
+    """Wallet count of the largest cluster. A stored count is used on a second pass."""
+    summary = (report or {}).get("summary") or {}
+    clusters = (report or {}).get("clusters") or []
+    if clusters and isinstance(clusters[0], dict):
+        wallets = clusters[0].get("wallets") or []
+        if isinstance(wallets, list):
+            return len(wallets)
+    stored = summary.get("n_largest_cluster")
+    if isinstance(stored, int) and not isinstance(stored, bool):
+        return stored
+    return 0
+
+
+def public_summary(report):
+    """Rounded totals. Small slot-0 counts and small clusters are suppressed.
+
+    Slot-0 supply is suppressed when fewer than three slot-0 buyers are present,
+    because a count of one is that buyer's share. Cluster percentages and every
+    flag are suppressed when that count is under three or the largest cluster
+    has fewer than three wallets.
+    """
+    summary = (report or {}).get("summary") or {}
+    n0 = int(summary.get("n_buyers_slot0") or 0)
+    n_cluster = _cluster_size(report)
+    small_slot = n0 < SMALL_COUNT
+    small_cluster = n_cluster < SMALL_COUNT
+    flags = summary.get("flags") or []
+    return {
+        "n_buyers_slot0": n0,
+        "n_largest_cluster": n_cluster,
+        "pct_supply_slot0": None if small_slot else _one_decimal(summary.get("pct_supply_slot0")),
+        "pct_supply_window": _one_decimal(summary.get("pct_supply_window")),
+        "largest_cluster_pct": None if small_cluster else _one_decimal(summary.get("largest_cluster_pct")),
+        "largest_cluster_still_held_pct": (
+            None if small_cluster else _one_decimal(summary.get("largest_cluster_still_held_pct"))
+        ),
+        "flags": [] if small_slot or small_cluster else (list(flags) if isinstance(flags, list) else []),
+        "suppressed": SUPPRESSED if small_slot or small_cluster else None,
+    }
+
+
 def public_report(report):
     """Aggregate totals for a public report. No wallets, ids, or signatures."""
-    summary = (report or {}).get("summary") or {}
+    summary = public_summary(report)
     quality = (report or {}).get("data_quality") or {}
     pump = report.get("pump") if isinstance(report.get("pump"), dict) else {}
-    flags = summary.get("flags") or []
     return {
         "tool": {"name": "sol_forensics", "version": "0.1"},
         "experimental": True,
@@ -1099,19 +1152,58 @@ def public_report(report):
         "symbol": report.get("symbol") or pump.get("symbol"),
         "run_at": report.get("run_at"),
         "run_at_unix": report.get("run_at_unix"),
-        "summary": {
-            "n_buyers_slot0": summary.get("n_buyers_slot0", 0),
-            "pct_supply_slot0": summary.get("pct_supply_slot0"),
-            "pct_supply_window": summary.get("pct_supply_window"),
-            "largest_cluster_pct": summary.get("largest_cluster_pct", 0),
-            "largest_cluster_still_held_pct": summary.get("largest_cluster_still_held_pct", 0),
-            "flags": list(flags) if isinstance(flags, list) else [],
-        },
+        "summary": summary,
         "data_quality": {
             "partial": bool(quality.get("partial")),
             "history_too_deep": bool(quality.get("history_too_deep")),
         },
     }
+
+
+def scrub_index_row(row):
+    """Round one public index line. Historical lines have no cluster-size field."""
+    if not isinstance(row, dict):
+        return row
+    n0 = int(row.get("n_buyers_slot0") or 0)
+    stored = row.get("n_largest_cluster")
+    n_cluster = stored if isinstance(stored, int) and not isinstance(stored, bool) else None
+    small_slot = n0 < SMALL_COUNT
+    small_cluster = n_cluster is not None and n_cluster < SMALL_COUNT
+    out = dict(row)
+    for key in (
+        "pct_supply_slot0",
+        "pct_supply_window",
+        "largest_cluster_pct",
+        "largest_cluster_still_held_pct",
+    ):
+        if out.get(key) is not None:
+            out[key] = _one_decimal(out[key])
+    if small_slot:
+        out["pct_supply_slot0"] = None
+        out["largest_cluster_pct"] = None
+        out["largest_cluster_still_held_pct"] = None
+        out["flags"] = []
+        out["suppressed"] = SUPPRESSED
+    elif small_cluster:
+        out["largest_cluster_pct"] = None
+        out["largest_cluster_still_held_pct"] = None
+        out["flags"] = []
+        out["suppressed"] = SUPPRESSED
+    return out
+
+
+def rewrite_public_index(path):
+    """Rewrite an existing index file in place. Returns the number of lines."""
+    path = pathlib.Path(path)
+    if not path.is_file():
+        return 0
+    lines = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        lines.append(json.dumps(scrub_index_row(json.loads(line))))
+    path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    return len(lines)
 
 
 def _persist(config, report, cache):
@@ -1122,20 +1214,26 @@ def _persist(config, report, cache):
     cache_path = _path(config, "cache", "cache/funding.json")
     panel = _path(config, "panel", "panel.json")
     # The returned report stays raw so this process can still trace. The file is public.
-    _write_json(reports / f"{report['mint']}.json", public_report(report))
+    published = public_report(report)
+    _write_json(reports / f"{report['mint']}.json", published)
     index.parent.mkdir(parents=True, exist_ok=True)
+    summary = published["summary"]
     line = {
         "mint": report["mint"],
-        "symbol": report.get("symbol"),
+        "symbol": published.get("symbol"),
         "run_at": report["run_at"],
         "run_at_unix": report["run_at_unix"],
         "partial": report["data_quality"]["partial"],
         "history_too_deep": report["data_quality"]["history_too_deep"],
         "n_buyers": len(report["buyers"]),
-        "n_buyers_slot0": report["summary"]["n_buyers_slot0"],
-        "largest_cluster_pct": report["summary"]["largest_cluster_pct"],
-        "largest_cluster_still_held_pct": report["summary"]["largest_cluster_still_held_pct"],
-        "flags": report["summary"]["flags"],
+        "n_buyers_slot0": summary["n_buyers_slot0"],
+        "n_largest_cluster": summary["n_largest_cluster"],
+        "pct_supply_slot0": summary["pct_supply_slot0"],
+        "pct_supply_window": summary["pct_supply_window"],
+        "largest_cluster_pct": summary["largest_cluster_pct"],
+        "largest_cluster_still_held_pct": summary["largest_cluster_still_held_pct"],
+        "flags": summary["flags"],
+        "suppressed": summary["suppressed"],
         "calls_total": report["data_quality"]["calls_total"],
         "calls_used": report["data_quality"]["calls_used"],
     }
@@ -1149,13 +1247,22 @@ def _persist(config, report, cache):
     _write_panel(panel, reports)
 
 
+def _pct_phrase(value, suppressed):
+    if suppressed:
+        return "suppressed (small count)"
+    if value is None:
+        return "n/a"
+    return f"{value}%"
+
+
 def _write_panel(panel_path, reports_dir):
-    """Totals for the dashboard. No wallet ids. Flag codes stay in the report JSON."""
+    """Totals for the dashboard. No wallet ids. Small counts are suppressed."""
     notes = {
         "disclaimer": (
             "Experimental forensics. Slot-0 counts and supply percentages are hypotheses "
-            "about on-chain history. They are not trading signals. Flag codes stay in the "
-            "report JSON and are not shown on this panel."
+            "about on-chain history. They are not trading signals. Percentages are rounded "
+            "to one decimal. A count under 3 is suppressed. Flag codes for a larger count "
+            "stay in the report JSON and are not shown on this panel."
         )
     }
     if reports_dir.is_dir():
@@ -1164,20 +1271,30 @@ def _write_panel(panel_path, reports_dir):
                 report = json.loads(path.read_text(encoding="utf-8"))
             except json.JSONDecodeError:
                 continue
-            sym = report.get("symbol") or (report.get("pump") or {}).get("symbol") or report["mint"][:8]
+            sym = report.get("symbol") or (report.get("pump") or {}).get("symbol") or str(report.get("mint") or "")[:8]
             summary = report.get("summary") or {}
             quality = report.get("data_quality") or {}
+            n0 = int(summary.get("n_buyers_slot0") or 0)
+            n_cluster = _cluster_size(report)
             bits = []
             if quality.get("history_too_deep"):
                 bits.append("History is deeper than the page cap, so early buyers were not traced.")
             if quality.get("partial"):
                 bits.append("This run is partial.")
+            slot_supply = _pct_phrase(summary.get("pct_supply_slot0"), n0 < SMALL_COUNT)
+            window_supply = _pct_phrase(summary.get("pct_supply_window"), False)
+            if n_cluster < SMALL_COUNT:
+                cluster = "Cluster percentages: suppressed (small count)."
+            else:
+                cluster = (
+                    f"Largest cluster bought {summary.get('largest_cluster_pct')}% "
+                    f"and still holds {summary.get('largest_cluster_still_held_pct')}%."
+                )
             bits.append(
-                f"Slot-0 buyers: {summary.get('n_buyers_slot0', 0)}. "
-                f"Slot-0 supply: {summary.get('pct_supply_slot0')}%. "
-                f"Window supply bought: {summary.get('pct_supply_window')}%. "
-                f"Largest cluster bought {summary.get('largest_cluster_pct')}% "
-                f"and still holds {summary.get('largest_cluster_still_held_pct')}%."
+                f"Slot-0 buyers: {n0}. "
+                f"Slot-0 supply: {slot_supply}. "
+                f"Window supply bought: {window_supply}. "
+                f"{cluster}"
             )
             notes[sym] = " ".join(bits)
     _write_json(panel_path, notes)

@@ -335,20 +335,13 @@ class EngineTests(unittest.TestCase):
                 "tool", "experimental", "disclaimer", "mint", "symbol",
                 "run_at", "run_at_unix", "summary", "data_quality",
             })
-            self.assertEqual(set(written["summary"]), {
-                "n_buyers_slot0", "pct_supply_slot0", "pct_supply_window",
-                "largest_cluster_pct", "largest_cluster_still_held_pct", "flags",
-            })
-            self.assertEqual(written["summary"]["n_buyers_slot0"], report["summary"]["n_buyers_slot0"])
-            self.assertEqual(written["summary"]["pct_supply_slot0"], report["summary"]["pct_supply_slot0"])
-            self.assertEqual(written["summary"]["pct_supply_window"], report["summary"]["pct_supply_window"])
-            self.assertEqual(written["summary"]["largest_cluster_pct"], report["summary"]["largest_cluster_pct"])
-            self.assertEqual(
-                written["summary"]["largest_cluster_still_held_pct"],
-                report["summary"]["largest_cluster_still_held_pct"],
-            )
-            self.assertEqual(written["summary"]["flags"], report["summary"]["flags"])
+            from sol_forensics.engine import public_report
+            self.assertEqual(written["summary"], public_report(report)["summary"])
             self.assertIsInstance(written["summary"]["flags"], list)
+            for key in ("pct_supply_slot0", "pct_supply_window", "largest_cluster_pct", "largest_cluster_still_held_pct"):
+                value = written["summary"][key]
+                if value is not None:
+                    self.assertEqual(value, round(value, 1))
             self.assertEqual(set(written["data_quality"]), {"partial", "history_too_deep"})
             published = json.dumps(written)
             for raw in (DEV, BUYER, FUNDER, GRAND, USDC_W, USDC_F, BUSY, CURVE):
@@ -410,12 +403,21 @@ class EngineTests(unittest.TestCase):
             self.assertNotIn(public_id(DEV), blob)
             self.assertNotIn("Create fee payer", blob)
             note = " ".join(str(v) for v in panel.values())
-            summary = report2["summary"]
-            self.assertIn(f"Slot-0 buyers: {summary['n_buyers_slot0']}", note)
-            self.assertIn(f"Slot-0 supply: {summary['pct_supply_slot0']}%", note)
-            self.assertIn(f"Window supply bought: {summary['pct_supply_window']}%", note)
-            self.assertIn(f"Largest cluster bought {summary['largest_cluster_pct']}%", note)
-            self.assertIn(f"still holds {summary['largest_cluster_still_held_pct']}%", note)
+            published = public_report(report2)["summary"]
+            self.assertIn(f"Slot-0 buyers: {published['n_buyers_slot0']}", note)
+            if published["pct_supply_slot0"] is None:
+                self.assertIn("Slot-0 supply: suppressed (small count)", note)
+            else:
+                self.assertIn(f"Slot-0 supply: {published['pct_supply_slot0']}%", note)
+            if published["pct_supply_window"] is None:
+                self.assertIn("Window supply bought: n/a", note)
+            else:
+                self.assertIn(f"Window supply bought: {published['pct_supply_window']}%", note)
+            if published["largest_cluster_pct"] is None:
+                self.assertIn("Cluster percentages: suppressed (small count)", note)
+            else:
+                self.assertIn(f"Largest cluster bought {published['largest_cluster_pct']}%", note)
+                self.assertIn(f"still holds {published['largest_cluster_still_held_pct']}%", note)
 
     def test_public_tree_keeps_totals_and_drops_the_funding_cache(self):
         import tempfile
@@ -456,8 +458,12 @@ class EngineTests(unittest.TestCase):
             self.assertNotIn("buyers", written)
             self.assertNotIn("dev_wallet", written)
             self.assertNotIn("clusters", written)
-            self.assertEqual(written["summary"]["flags"], ["HIGH_SNIPE"])
+            self.assertEqual(written["summary"]["flags"], [])
             self.assertEqual(written["summary"]["n_buyers_slot0"], 1)
+            self.assertIsNone(written["summary"]["pct_supply_slot0"])
+            self.assertIsNone(written["summary"]["largest_cluster_pct"])
+            self.assertEqual(written["summary"]["pct_supply_window"], 2.5)
+            self.assertEqual(written["summary"]["suppressed"], "small count")
             self.assertEqual(written["data_quality"]["history_too_deep"], True)
             blob = json.dumps(written)
             self.assertNotIn(DEV, blob)
@@ -470,9 +476,89 @@ class EngineTests(unittest.TestCase):
             note = panel["TEST"]
             self.assertIn("History is deeper than the page cap", note)
             self.assertIn("Slot-0 buyers: 1", note)
-            self.assertIn("Slot-0 supply: 1.5%", note)
+            self.assertIn("Slot-0 supply: suppressed (small count)", note)
+            self.assertIn("Cluster percentages: suppressed (small count)", note)
             self.assertNotIn("HIGH_SNIPE", json.dumps(panel))
+            self.assertNotIn("1.5%", note)
+            self.assertNotIn("3.5%", note)
             self.assertNotIn(DEV, json.dumps(panel))
+
+    def test_small_slot0_suppresses_supply_cluster_percentages_and_flags(self):
+        from sol_forensics.engine import public_report
+        report = {
+            "mint": MINT,
+            "symbol": "Q",
+            "summary": {
+                "n_buyers_slot0": 1,
+                "pct_supply_slot0": 0.5321,
+                "pct_supply_window": 34.1687,
+                "largest_cluster_pct": 17.2745,
+                "largest_cluster_still_held_pct": 14.9346,
+                "flags": ["CLUSTERED", "STILL_LOADED", "DEV_PAID_BUY", "HIGH_SNIPE"],
+            },
+            "clusters": [{"wallets": ["a", "b"]}],
+            "data_quality": {},
+        }
+        summary = public_report(report)["summary"]
+        self.assertIsNone(summary["pct_supply_slot0"])
+        self.assertEqual(summary["pct_supply_window"], 34.2)
+        self.assertIsNone(summary["largest_cluster_pct"])
+        self.assertIsNone(summary["largest_cluster_still_held_pct"])
+        self.assertEqual(summary["flags"], [])
+        self.assertEqual(summary["n_largest_cluster"], 2)
+        self.assertEqual(summary["suppressed"], "small count")
+        again = public_report(public_report(report))["summary"]
+        self.assertEqual(again, summary)
+
+    def test_small_cluster_keeps_slot0_supply_when_the_slot0_count_is_at_least_three(self):
+        from sol_forensics.engine import public_report
+        report = {
+            "mint": MINT,
+            "symbol": "E",
+            "summary": {
+                "n_buyers_slot0": 4,
+                "pct_supply_slot0": 21.26,
+                "pct_supply_window": 40.04,
+                "largest_cluster_pct": 9.99,
+                "largest_cluster_still_held_pct": 8.04,
+                "flags": ["CLUSTERED", "DEV_PAID_BUY"],
+            },
+            "clusters": [{"wallets": ["a", "b"]}],
+            "data_quality": {},
+        }
+        summary = public_report(report)["summary"]
+        self.assertEqual(summary["pct_supply_slot0"], 21.3)
+        self.assertEqual(summary["pct_supply_window"], 40.0)
+        self.assertIsNone(summary["largest_cluster_pct"])
+        self.assertIsNone(summary["largest_cluster_still_held_pct"])
+        self.assertEqual(summary["flags"], [])
+        self.assertEqual(summary["suppressed"], "small count")
+
+    def test_larger_counts_round_to_one_decimal_and_keep_flags(self):
+        from sol_forensics.engine import public_report
+        report = {
+            "mint": MINT,
+            "symbol": "E",
+            "summary": {
+                "n_buyers_slot0": 5,
+                "pct_supply_slot0": 33.4451,
+                "pct_supply_window": 53.4435,
+                "largest_cluster_pct": 14.6782,
+                "largest_cluster_still_held_pct": 1.2353,
+                "flags": ["HIGH_SNIPE", "CLUSTERED"],
+            },
+            "clusters": [{"wallets": ["a", "b", "c", "d", "e", "f"]}],
+            "data_quality": {},
+        }
+        summary = public_report(report)["summary"]
+        self.assertEqual(summary["pct_supply_slot0"], 33.4)
+        self.assertEqual(summary["pct_supply_window"], 53.4)
+        self.assertEqual(summary["largest_cluster_pct"], 14.7)
+        self.assertEqual(summary["largest_cluster_still_held_pct"], 1.2)
+        self.assertEqual(summary["flags"], ["HIGH_SNIPE", "CLUSTERED"])
+        self.assertIsNone(summary["suppressed"])
+        self.assertEqual(summary["n_largest_cluster"], 6)
+        self.assertEqual(public_report(public_report(report))["summary"], summary)
 
     def test_history_cap_is_partial_only_as_too_deep_and_budget_does_not_crash(self):
         import tempfile
