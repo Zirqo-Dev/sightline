@@ -1,5 +1,5 @@
 {
- "at": "2026-12-11T01:13:12Z",
+ "at": "2026-12-11T03:14:49Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -82,7 +82,8 @@
    "pool_key": "minswap_v2~c9d8143f",
    "reserve_ada": 1256802.49,
    "reserve_qty": 1107255541401,
-   "asof": "2026-12-08T11:48:33Z"
+   "asof": "2026-12-08T11:48:33Z",
+   "stale": true
   },
   {
    "ticker": "CLOVE",
@@ -278,20 +279,10 @@
   }
  ],
  "coverage": {
-  "ASCEND": {
-   "read": 15,
-   "complete": false,
-   "pools": 1
-  },
-  "NIGHT": {
-   "read": 0,
-   "complete": false,
-   "pools": 0
-  },
   "STRIKE": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "CLOVE": {
    "read": 0,
@@ -322,20 +313,30 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "ASCEND": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
+  },
+  "NIGHT": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "ASCEND",
-  "NIGHT",
   "STRIKE",
   "CLOVE",
   "IAG",
   "SNEK",
   "COCK",
   "MIN",
-  "SOLADA"
+  "SOLADA",
+  "ASCEND",
+  "NIGHT"
  ],
- "koios_calls": 7,
+ "koios_calls": 3,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
