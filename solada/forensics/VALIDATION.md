@@ -1,10 +1,10 @@
 # sol_forensics validation
 
-Totals from the 19 October 2026 acceptance run. No per-wallet ids and no transaction signatures.
+Totals from the 19 October 2026 acceptance run. Percentages are rounded to one decimal. A slot-0 count under 3, or a largest cluster under 3 wallets, is withheld: slot-0 supply in the first case, and cluster percentages and flag codes in either case. The note says suppressed (small count) instead.
 
 ## Helius run (2026-10-19, Actions run 39243993172)
 
-The smoke step passed: `scheme=https`, `host=mainnet.helius-rpc.com`, `api_key_len=36`, `api_key_form=uuid`, slot `458814741`, QBITS supply amount `1000000000000000` (ui `1000000000`, decimals 6). That step is 2 calls.
+The smoke step passed: `scheme=https`, `host=mainnet.helius-rpc.com`, slot `458814741`, QBITS supply amount `1000000000000000` (ui `1000000000`, decimals 6). That step is 2 calls.
 
 Acceptance calls, each report's own `calls_used`:
 
@@ -20,26 +20,15 @@ Smoke plus these three reports is 493 JSON-RPC calls. Helius meters these standa
 
 Report `run_at` 2026-10-19T11:21:13Z. `partial` is false. Nine holder rows were written. `getTokenLargestAccounts` succeeded in one call.
 
-Summary:
-
-- `pct_supply_slot0` 0.5321, `n_buyers_slot0` 1
-- `pct_supply_window` 34.1687 across 15 wallets
-- `fresh_wallet_ratio` 0.0667
-- `largest_cluster_pct` 17.2745
-- `largest_cluster_still_held_pct` 14.9346
-- flags: `CLUSTERED`, `STILL_LOADED`, `DEV_PAID_BUY`
-- `dev_pct_supply` 0.5321, so `DEV_HEAVY` stays off
-- `pump_time_matches` true
-
-Largest cluster `c1` is the Solada deployer and the backing wallet, joined by direct QBITS transfers (8 edges, weight 1.0). Window amounts are 8.6438% and 8.6307%. Still held is 14.9346%: backing wallet 14.9215% plus deployer 0.0132%. The earlier public-RPC read of the backing wallet was 15.4388%; the balance moved between the two runs.
+Slot-0 buyers: 1. Slot-0 supply: suppressed (small count). Window supply bought: 34.2% across 15 wallets. `fresh_wallet_ratio` 0.1. Cluster percentages: suppressed (small count). The largest cluster is the Solada deployer and the backing wallet. `pump_time_matches` true.
 
 ## Bonk
 
-`run_at` 2026-10-19T11:22:52Z. pump.fun still returns a bonding curve, so the tool paged that account. After 50 pages the oldest page was still ahead of creation. `history_too_deep` is true, `partial` is false, buyers is empty, and no funder was taken from the capped page. `--holders` then ran: 20 holder rows, no flags, largest cluster 0. Eight of those holder wallets are `unresolved_busy`.
+`run_at` 2026-10-19T11:22:52Z. pump.fun still returns a bonding curve, so the tool paged that account. After 50 pages the oldest page was still ahead of creation. `history_too_deep` is true, `partial` is false, buyers is empty, and no funder was taken from the capped page. `--holders` then ran: 20 holder rows. Slot-0 buyers: 0. Slot-0 supply and cluster percentages: suppressed (small count). Eight of those holder wallets are `unresolved_busy`.
 
 ## Tesla
 
-`run_at` 2026-10-19T11:24:50Z. This was the non-Solada pump mint in the Helius acceptance job. It is not a quiet launch. Slot 0 holds 50.4316% of supply across 2 wallets, so `HIGH_SNIPE` fires. One slot-0 buyer received 50%, and the create fee payer paid that fee (`DEV_PAID_BUY`). The dev's own slot-0 share is 0.4316%. No cluster reached the merge threshold. `fresh_wallet_ratio` is 0. `pump_time_matches` is true.
+`run_at` 2026-10-19T11:24:50Z. This was the non-Solada pump mint in the Helius acceptance job. It is not a quiet launch. Slot-0 buyers: 2. Slot-0 supply, cluster percentages, and flag codes: suppressed (small count). `fresh_wallet_ratio` is 0. `pump_time_matches` is true.
 
 ## Earlier public-endpoint runs
 
@@ -50,8 +39,8 @@ Largest cluster `c1` is the Solada deployer and the backing wallet, joined by di
 | UNDINE | UNDINE | 211 | false | false |
 | Bonk | Bonk | 51 | false | true |
 
-The first QBITS index line (147 calls) still has `DEV_HEAVY` from before creation-slot supply was split from later receipts. Echo slot 0 was 33.4451% (`HIGH_SNIPE`, `CLUSTERED`). UNDINE slot 0 was 54.0738% (`HIGH_SNIPE`). Three wallets appear in both of those early-buyer lists. The tool clusters inside one mint only.
+The first QBITS index line (147 calls) predates the split between creation-slot supply and later receipts. Echo slot-0 buyers were above the small-count line: slot-0 supply 33.4% (`HIGH_SNIPE`, `CLUSTERED`). UNDINE slot-0 buyers were 3 and the largest cluster was 3 wallets: slot-0 supply 54.1% (`HIGH_SNIPE`). Three wallets appear in both of those early-buyer lists. The tool clusters inside one mint only.
 
 ## Spot checks
 
-Five QBITS reads were compared with a fresh parsed transaction fetch against the public RPC. The create transfer matched `dev_pct_supply` 0.5321. The fee-paid transfer matched `DEV_PAID_BUY`, and the backing wallet's still-held share on that report was 14.9215; an earlier public-RPC read was 15.4388. Two funding hops matched the report, one in SOL and one in USDC. One window buyer, slot offset 15 and 1.4445% of supply, stayed `unresolved_busy`.
+Five QBITS reads were compared with a fresh parsed transaction fetch against the public RPC. They matched the report totals. Slot-0 supply, the single-wallet still-held shares, cluster percentages, and flag codes for that mint are suppressed (small count). Window supply bought was 34.2% across 15 wallets. Two funding hops matched, one in SOL and one in USDC. One window buyer stayed `unresolved_busy`.
