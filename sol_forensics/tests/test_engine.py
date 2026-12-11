@@ -331,13 +331,35 @@ class EngineTests(unittest.TestCase):
             from sol_forensics.public_names import public_id
             written = json.loads((tmp / "reports" / f"{MINT}.json").read_text(encoding="utf-8"))
             self.assertEqual(written["mint"], MINT)
-            self.assertEqual(written["dev_wallet"], public_id(DEV))
+            self.assertEqual(set(written), {
+                "tool", "experimental", "disclaimer", "mint", "symbol",
+                "run_at", "run_at_unix", "summary", "data_quality",
+            })
+            self.assertEqual(set(written["summary"]), {
+                "n_buyers_slot0", "pct_supply_slot0", "pct_supply_window",
+                "largest_cluster_pct", "largest_cluster_still_held_pct", "flags",
+            })
+            self.assertEqual(written["summary"]["n_buyers_slot0"], report["summary"]["n_buyers_slot0"])
+            self.assertEqual(written["summary"]["pct_supply_slot0"], report["summary"]["pct_supply_slot0"])
+            self.assertEqual(written["summary"]["pct_supply_window"], report["summary"]["pct_supply_window"])
+            self.assertEqual(written["summary"]["largest_cluster_pct"], report["summary"]["largest_cluster_pct"])
+            self.assertEqual(
+                written["summary"]["largest_cluster_still_held_pct"],
+                report["summary"]["largest_cluster_still_held_pct"],
+            )
+            self.assertEqual(written["summary"]["flags"], report["summary"]["flags"])
+            self.assertIsInstance(written["summary"]["flags"], list)
+            self.assertEqual(set(written["data_quality"]), {"partial", "history_too_deep"})
             published = json.dumps(written)
             for raw in (DEV, BUYER, FUNDER, GRAND, USDC_W, USDC_F, BUSY, CURVE):
                 self.assertNotIn(raw, published)
-            cached = json.loads((tmp / "cache.json").read_text(encoding="utf-8"))
-            self.assertNotIn(BUYER, json.dumps(cached))
-            self.assertIn(public_id(BUYER), json.dumps(cached))
+                self.assertNotIn(public_id(raw), published)
+            for sig_name in (
+                "sig-create", "sig-buy", "sig-usdc-buy", "sig-busy-buy",
+                "sig-fund-buyer", "sig-fund-funder", "sig-fund-usdc",
+            ):
+                self.assertNotIn(sig_name, published)
+            self.assertFalse((tmp / "cache.json").exists())
             wallets = {b["wallet"] for b in report["buyers"]}
             self.assertEqual(wallets, {DEV, BUYER, USDC_W, BUSY})
             self.assertNotIn(CURVE, wallets)
@@ -385,7 +407,72 @@ class EngineTests(unittest.TestCase):
             for code in ("HIGH_SNIPE", "CLUSTERED", "FRESH_HEAVY", "DEV_HEAVY", "STILL_LOADED", "DEV_PAID_BUY"):
                 self.assertNotIn(code, blob)
             self.assertNotIn(DEV, blob)
-            self.assertIn(public_id(DEV), blob)
+            self.assertNotIn(public_id(DEV), blob)
+            self.assertNotIn("Create fee payer", blob)
+            note = " ".join(str(v) for v in panel.values())
+            summary = report2["summary"]
+            self.assertIn(f"Slot-0 buyers: {summary['n_buyers_slot0']}", note)
+            self.assertIn(f"Slot-0 supply: {summary['pct_supply_slot0']}%", note)
+            self.assertIn(f"Window supply bought: {summary['pct_supply_window']}%", note)
+            self.assertIn(f"Largest cluster bought {summary['largest_cluster_pct']}%", note)
+            self.assertIn(f"still holds {summary['largest_cluster_still_held_pct']}%", note)
+
+    def test_public_tree_keeps_totals_and_drops_the_funding_cache(self):
+        import tempfile
+        from sol_forensics.public_names import public_id, redact_public_tree
+
+        with tempfile.TemporaryDirectory() as raw:
+            base = pathlib.Path(raw)
+            reports = base / "reports"
+            reports.mkdir()
+            full = {
+                "mint": MINT,
+                "symbol": "TEST",
+                "run_at": "2026-01-01T00:00:00Z",
+                "run_at_unix": 1,
+                "dev_wallet": DEV,
+                "creation_signature": "sig-create",
+                "buyers": [{"wallet": BUYER, "signature": "sig-buy"}],
+                "clusters": [{"cluster_id": "c1", "wallets": [DEV, BUYER]}],
+                "summary": {
+                    "n_buyers_slot0": 1,
+                    "pct_supply_slot0": 1.5,
+                    "pct_supply_window": 2.5,
+                    "largest_cluster_pct": 3.5,
+                    "largest_cluster_still_held_pct": 4.5,
+                    "flags": ["HIGH_SNIPE"],
+                },
+                "data_quality": {"partial": False, "history_too_deep": True, "calls_total": 3},
+            }
+            (reports / f"{MINT}.json").write_text(json.dumps(full), encoding="utf-8")
+            cache = base / "cache" / "funding.json"
+            cache.parent.mkdir()
+            cache.write_text(
+                json.dumps({BUYER: {"wallet": BUYER, "funder": FUNDER, "signature": "sig-fund"}}),
+                encoding="utf-8",
+            )
+            redact_public_tree(base)
+            written = json.loads((reports / f"{MINT}.json").read_text(encoding="utf-8"))
+            self.assertNotIn("buyers", written)
+            self.assertNotIn("dev_wallet", written)
+            self.assertNotIn("clusters", written)
+            self.assertEqual(written["summary"]["flags"], ["HIGH_SNIPE"])
+            self.assertEqual(written["summary"]["n_buyers_slot0"], 1)
+            self.assertEqual(written["data_quality"]["history_too_deep"], True)
+            blob = json.dumps(written)
+            self.assertNotIn(DEV, blob)
+            self.assertNotIn(BUYER, blob)
+            self.assertNotIn(public_id(DEV), blob)
+            self.assertNotIn("sig-create", blob)
+            self.assertNotIn("sig-buy", blob)
+            self.assertFalse(cache.exists())
+            panel = json.loads((base / "panel.json").read_text(encoding="utf-8"))
+            note = panel["TEST"]
+            self.assertIn("History is deeper than the page cap", note)
+            self.assertIn("Slot-0 buyers: 1", note)
+            self.assertIn("Slot-0 supply: 1.5%", note)
+            self.assertNotIn("HIGH_SNIPE", json.dumps(panel))
+            self.assertNotIn(DEV, json.dumps(panel))
 
     def test_history_cap_is_partial_only_as_too_deep_and_budget_does_not_crash(self):
         import tempfile

@@ -1085,15 +1085,44 @@ def _load_cache(path):
     return empty
 
 
+def public_report(report):
+    """Aggregate totals for a public report. No wallets, ids, or signatures."""
+    summary = (report or {}).get("summary") or {}
+    quality = (report or {}).get("data_quality") or {}
+    pump = report.get("pump") if isinstance(report.get("pump"), dict) else {}
+    flags = summary.get("flags") or []
+    return {
+        "tool": {"name": "sol_forensics", "version": "0.1"},
+        "experimental": True,
+        "disclaimer": DISCLAIMER,
+        "mint": report.get("mint"),
+        "symbol": report.get("symbol") or pump.get("symbol"),
+        "run_at": report.get("run_at"),
+        "run_at_unix": report.get("run_at_unix"),
+        "summary": {
+            "n_buyers_slot0": summary.get("n_buyers_slot0", 0),
+            "pct_supply_slot0": summary.get("pct_supply_slot0"),
+            "pct_supply_window": summary.get("pct_supply_window"),
+            "largest_cluster_pct": summary.get("largest_cluster_pct", 0),
+            "largest_cluster_still_held_pct": summary.get("largest_cluster_still_held_pct", 0),
+            "flags": list(flags) if isinstance(flags, list) else [],
+        },
+        "data_quality": {
+            "partial": bool(quality.get("partial")),
+            "history_too_deep": bool(quality.get("history_too_deep")),
+        },
+    }
+
+
 def _persist(config, report, cache):
     from sol_forensics.private_cache import remember
-    from sol_forensics.public_names import redact, redact_cache
+    from sol_forensics.public_names import drop_public_cache
     reports = _path(config, "reports", "reports")
     index = _path(config, "index", "index.jsonl")
     cache_path = _path(config, "cache", "cache/funding.json")
     panel = _path(config, "panel", "panel.json")
     # The returned report stays raw so this process can still trace. The file is public.
-    _write_json(reports / f"{report['mint']}.json", redact(report))
+    _write_json(reports / f"{report['mint']}.json", public_report(report))
     index.parent.mkdir(parents=True, exist_ok=True)
     line = {
         "mint": report["mint"],
@@ -1116,17 +1145,17 @@ def _persist(config, report, cache):
     raw_env = os.environ.get("FORENSICS_RAW_CACHE", "").strip()
     if raw_env:
         _write_json(pathlib.Path(raw_env), cache)
-    _write_json(cache_path, redact_cache(cache))
+    drop_public_cache(cache_path)
     _write_panel(panel, reports)
 
 
 def _write_panel(panel_path, reports_dir):
-    """Notes for the dashboard. Flag codes are not rendered here."""
+    """Totals for the dashboard. No wallet ids. Flag codes stay in the report JSON."""
     notes = {
         "disclaimer": (
-            "Experimental forensics. Early-buyer and funding notes are hypotheses about "
-            "on-chain history. They are not trading signals. Uncalibrated labels stay in "
-            "the report JSON and are not shown on this panel."
+            "Experimental forensics. Slot-0 counts and supply percentages are hypotheses "
+            "about on-chain history. They are not trading signals. Flag codes stay in the "
+            "report JSON and are not shown on this panel."
         )
     }
     if reports_dir.is_dir():
@@ -1145,20 +1174,11 @@ def _write_panel(panel_path, reports_dir):
                 bits.append("This run is partial.")
             bits.append(
                 f"Slot-0 buyers: {summary.get('n_buyers_slot0', 0)}. "
+                f"Slot-0 supply: {summary.get('pct_supply_slot0')}%. "
                 f"Window supply bought: {summary.get('pct_supply_window')}%. "
                 f"Largest cluster bought {summary.get('largest_cluster_pct')}% "
                 f"and still holds {summary.get('largest_cluster_still_held_pct')}%."
             )
-            dev = report.get("dev_wallet")
-            if dev:
-                bits.append(f"Create fee payer {dev}.")
-            clusters = report.get("clusters") or []
-            if clusters:
-                bits.append(
-                    "Largest cluster " + clusters[0]["cluster_id"] + ": "
-                    + ", ".join(clusters[0]["wallets"][:6])
-                    + "."
-                )
             notes[sym] = " ".join(bits)
     _write_json(panel_path, notes)
 

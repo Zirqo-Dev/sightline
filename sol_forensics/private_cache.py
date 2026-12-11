@@ -1,4 +1,4 @@
-"""Raw forensics funding cache. Public files store w- hashes only.
+"""Raw forensics funding cache. The public tree does not keep a copy.
 
 The scan keeps the raw map in memory. When SIGHTLINE_PRIVATE_TOKEN is set, a
 flush writes forensics/funding.json in the private repo (the repo must be
