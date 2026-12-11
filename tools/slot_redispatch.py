@@ -439,78 +439,105 @@ def commit_files(repo: Path, paths, message: str, guard_fn, push: bool, *, rebas
     return "push-failed" if rebase else "abort-moved"
 
 
-def _record_v2_drop(repo: Path, run_id: str, guard_fn, push: bool, deadline_fn, sleep_fn) -> str:
-    """Write the v2_dropped mark. The slot is not recovered either way."""
-    try:
-        mark_v2_dropped(repo, run_id)
-    except (OSError, ValueError, json.JSONDecodeError):
-        return "v2-dropped"
-    status = commit_files(
-        repo, [ANNOTATION], f"slot redispatch v2 dropped {run_id}",
-        guard_fn, push, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn,
-    )
-    if status == "abort-deadline":
+def _rewind(repo: Path, n: int) -> None:
+    """Drop n local commits. Does not push."""
+    if n <= 0:
+        return
+    _git(repo, "reset", "--hard", f"HEAD~{n}")
+
+
+def _probe_v2(repo: Path, guard_fn, deadline_fn) -> str:
+    """Run the v2 guard before the v6.5 commit. Leaves the index clean.
+
+    'ready' means the v2 files passed the guard. 'drop' means there is no v2
+    commit to make. 'abort-deadline' means the clock is past the push line.
+    """
+    if deadline_fn and deadline_fn():
         return "abort-deadline"
-    return "v2-dropped"
+    added = _git(repo, "add", "-A", "--", "solana-desk/v2")
+    if added.returncode != 0 or _staged(repo) != "dirty":
+        _git(repo, "reset", "-q")
+        return "drop"
+    if deadline_fn and deadline_fn():
+        _git(repo, "reset", "-q")
+        return "abort-deadline"
+    passed = bool(guard_fn())
+    _git(repo, "reset", "-q")
+    return "ready" if passed else "drop"
+
+
+def _push_scan(repo: Path, n_local: int, push: bool, deadline_fn, sleep_fn) -> str:
+    """Push the local scan commits once. A failure rewinds them and does not retry."""
+    if n_local <= 0:
+        return "commit-failed"
+    if not push:
+        return "committed"
+    if deadline_fn and deadline_fn():
+        _rewind(repo, n_local)
+        return "abort-deadline"
+    pushed = push_desk_data(repo, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn)
+    if pushed == "pushed":
+        return "committed"
+    _rewind(repo, n_local)
+    if pushed == "abort-deadline":
+        return "abort-deadline"
+    return "abort-moved"
 
 
 def commit_scan(repo: Path, guard_fn, scan_subject: str, v2_subject: str, push: bool, run_id: str, *, deadline_fn=None, sleep_fn=None) -> str:
-    """v6.5 files first, then v2. No rebase. A missing v2 commit is v2-dropped.
+    """Guard v2 first. A drop mark is inside the v6.5 commit, then one push.
 
-    The clock is checked before each commit and each push.
+    No rebase. The clock is checked before each commit and each push.
     """
+    if deadline_fn and deadline_fn():
+        discard_uncommitted(repo)
+        return "abort-deadline"
+    v2_status = _probe_v2(repo, guard_fn, deadline_fn)
+    if v2_status == "abort-deadline":
+        discard_uncommitted(repo)
+        return "abort-deadline"
+    if v2_status == "drop":
+        try:
+            mark_v2_dropped(repo, run_id)
+        except (OSError, ValueError, json.JSONDecodeError):
+            discard_uncommitted(repo)
+            return "v2-dropped"
     if deadline_fn and deadline_fn():
         discard_uncommitted(repo)
         return "abort-deadline"
     if _git(repo, "add", "-A", "--", "solana-desk").returncode != 0:
         return "commit-failed"
     _git(repo, "reset", "-q", "--", "solana-desk/v2")
-    if _staged(repo) == "error":
-        return "commit-failed"
-    if _staged(repo) == "dirty":
-        if deadline_fn and deadline_fn():
-            discard_uncommitted(repo)
-            return "abort-deadline"
-        if not guard_fn():
-            discard_uncommitted(repo)
-            return "abort-guard"
-        if deadline_fn and deadline_fn():
-            discard_uncommitted(repo)
-            return "abort-deadline"
-        if not _commit(repo, scan_subject):
-            discard_uncommitted(repo)
-            return "commit-failed"
-        if push:
-            if deadline_fn and deadline_fn():
-                return "abort-deadline"
-            pushed = push_desk_data(repo, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn)
-            if pushed == "abort-deadline":
-                return "abort-deadline"
-            if pushed != "pushed":
-                return "abort-moved"
-    v2_add = _git(repo, "add", "-A", "--", "solana-desk/v2")
-    if v2_add.returncode != 0 or _staged(repo) != "dirty":
-        _git(repo, "reset", "-q")
-        return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
+    if _staged(repo) != "dirty":
+        discard_uncommitted(repo)
+        return "v2-dropped" if v2_status == "drop" else "commit-failed"
     if deadline_fn and deadline_fn():
-        _git(repo, "reset", "-q")
-        return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
+        discard_uncommitted(repo)
+        return "abort-deadline"
     if not guard_fn():
-        _git(repo, "reset", "-q")
-        return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
+        discard_uncommitted(repo)
+        return "abort-guard"
     if deadline_fn and deadline_fn():
-        _git(repo, "reset", "-q")
-        return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
-    if not _commit(repo, v2_subject):
-        _git(repo, "reset", "-q")
-        return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
-    if push:
+        discard_uncommitted(repo)
+        return "abort-deadline"
+    if not _commit(repo, scan_subject):
+        discard_uncommitted(repo)
+        return "commit-failed"
+    n_local = 1
+    if v2_status == "ready":
         if deadline_fn and deadline_fn():
-            return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
-        pushed = push_desk_data(repo, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn)
-        if pushed != "pushed":
-            return _record_v2_drop(repo, run_id, guard_fn, push, deadline_fn, sleep_fn)
-    return "committed"
+            _rewind(repo, n_local)
+            return "abort-deadline"
+        added = _git(repo, "add", "-A", "--", "solana-desk/v2")
+        if added.returncode != 0 or _staged(repo) != "dirty" or not _commit(repo, v2_subject):
+            _git(repo, "reset", "-q")
+            _rewind(repo, n_local)
+            return "v2-dropped"
+        n_local = 2
+    pushed = _push_scan(repo, n_local, push, deadline_fn, sleep_fn)
+    if pushed != "committed":
+        return pushed
+    return "v2-dropped" if v2_status == "drop" else "committed"
 
 
 def _finish(action: str, hhmm: str) -> str:
@@ -649,7 +676,7 @@ def _exit_for(action: str) -> int:
     return 0
 
 
-def main(argv=None) -> int:
+def main(argv=None, now_fn=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.slot_redispatch")
     sub = parser.add_subparsers(dest="cmd", required=True)
     run_p = sub.add_parser("run", help="re-dispatch one failed desk slot, or do nothing")
@@ -669,9 +696,13 @@ def main(argv=None) -> int:
         print("redispatch: no slot time; nothing to do")
         return 0
     day, hhmm, _start = slot_from_epoch(started)
+    # Live clock. A single time.time() at process start would freeze the
+    # +20 start gate and the +29 commit and push checks.
+    clock = time.time if now_fn is None else now_fn
     action = execute(
         data_root=args.data_root,
-        now=time.time(),
+        now=clock(),
+        now_fn=clock,
         day=day,
         hhmm=hhmm,
         event_name=event_name,

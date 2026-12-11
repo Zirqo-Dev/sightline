@@ -19,6 +19,7 @@ from tools.slot_redispatch import (
     decide,
     execute,
     guard_command,
+    main as redispatch_main,
     push_desk_data,
     scan_env,
     scan_message,
@@ -486,7 +487,8 @@ class Redispatch(unittest.TestCase):
 
         def guard():
             calls["guard"] += 1
-            return calls["guard"] != 3
+            # 1 is the attempt. 2 is the v2 guard, before the v6.5 commit.
+            return calls["guard"] != 2
 
         def scan(data, epoch):
             self._write_slot(data, epoch)
@@ -513,6 +515,13 @@ class Redispatch(unittest.TestCase):
         )
         note = json.loads((root / "solana-desk" / "slot_redispatch.json").read_text(encoding="utf-8"))
         self.assertIn(f"{DAY}T0730", note["v2_dropped"])
+        subjects = subprocess.check_output(["git", "log", "--format=%s"], cwd=root, text=True).splitlines()
+        scan_subjects = [line for line in subjects if line.startswith("desk scan ")]
+        self.assertEqual(scan_subjects, [scan_message(DAY, "0730")])
+        committed = subprocess.check_output(
+            ["git", "show", "HEAD:solana-desk/slot_redispatch.json"], cwd=root, text=True,
+        )
+        self.assertIn(f"{DAY}T0730", json.loads(committed)["v2_dropped"])
 
     def test_moved_desk_data_aborts_without_a_push(self):
         root = self._repo()
@@ -618,6 +627,129 @@ class Redispatch(unittest.TestCase):
         text = (ROOT / "tools" / "collector_dictionary.md").read_text(encoding="utf-8")
         self.assertIn("counting-only", text)
         self.assertIn("does not stop at 2", text)
+
+    def test_failed_v2_mark_push_does_not_leave_a_redispatch(self):
+        root = self._repo()
+        calls = {"guard": 0, "push": 0}
+
+        def guard():
+            calls["guard"] += 1
+            return calls["guard"] != 2
+
+        def push(repo, **_kwargs):
+            calls["push"] += 1
+            if calls["push"] == 1:
+                return "pushed"
+            return "failed"
+
+        def scan(data, epoch):
+            self._write_slot(data, epoch)
+            return 0
+
+        import tools.slot_redispatch as mod
+        original = mod.push_desk_data
+        mod.push_desk_data = push
+        self.addCleanup(setattr, mod, "push_desk_data", original)
+        err = StringIO()
+        with redirect_stderr(err):
+            action = execute(
+                data_root=root, now=START + 90, day=DAY, hhmm="0730",
+                event_name="workflow_dispatch", guard_fn=guard, scan_fn=scan, push=True,
+            )
+        self.assertEqual(action, "abort-moved")
+        self.assertEqual(_exit_for(action), 1)
+        report = coverage_for_path(root, DAY)
+        by_id = {item["id"]: item["status"] for item in report["slots"]}
+        self.assertEqual(by_id["0730"], "missing")
+        self.assertNotEqual(by_id["0730"], "re-dispatched")
+        self.assertEqual(report["recovered"], 0)
+        subjects = subprocess.check_output(["git", "log", "--format=%s"], cwd=root, text=True)
+        self.assertNotIn("desk scan", subjects)
+        self.assertIn("::warning::", err.getvalue())
+
+    def test_main_deadline_pushes_nothing_to_a_bare_origin(self):
+        import os
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        bare = base / "origin.git"
+        data = base / "data"
+        code = base / "code"
+        subprocess.check_call(["git", "init", "--bare", "-q", str(bare)])
+        subprocess.check_call(["git", "init", "-q", str(data)])
+        subprocess.check_call(["git", "config", "user.email", "desk@example.com"], cwd=data)
+        subprocess.check_call(["git", "config", "user.name", "desk"], cwd=data)
+        (data / "solana-desk").mkdir()
+        (data / "solana-desk" / "keep.txt").write_text("slot\n", encoding="utf-8")
+        subprocess.check_call(["git", "add", "-A"], cwd=data)
+        subprocess.check_call(["git", "commit", "-q", "-m", "init"], cwd=data)
+        subprocess.check_call(["git", "branch", "-M", "desk-data"], cwd=data)
+        subprocess.check_call(["git", "remote", "add", "origin", str(bare)], cwd=data)
+        subprocess.check_call(["git", "push", "-q", "origin", "HEAD:desk-data"], cwd=data)
+        before = subprocess.check_output(
+            ["git", "--git-dir", str(bare), "rev-parse", "desk-data"], text=True,
+        ).strip()
+        guard = base / "guard.sh"
+        guard.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        os.chmod(guard, 0o755)
+        code.mkdir()
+        clock = {"t": START + 90}
+        scanned = {"n": 0}
+
+        def now_fn():
+            return clock["t"]
+
+        def fake_scan(_code_root, data_root, _mode, slot_epoch):
+            scanned["n"] += 1
+            clock["t"] = START + 29 * 60
+            self._write_slot(Path(data_root), slot_epoch)
+            return 0
+
+        import tools.slot_redispatch as mod
+        original = mod.invoke_scan
+        mod.invoke_scan = fake_scan
+        self.addCleanup(setattr, mod, "invoke_scan", original)
+        err, out = StringIO(), StringIO()
+        with redirect_stderr(err), redirect_stdout(out):
+            code_rc = redispatch_main(
+                [
+                    "run",
+                    "--data-root", str(data),
+                    "--code-root", str(code),
+                    "--started", "2026-12-10T07:30:00Z",
+                    "--event-name", "workflow_dispatch",
+                    "--guard-script", str(guard),
+                    "--mode", "scan",
+                    "--push",
+                ],
+                now_fn=now_fn,
+            )
+        self.assertEqual(code_rc, 1, err.getvalue())
+        self.assertIn("abort-deadline", out.getvalue())
+        self.assertEqual(scanned["n"], 1)
+        self.assertIn("::warning::", err.getvalue())
+        bare_log = subprocess.check_output(
+            ["git", "--git-dir", str(bare), "log", "desk-data", "--format=%s"],
+            text=True,
+        )
+        self.assertNotIn("desk scan", bare_log)
+        timing = subprocess.run(
+            ["git", "--git-dir", str(bare), "cat-file", "-e", "desk-data:solana-desk/scan_timing.jsonl"],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(timing.returncode, 0)
+        after = subprocess.check_output(
+            ["git", "--git-dir", str(bare), "rev-parse", "desk-data"], text=True,
+        ).strip()
+        # The in-window attempt may be recorded. The deadline must not push the scan.
+        if after != before:
+            tip = subprocess.check_output(
+                ["git", "--git-dir", str(bare), "log", "-1", "--format=%s", "desk-data"],
+                text=True,
+            )
+            self.assertNotIn("desk scan", tip)
+            self.assertIn("slot redispatch attempt", tip)
 
 
 if __name__ == "__main__":
