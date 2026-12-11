@@ -12,10 +12,10 @@ Code lives in this package. Data lives next to the Solada desk, because the repo
 |---|---|
 | `sol_forensics/` | Library and `python3 -m sol_forensics` |
 | `solada/forensics/config.json` | Window, budget, watchlist, sourced labels |
-| `solada/forensics/reports/<mint>.json` | One report per mint, overwritten each run. Dev, owner, buyer, funder, and cluster wallets are `w-` hashes. Token mints stay. |
-| `solada/forensics/index.jsonl` | One summary line appended per run |
-| `solada/forensics/cache/funding.json` | Public funder cache, `w-` hashes only. The raw map used before a wallet is paged comes from `FORENSICS_RAW_CACHE` or `forensics/funding.json` in the private repo when `SIGHTLINE_PRIVATE_TOKEN` is set. |
-| `solada/forensics/panel.json` | Experimental forensics notes for the desk page. Wallet ids in the notes are `w-` hashes. |
+| `solada/forensics/reports/<mint>.json` | One report per mint, overwritten each run. Public fields are slot-0 counts, supply and cluster percentages rounded to one decimal, and flag codes. A count under 3 suppresses the slot-0 supply percentage, and a slot-0 count or largest cluster under 3 suppresses cluster percentages and flag codes. Token mints stay. Per-wallet ids and transaction signatures are not written. |
+| `solada/forensics/index.jsonl` | One summary line appended per run, with the same rounding and small-count rule. |
+| `solada/forensics/panel.json` | Experimental forensics notes for the desk page. Counts and rounded percentages. A small count says suppressed (small count). |
+| private funding cache | Not published. The raw map used before a wallet is paged comes from `FORENSICS_RAW_CACHE` or `forensics/funding.json` in the private repo when `SIGHTLINE_PRIVATE_TOKEN` is set. |
 
 `schema/README.md` describes the desk paper format. Forensics JSON is not that format and is not registered as a paper book.
 

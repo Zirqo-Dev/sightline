@@ -194,7 +194,8 @@ window.S = (function () {
       }
     }
     const slim = !def || (def && def.slim) ? " slim" : "";
-    return `<section class="panel span-${span}${slim}" data-type="${esc(type)}"><h3><span class="ttl">${esc(spec.title || type)}</span><span class="tag">${esc(type)}</span></h3>${body}</section>`;
+    const fore = /(^|\/)forensics\/panel\.json$/.test(String(spec.data || "")) ? " forensics" : "";
+    return `<section class="panel span-${span}${slim}${fore}" data-type="${esc(type)}"><h3><span class="ttl">${esc(spec.title || type)}</span><span class="tag">${esc(type)}</span></h3>${body}</section>`;
   }
 
   async function desks() {
