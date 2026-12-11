@@ -1,147 +1,163 @@
 {
- "at": "2026-12-10T23:11:23Z",
+ "at": "2026-12-11T01:11:21Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "sniper_full_exit",
-   "ticker": "SHHH",
-   "wallet": "w-4bb04f1c",
-   "tags": [],
-   "at": "2026-12-10T23:11:23Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 3154302955,
-   "decimals": 6,
-   "qty": 3154.303,
-   "ada_equiv": 10673,
-   "value_basis": "ada_leg_rate",
-   "pct": 3.1,
-   "at": "2026-12-10T23:11:23Z"
-  }
- ],
- "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "MEPEG",
-   "wallet": "w-d8fd45c5",
-   "tags": [],
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "MEPEG",
-   "wallet": "w-cf05e657",
-   "tags": [],
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "MEPEG",
-   "wallet": "w-ed767c8e",
-   "tags": [],
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "MEPEG",
-   "wallet": "w-b90abe62",
-   "tags": [],
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "PLAY",
-   "wallet": "w-581054df",
+   "kind": "watch_tags_early_buyers",
+   "ticker": "PIKAQ",
    "tags": [
-    "u9rwdkfjtr"
-   ],
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "NIGHT",
-   "tag": "w-f3186187",
-   "delta": -18764000000,
-   "decimals": 6,
-   "qty": -18764.0,
-   "ada_equiv": 6426,
-   "value_basis": "ada_leg",
-   "pct": 1.3,
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 3715695425,
-   "decimals": 6,
-   "qty": 3715.6954,
-   "ada_equiv": 4124,
-   "value_basis": "ada_leg_rate",
-   "pct": 1.2,
-   "at": "2026-12-01T13:11:56Z"
-  },
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "BALLS",
-   "tags": [
-    "u9rwdkfjtr"
+    "uxfernv7"
    ],
    "roles": [
-    "swarm_launcher"
+    "first_block_sniper"
    ],
-   "at": "2026-12-01T15:11:55Z"
-  },
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "HUANG",
-   "tags": [
-    "uyetfdape9"
-   ],
-   "roles": [
-    "repeat_launcher"
-   ],
-   "at": "2026-12-01T15:11:55Z"
-  },
-  {
-   "kind": "known_launcher_deploy",
-   "ticker": "JAY",
-   "tags": [
-    "u9rwdkfjtr"
-   ],
-   "roles": [
-    "swarm_launcher"
-   ],
-   "at": "2026-12-01T15:11:55Z"
+   "at": "2026-12-11T01:11:21Z"
   },
   {
    "kind": "coordinated_buys",
-   "ticker": "JAY",
+   "ticker": "PIKAQ",
    "wallets": [
-    "w-391e7b1c",
-    "w-492d215b",
-    "w-581054df",
-    "w-79620ea4"
+    "w-5c4f908d",
+    "w-62d06055",
+    "w-a88c6f18",
+    "w-c9445d2e",
+    "w-dbb263df",
+    "w-ee596a7a",
+    "w-fe9c0396"
    ],
    "window_s": 120,
-   "at": "2026-12-01T15:11:55Z"
+   "at": "2026-12-11T01:11:21Z"
   },
   {
-   "kind": "known_launcher_deploy",
-   "ticker": "PVP",
-   "tags": [
-    "uyetfdape9"
+   "kind": "fresh_wallet_swarm",
+   "ticker": "PIKAQ",
+   "wallets": [
+    "w-47927316",
+    "w-5c4f908d",
+    "w-62d06055",
+    "w-a88c6f18",
+    "w-c9445d2e",
+    "w-dbb263df",
+    "w-fe9c0396"
    ],
-   "roles": [
-    "repeat_launcher"
-   ],
-   "at": "2026-12-01T15:11:55Z"
+   "max_age_blocks": 4320,
+   "at": "2026-12-11T01:11:21Z"
   },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4d4d26f2",
+   "launches": [
+    "DOGI",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5863344e",
+   "launches": [
+    "DEBO",
+    "DOGI",
+    "DOLLAR",
+    "GIBBON",
+    "GIBSON",
+    "JENSEN",
+    "MEPEG",
+    "PIKAQ",
+    "POPPY",
+    "SHHH"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5ef30b9c",
+   "launches": [
+    "BULL",
+    "DOGI",
+    "PIKAQ",
+    "PRINCESS",
+    "RAVEN",
+    "TEMP"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "ANAL",
+    "DARK",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "PIKAQ",
+    "QUANTUM",
+    "SCRAW"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-84615f64",
+   "launches": [
+    "DOGI",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-8ae9d37b",
+   "launches": [
+    "DOGI",
+    "DOLLAR",
+    "KURO",
+    "MEPEG",
+    "MIDHOSKY",
+    "PIKAQ",
+    "QMARIO",
+    "SHHH",
+    "TEMP",
+    "TST"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9b056957",
+   "launches": [
+    "DARK",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-a590f837",
+   "launches": [
+    "PIKAQ",
+    "SHHH",
+    "ZAPZEKE"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-cc579dcb",
+   "launches": [
+    "PIKAQ",
+    "POPPY",
+    "SEIYAN"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "known_launcher_deploy",
    "ticker": "SUCK",
@@ -3416,10 +3432,163 @@
    "value_basis": "ada_leg_rate",
    "pct": 3.1,
    "at": "2026-12-10T23:11:23Z"
+  },
+  {
+   "kind": "watch_tags_early_buyers",
+   "ticker": "PIKAQ",
+   "tags": [
+    "uxfernv7"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "PIKAQ",
+   "wallets": [
+    "w-5c4f908d",
+    "w-62d06055",
+    "w-a88c6f18",
+    "w-c9445d2e",
+    "w-dbb263df",
+    "w-ee596a7a",
+    "w-fe9c0396"
+   ],
+   "window_s": 120,
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "PIKAQ",
+   "wallets": [
+    "w-47927316",
+    "w-5c4f908d",
+    "w-62d06055",
+    "w-a88c6f18",
+    "w-c9445d2e",
+    "w-dbb263df",
+    "w-fe9c0396"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4d4d26f2",
+   "launches": [
+    "DOGI",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5863344e",
+   "launches": [
+    "DEBO",
+    "DOGI",
+    "DOLLAR",
+    "GIBBON",
+    "GIBSON",
+    "JENSEN",
+    "MEPEG",
+    "PIKAQ",
+    "POPPY",
+    "SHHH"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-5ef30b9c",
+   "launches": [
+    "BULL",
+    "DOGI",
+    "PIKAQ",
+    "PRINCESS",
+    "RAVEN",
+    "TEMP"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "ANAL",
+    "DARK",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "PIKAQ",
+    "QUANTUM",
+    "SCRAW"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-84615f64",
+   "launches": [
+    "DOGI",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-8ae9d37b",
+   "launches": [
+    "DOGI",
+    "DOLLAR",
+    "KURO",
+    "MEPEG",
+    "MIDHOSKY",
+    "PIKAQ",
+    "QMARIO",
+    "SHHH",
+    "TEMP",
+    "TST"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9b056957",
+   "launches": [
+    "DARK",
+    "PIKAQ"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-a590f837",
+   "launches": [
+    "PIKAQ",
+    "SHHH",
+    "ZAPZEKE"
+   ],
+   "at": "2026-12-11T01:11:21Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-cc579dcb",
+   "launches": [
+    "PIKAQ",
+    "POPPY",
+    "SEIYAN"
+   ],
+   "at": "2026-12-11T01:11:21Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 13
  },
  "thresholds": {
   "enabled": true,
