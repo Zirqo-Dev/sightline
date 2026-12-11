@@ -795,6 +795,16 @@ RUGGER_BUDGET_S = 5.0
 
 
 def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, cache_dir=None, *, v2_log=None):
+    # Set only by a same-slot re-dispatch. Unset on the scheduled scan. Honored
+    # only while now is still inside that 30-minute window; otherwise no write.
+    _pin = os.environ.get("SOLANA_DESK_SLOT_EPOCH", "").strip()
+    if _pin:
+        _pin_i = int(_pin)
+        _cur = time.time() if now is None else float(now)
+        if _pin_i % SLOT_S or not (_pin_i <= _cur < _pin_i + SLOT_S):
+            print("redispatch window closed; nothing to do")
+            return {"duplicate": True}
+        now = _cur
     _touch_cache(cache_dir, data_dir)
     now = now or time.time(); day = time.strftime("%Y-%m-%d", time.gmtime(now))
     os.makedirs(data_dir, exist_ok=True)

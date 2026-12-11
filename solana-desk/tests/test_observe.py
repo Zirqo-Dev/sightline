@@ -389,6 +389,27 @@ class ScanTiming(unittest.TestCase):
         finally:
             observe.append_scan_timing = saved
 
+    def test_slot_pin_writes_only_inside_its_window(self):
+        slot = 1_800_000_000
+        os.environ["SOLANA_DESK_SLOT_EPOCH"] = str(slot)
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                def boom(url, headers=None):
+                    raise AssertionError(url)
+                h = run.scan(d, boom, now=slot + 1800, mode="scan", sleep=lambda s: None)
+                self.assertTrue(h.get("duplicate"))
+                self.assertFalse(os.path.exists(os.path.join(d, "state.json")))
+                self.assertFalse(os.path.exists(os.path.join(d, observe.TIMING_NAME)))
+            with tempfile.TemporaryDirectory() as d:
+                h = run.scan(d, self._get(), now=slot + 10, mode="scan", sleep=lambda s: None)
+                self.assertFalse(h.get("duplicate"))
+                self.assertTrue(os.path.exists(os.path.join(d, "state.json")))
+                with open(os.path.join(d, "state.json"), encoding="utf-8") as handle:
+                    state = json.load(handle)
+                self.assertEqual(state["slots"], [h["last_run_utc"]])
+        finally:
+            os.environ.pop("SOLANA_DESK_SLOT_EPOCH", None)
+
 
 class ApiCalls(unittest.TestCase):
     def test_fill_scan_adds_no_quote_and_no_pair_call(self):
@@ -469,6 +490,8 @@ class Schema(unittest.TestCase):
         self.assertEqual(list(timing.iter_errors(line)), [])
         self.assertTrue(list(timing.iter_errors(dict(line, delay_s=-1))))
         self.assertTrue(list(timing.iter_errors(dict(line, wallet="x"))))
+        self.assertEqual(list(timing.iter_errors(dict(line, redispatch=True))), [])
+        self.assertTrue(list(timing.iter_errors(dict(line, redispatch="yes"))))
 
 
 if __name__ == "__main__":

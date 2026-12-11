@@ -31,7 +31,7 @@ def risk_maps(doc):
     return found
 
 os.chdir(sys.argv[1] if len(sys.argv)>1 else ROOT)
-S={k:Draft202012Validator(json.load(open(f"{SCHEMA}/{k}.schema.json"))) for k in("paper-book","run-log","brief","pulse","solada-vetoes","solana-rugger-log","x-buzz","x-buzz-history","buzz-outcomes","buzz-outcomes-summary","whale-roster","scan-timing","v2-manifest","v2-pool-snap","v2-death")}
+S={k:Draft202012Validator(json.load(open(f"{SCHEMA}/{k}.schema.json"))) for k in("paper-book","run-log","brief","pulse","solada-vetoes","solana-rugger-log","x-buzz","x-buzz-history","buzz-outcomes","buzz-outcomes-summary","whale-roster","scan-timing","slot-redispatch","v2-manifest","v2-pool-snap","v2-death")}
 for v in S.values(): v.check_schema(v.schema)
 jobs=[]
 for d in json.load(open("desks.json"))["desks"]:
@@ -86,6 +86,11 @@ for fix in ("scripts/fixtures/buzz-outcomes-summary.json",):
 timing=[]
 for cand in ("solana-desk/scan_timing.jsonl", "scripts/fixtures/solana-desk/scan_timing.jsonl"):
     if os.path.exists(cand): timing.append(cand)
+    else: print(f"skip {cand} (not written yet)")
+# Same-slot re-dispatch record. Absent until a follow-up writes it.
+slot_files=[]
+for cand in ("solana-desk/slot_redispatch.json", "scripts/fixtures/solana-desk/slot_redispatch.json"):
+    if os.path.exists(cand): slot_files.append(cand)
     else: print(f"skip {cand} (not written yet)")
 # v2 prerequisite logs. One JSON object per line. Absent until a scan writes them.
 V2_LOGS = (
@@ -190,6 +195,15 @@ for f in timing:
     for msg in errs[:20]: print(f"INVALID {f} (scan-timing) {msg}")
     bad+=bool(errs)
     if not errs: print(f"ok {f} (scan-timing)")
+for f in slot_files:
+    if not os.path.exists(f): print(f"MISSING {f}"); bad+=1; continue
+    try: doc=json.load(open(f))
+    except json.JSONDecodeError as e:
+        print(f"INVALID {f} (slot-redispatch) {e.msg}"); bad+=1; continue
+    errs=list(S["slot-redispatch"].iter_errors(doc))
+    for e in errs[:20]: print(f"INVALID {f} (slot-redispatch) at /{'/'.join(map(str,e.path))}: {e.message[:200]}")
+    bad+=bool(errs)
+    if not errs: print(f"ok {f} (slot-redispatch)")
 for kind, paths in v2_files:
     for f in paths:
         if not os.path.exists(f): print(f"MISSING {f}"); bad+=1; continue

@@ -12,6 +12,7 @@
     "delay_s": {"type": "number", "minimum": 0},
     "run_id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{4}$"},
     "mode": {"enum": ["scan", "fill"]},
-    "trigger": {"type": "string", "maxLength": 40}
+    "trigger": {"type": "string", "maxLength": 40},
+    "redispatch": {"type": "boolean"}
   }
 }
