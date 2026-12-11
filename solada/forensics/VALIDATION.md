@@ -20,7 +20,7 @@ Smoke plus these three reports is 493 JSON-RPC calls. Helius meters these standa
 
 Report `run_at` 2026-10-19T11:21:13Z. `partial` is false. Nine holder rows were written. `getTokenLargestAccounts` succeeded in one call.
 
-Slot-0 buyers: 1. Slot-0 supply: suppressed (small count). Window supply bought: 34.2% across 15 wallets. `fresh_wallet_ratio` 0.1. Cluster percentages: suppressed (small count). The largest cluster is the Solada deployer and the backing wallet. `pump_time_matches` true.
+Slot-0 buyers: 1. Slot-0 supply: suppressed (small count). Window supply bought: 34.2% across 15 wallets. `fresh_wallet_ratio` 0.1. Cluster percentages: suppressed (small count). `pump_time_matches` true.
 
 ## Bonk
 
