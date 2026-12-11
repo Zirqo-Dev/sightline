@@ -749,14 +749,23 @@ def _row_hhmm(row, day: str):
     return None
 
 
-def slot_coverage(day: str, rows, marked=()) -> dict:
-    """Present, missing, and re-dispatched over the 48 scheduled slots.
+# Counting-only. The redispatch workflow does not stop at this number.
+RECOVERED_CAP = 2
+
+
+def slot_coverage(day: str, rows, marked=(), v2_dropped=()) -> dict:
+    """Present, missing, re-dispatched, and v2_dropped over the 48 slots.
 
     `rows` are scan-timing objects. `marked` are run ids listed as
-    re-dispatches. A mark with no row stays missing. The denominator is 48.
+    re-dispatches. `v2_dropped` are slots whose v2 log did not commit.
+    A v2_dropped slot is not re-dispatched and is not recovered.
+    A mark with no row stays missing. The denominator is 48.
+    The recovered cap is a count in this report. It does not change the
+    clean-day verdict and the workflow does not enforce it.
     """
     present = set()
     flagged = set()
+    dropped = set()
     for row in rows or []:
         hhmm = _row_hhmm(row, day)
         if hhmm is None:
@@ -768,10 +777,17 @@ def slot_coverage(day: str, rows, marked=()) -> dict:
         hhmm = _hhmm_for_day(item, day)
         if hhmm is not None:
             flagged.add(hhmm)
+    for item in v2_dropped or []:
+        hhmm = _hhmm_for_day(item, day)
+        if hhmm is not None:
+            dropped.add(hhmm)
     slots = []
-    n_present = n_missing = n_re = 0
+    n_present = n_missing = n_re = n_v2 = 0
     for hhmm in EXPECTED_SLOT_IDS:
-        if hhmm in present and hhmm in flagged:
+        if hhmm in present and hhmm in dropped:
+            status = "v2_dropped"
+            n_v2 += 1
+        elif hhmm in present and hhmm in flagged:
             status = "re-dispatched"
             n_re += 1
         elif hhmm in present:
@@ -789,9 +805,14 @@ def slot_coverage(day: str, rows, marked=()) -> dict:
         "present": n_present,
         "missing": n_missing,
         "redispatched": n_re,
+        "v2_dropped": n_v2,
+        "recovered": n_re,
+        "recovered_cap": RECOVERED_CAP,
+        "recovered_cap_counting_only": True,
+        "recovered_over_cap": n_re > RECOVERED_CAP,
         "line": (
             f"slots {covered}/{SLOT_DENOMINATOR} covered, "
-            f"{n_missing} missing, {n_re} re-dispatched"
+            f"{n_missing} missing, {n_re} re-dispatched, {n_v2} v2_dropped"
         ),
         "slots": slots,
     }
@@ -836,7 +857,7 @@ def _state_slot_rows(path: Path, day: str) -> list:
     return rows
 
 
-def _marked_ids(path: Path, day: str) -> list:
+def _id_list(path: Path, day: str, key: str) -> list:
     text = _read_text(path)
     try:
         doc = json.loads(text)
@@ -844,7 +865,7 @@ def _marked_ids(path: Path, day: str) -> list:
         return []
     if not isinstance(doc, dict):
         return []
-    raw = doc.get("redispatches")
+    raw = doc.get(key)
     if not isinstance(raw, list):
         return []
     return [item for item in raw if _hhmm_for_day(item, day)]
@@ -865,10 +886,12 @@ def coverage_for_path(path, day: str) -> dict:
     if state is not None:
         rows.extend(_state_slot_rows(state, day))
     marked = []
+    dropped = []
     note = _first_named(dirs, "slot_redispatch.json")
     if note is not None:
-        marked.extend(_marked_ids(note, day))
-    return slot_coverage(day, rows, marked)
+        marked.extend(_id_list(note, day, "redispatches"))
+        dropped.extend(_id_list(note, day, "v2_dropped"))
+    return slot_coverage(day, rows, marked, dropped)
 
 
 def clean_day(path, day, commits=None) -> dict:

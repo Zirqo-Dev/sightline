@@ -13,10 +13,14 @@ from tools.replay.load import ReplayRefused
 from tools.slot_redispatch import (
     EXPECTED_SLOT_IDS,
     SLOT_DENOMINATOR,
+    _exit_for,
     attempt_message,
+    conclusion_allowed,
     decide,
     execute,
     guard_command,
+    push_desk_data,
+    scan_env,
     scan_message,
     slot_from_epoch,
     slot_start,
@@ -71,7 +75,12 @@ class Coverage(unittest.TestCase):
         self.assertEqual(report["present"], 46)
         self.assertEqual(report["missing"], 2)
         self.assertEqual(report["redispatched"], 0)
-        self.assertEqual(report["present"] + report["missing"] + report["redispatched"], 48)
+        self.assertEqual(
+            report["present"] + report["missing"] + report["redispatched"] + report["v2_dropped"],
+            48,
+        )
+        self.assertEqual(report["recovered_cap"], 2)
+        self.assertIs(report["recovered_cap_counting_only"], True)
         missing = [item["id"] for item in report["slots"] if item["status"] == "missing"]
         self.assertEqual(missing, ["2300", "2330"])
         self.assertNotEqual(report["denominator"], 3)
@@ -187,6 +196,11 @@ class Redispatch(unittest.TestCase):
         }
         with (desk / "scan_timing.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(line) + "\n")
+        v2 = desk / "v2"
+        v2.mkdir(exist_ok=True)
+        manifest = v2 / f"manifest-{day}.jsonl"
+        with manifest.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"type": "scan", "t_s": int(start), "run_id": run_id}) + "\n")
         return run_id
 
     def test_late_original_is_not_written_twice(self):
@@ -199,7 +213,7 @@ class Redispatch(unittest.TestCase):
             return 0
 
         action = execute(
-            data_root=root, now=START + 90, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 90, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=lambda: True, scan_fn=scan, push=False,
         )
         self.assertEqual(action, "skip-present")
@@ -224,7 +238,7 @@ class Redispatch(unittest.TestCase):
             return 0
 
         action = execute(
-            data_root=root, now=START + 90, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 90, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=lambda: True, scan_fn=scan, push=False,
         )
         self.assertEqual(calls, ["scan"])
@@ -242,14 +256,14 @@ class Redispatch(unittest.TestCase):
         root = self._dir_plain()
         calls = []
         action = execute(
-            data_root=root, now=START + 1800, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 1800, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=lambda: calls.append("guard") or True,
             scan_fn=lambda *_args: calls.append("scan") or 0,
             push=False,
         )
         self.assertEqual(action, "skip-window")
         self.assertEqual(decide(
-            day=DAY, hhmm="0730", now=START + 1800, present=False, attempted=False, scheduled=True,
+            day=DAY, hhmm="0730", now=START + 1800, present=False, attempted=False, event_name="workflow_dispatch",
         ), "skip-window")
         self.assertEqual(calls, [])
         self.assertFalse((root / "solana-desk" / "slot_redispatch.json").exists())
@@ -262,9 +276,9 @@ class Redispatch(unittest.TestCase):
         import tools.slot_redispatch as mod
         original = mod.push_desk_data
 
-        def push(repo):
+        def push(repo, **_kwargs):
             calls["push"] += 1
-            return True
+            return "pushed"
 
         mod.push_desk_data = push
         self.addCleanup(setattr, mod, "push_desk_data", original)
@@ -279,7 +293,7 @@ class Redispatch(unittest.TestCase):
             return 0
 
         action = execute(
-            data_root=root, now=START + 90, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 90, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=guard, scan_fn=scan, push=True,
         )
         self.assertEqual(action, "abort-guard")
@@ -297,7 +311,7 @@ class Redispatch(unittest.TestCase):
         by_id = {item["id"]: item["status"] for item in report["slots"]}
         self.assertEqual(by_id["0730"], "missing")
         again = execute(
-            data_root=root, now=START + 120, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 120, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=guard, scan_fn=scan, push=True,
         )
         self.assertEqual(again, "skip-once")
@@ -314,7 +328,7 @@ class Redispatch(unittest.TestCase):
             return 0
 
         action = execute(
-            data_root=root, now=START + 90, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 90, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=lambda: True, scan_fn=scan, push=False,
         )
         self.assertEqual(action, "committed")
@@ -330,7 +344,7 @@ class Redispatch(unittest.TestCase):
         self.assertEqual(timing.count("\n"), 1)
         self.assertIs(json.loads(timing)["redispatch"], True)
         again = execute(
-            data_root=root, now=START + 120, day=DAY, hhmm="0730", scheduled=True,
+            data_root=root, now=START + 120, day=DAY, hhmm="0730", event_name="workflow_dispatch",
             guard_fn=lambda: True, scan_fn=scan, push=False,
         )
         self.assertEqual(again, "skip-present")
@@ -364,6 +378,246 @@ class Redispatch(unittest.TestCase):
         self.assertNotIn("|| true", follow)
         self.assertIn("--push", follow)
         self.assertNotIn("schedule:", follow.split("on:", 1)[1].split("permissions:", 1)[0])
+        self.assertIn('workflows: ["Solana desk scan"]', follow)
+        self.assertNotIn('workflows: ["solana-desk-scan.yml"]', follow)
+        run_script = follow.split("run: |", 1)[1]
+        self.assertNotIn("${{", run_script)
+        self.assertIn("REDISPATCH_STARTED:", follow)
+        self.assertIn("REDISPATCH_EVENT:", follow)
+        job_if = follow.split("if: >-", 1)[1].split("runs-on:", 1)[0]
+        for event in ("schedule", "workflow_dispatch", "repository_dispatch"):
+            self.assertIn(event, job_if)
+        for conclusion in ("failure", "timed_out", "startup_failure"):
+            self.assertIn(conclusion, job_if)
+        self.assertNotIn("cancelled", job_if)
+        self.assertIn("cancelled is excluded", follow)
+        self.assertIn("actions/cache/restore@v4", follow)
+        self.assertNotIn("actions/cache/save", follow)
+        self.assertIn("does not run the rugger", follow)
+        self.assertIn("data health alert", follow)
+        self.assertIn("counting-only", follow)
+
+    def test_dispatch_events_and_startup_failure_are_accepted(self):
+        for event in ("schedule", "workflow_dispatch", "repository_dispatch"):
+            self.assertEqual(decide(
+                day=DAY, hhmm="0730", now=START + 90, present=False, attempted=False, event_name=event,
+            ), "run")
+        self.assertEqual(decide(
+            day=DAY, hhmm="0730", now=START + 90, present=False, attempted=False, event_name="pull_request",
+        ), "skip-event")
+        self.assertTrue(conclusion_allowed("failure"))
+        self.assertTrue(conclusion_allowed("timed_out"))
+        self.assertTrue(conclusion_allowed("startup_failure"))
+        self.assertFalse(conclusion_allowed("cancelled"))
+        self.assertFalse(conclusion_allowed("success"))
+        err = StringIO()
+        with redirect_stderr(err):
+            action = decide(
+                day=DAY, hhmm="0730", now=START + 20 * 60, present=False, attempted=False,
+                event_name="workflow_dispatch",
+            )
+        self.assertEqual(action, "skip-late")
+        self.assertEqual(err.getvalue(), "")
+        root = self._dir_plain()
+        calls = []
+        err = StringIO()
+        with redirect_stderr(err):
+            late = execute(
+                data_root=root, now=START + 20 * 60, day=DAY, hhmm="0730",
+                event_name="workflow_dispatch",
+                guard_fn=lambda: calls.append("guard") or True,
+                scan_fn=lambda *_a: calls.append("scan") or 0,
+                push=False,
+            )
+        self.assertEqual(late, "skip-late")
+        self.assertEqual(calls, [])
+        self.assertIn("::warning::", err.getvalue())
+
+    def test_skip_emits_a_warning(self):
+        root = self._dir_plain()
+        err = StringIO()
+        with redirect_stderr(err):
+            action = execute(
+                data_root=root, now=START + 1800, day=DAY, hhmm="0730",
+                event_name="workflow_dispatch", guard_fn=lambda: True,
+                scan_fn=lambda *_a: 0, push=False,
+            )
+        self.assertEqual(action, "skip-window")
+        self.assertIn("::warning::", err.getvalue())
+
+    def test_deadline_blocks_the_commit_and_the_push(self):
+        root = self._repo()
+        clock = {"t": START + 90}
+        pushes = []
+
+        def now_fn():
+            return clock["t"]
+
+        def push(repo, **kwargs):
+            pushes.append(kwargs.get("rebase"))
+            return "pushed"
+
+        def scan(data, epoch):
+            clock["t"] = START + 29 * 60
+            self._write_slot(data, epoch)
+            return 0
+
+        import tools.slot_redispatch as mod
+        original = mod.push_desk_data
+        mod.push_desk_data = push
+        self.addCleanup(setattr, mod, "push_desk_data", original)
+        err = StringIO()
+        with redirect_stderr(err):
+            action = execute(
+                data_root=root, now=START + 90, now_fn=now_fn, day=DAY, hhmm="0730",
+                event_name="workflow_dispatch", guard_fn=lambda: True, scan_fn=scan, push=True,
+            )
+        self.assertEqual(action, "abort-deadline")
+        self.assertEqual(_exit_for(action), 1)
+        self.assertEqual(pushes, [True])
+        subjects = subprocess.check_output(["git", "log", "--format=%s"], cwd=root, text=True)
+        self.assertNotIn("desk scan", subjects)
+        self.assertIn("::warning::", err.getvalue())
+        self.assertIn("no push", err.getvalue())
+
+    def test_v2_drop_exits_and_is_not_recovered(self):
+        root = self._repo()
+        calls = {"guard": 0}
+
+        def guard():
+            calls["guard"] += 1
+            return calls["guard"] != 3
+
+        def scan(data, epoch):
+            self._write_slot(data, epoch)
+            return 0
+
+        err = StringIO()
+        with redirect_stderr(err):
+            action = execute(
+                data_root=root, now=START + 90, day=DAY, hhmm="0730",
+                event_name="workflow_dispatch", guard_fn=guard, scan_fn=scan, push=False,
+            )
+        self.assertEqual(action, "v2-dropped")
+        self.assertEqual(_exit_for(action), 1)
+        self.assertIn("::warning::", err.getvalue())
+        report = coverage_for_path(root, DAY)
+        by_id = {item["id"]: item["status"] for item in report["slots"]}
+        self.assertEqual(by_id["0730"], "v2_dropped")
+        self.assertEqual(report["v2_dropped"], 1)
+        self.assertEqual(report["redispatched"], 0)
+        self.assertEqual(report["recovered"], 0)
+        self.assertEqual(
+            report["present"] + report["missing"] + report["redispatched"] + report["v2_dropped"],
+            48,
+        )
+        note = json.loads((root / "solana-desk" / "slot_redispatch.json").read_text(encoding="utf-8"))
+        self.assertIn(f"{DAY}T0730", note["v2_dropped"])
+
+    def test_moved_desk_data_aborts_without_a_push(self):
+        root = self._repo()
+        tip = {"sha": "aaa"}
+        pushes = []
+
+        def fake_sha(_repo):
+            return tip["sha"]
+
+        def push(repo, **kwargs):
+            pushes.append(kwargs.get("rebase"))
+            return "pushed"
+
+        def scan(data, epoch):
+            tip["sha"] = "bbb"
+            self._write_slot(data, epoch)
+            return 0
+
+        import tools.slot_redispatch as mod
+        originals = (mod.origin_sha, mod.push_desk_data)
+        mod.origin_sha = fake_sha
+        mod.push_desk_data = push
+        self.addCleanup(setattr, mod, "origin_sha", originals[0])
+        self.addCleanup(setattr, mod, "push_desk_data", originals[1])
+        err = StringIO()
+        with redirect_stderr(err):
+            action = execute(
+                data_root=root, now=START + 90, day=DAY, hhmm="0730",
+                event_name="repository_dispatch", guard_fn=lambda: True, scan_fn=scan, push=True,
+            )
+        self.assertEqual(action, "abort-moved")
+        self.assertEqual(_exit_for(action), 1)
+        self.assertEqual(pushes, [True])
+        subjects = subprocess.check_output(["git", "log", "--format=%s"], cwd=root, text=True)
+        self.assertNotIn("desk scan", subjects)
+        self.assertIn("no push", err.getvalue())
+        self.assertIn("::warning::", err.getvalue())
+
+    def test_pre_scan_push_backs_off_and_a_later_push_does_not(self):
+        import tools.slot_redispatch as mod
+        sleeps = []
+        calls = []
+
+        def fake_git(_repo, *args):
+            calls.append(args)
+            class Result:
+                returncode = 0
+                stdout = ""
+                stderr = ""
+            if args and args[0] == "push":
+                Result.returncode = 0 if sum(1 for item in calls if item and item[0] == "push") >= 2 else 1
+            return Result()
+
+        original = mod._git
+        mod._git = fake_git
+        self.addCleanup(setattr, mod, "_git", original)
+        self.assertEqual(
+            push_desk_data(Path("."), rebase=True, sleep_fn=sleeps.append),
+            "pushed",
+        )
+        self.assertEqual(sleeps, [2])
+        calls.clear()
+        sleeps.clear()
+        self.assertEqual(push_desk_data(Path("."), rebase=False, sleep_fn=sleeps.append), "failed")
+        self.assertEqual(sleeps, [])
+        self.assertFalse(any(item and item[0] == "pull" for item in calls))
+
+    def test_scan_env_strips_guard_secrets_and_cap_is_a_count(self):
+        env = scan_env({
+            "SIGHTLINE_PRIVATE_TOKEN": "secret-token",
+            "PRIVACY_IDENTITY_HASHES": "secret-hash",
+            "PRIVACY_GUARD_PATTERNS": "keep",
+            "JUPITER_API_KEY": "keep-key",
+        }, START)
+        self.assertNotIn("SIGHTLINE_PRIVATE_TOKEN", env)
+        self.assertNotIn("PRIVACY_IDENTITY_HASHES", env)
+        self.assertEqual(env["PRIVACY_GUARD_PATTERNS"], "keep")
+        self.assertEqual(env["SOLANA_DESK_SLOT_EPOCH"], str(START))
+        self.assertNotIn("secret-token", json.dumps(env))
+        rows = []
+        for hhmm in ("0000", "0030", "0100"):
+            rows.append({
+                "run_id": f"{DAY}T{hhmm}",
+                "redispatch": True,
+                "scheduled_utc": f"2026-12-10T{hhmm[:2]}:{hhmm[2:]}:00Z",
+            })
+        report = slot_coverage(DAY, rows, v2_dropped=[f"{DAY}T0730"])
+        self.assertEqual(report["recovered"], 3)
+        self.assertEqual(report["recovered_cap"], 2)
+        self.assertIs(report["recovered_cap_counting_only"], True)
+        self.assertIs(report["recovered_over_cap"], True)
+        self.assertEqual(report["v2_dropped"], 0)
+        marked = slot_coverage(
+            DAY,
+            [{"run_id": f"{DAY}T0730", "redispatch": True}],
+            marked=[f"{DAY}T0730"],
+            v2_dropped=[f"{DAY}T0730"],
+        )
+        by_id = {item["id"]: item["status"] for item in marked["slots"]}
+        self.assertEqual(by_id["0730"], "v2_dropped")
+        self.assertEqual(marked["recovered"], 0)
+        self.assertEqual(marked["redispatched"], 0)
+        text = (ROOT / "tools" / "collector_dictionary.md").read_text(encoding="utf-8")
+        self.assertIn("counting-only", text)
+        self.assertIn("does not stop at 2", text)
 
 
 if __name__ == "__main__":
