@@ -1,11 +1,10 @@
 {
   "schema_version": 2,
   "desk": "nft",
-  "asof": "2026-12-11T13:48:32-05:00",
-  "headline": "2026-12-11: No call, no new shadow row. Chainworks is the loudest new name but is a day-0 free commemorative with claimed token-vault floor support. ETH $1,445.",
+  "asof": "2026-12-12T13:44:01-05:00",
+  "headline": "2026-12-12: No call. PERPs scored 18/30 but it is mid-mint (rule 4: mint-day sales are mints; owners not breadth for 7 days). ETH $1,458.",
   "levels": {
-    "chainworks-opensea-x-bnb": "no call",
-    "the-manings": "no call"
+    "perps": "no call"
   },
   "kill_lines": {
     "qubit-cats": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade.",
@@ -13,17 +12,24 @@
     "hooja": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000.",
     "officialmutantape": "Floor under 0.13 ETH or owners under 662 (Dec 2 level).",
     "pocket-dragons": "Floor under 0.09 ETH or owners under 380.",
-    "bugz-uv": "Floor under 25 USDG or owners under 2,900."
+    "bugz-uv": "Floor under 25 USDG or owners under 2,900.",
+    "perpsquad": null
   },
-  "paper_actions": [],
+  "paper_actions": [
+    "watch row W3-001 perpsquad @ 0.037 ETH floor (shadow, not a ticket), grade 2026-12-15"
+  ],
   "rules_added": [],
   "followups": [
     "grade Spacerz on 2026-12-09",
     "grade seeyaarar: Unicorn GP > CyberThrone on 2026-12-10",
     "grade anonchain: Dark Agents sweep of 50 on 2026-12-12",
     "grade Qubit Cats on 2026-12-13",
+    "grade 0xKnownxd: JPEG Frens ATH on 2026-12-13",
+    "grade kimmykim/0xKnownxd: Bad Bunnz dumping on 2026-12-13",
     "grade Pocket Dragons on 2026-12-14",
-    "grade Bugz (Unvault) on 2026-12-14"
+    "grade Bugz (Unvault) on 2026-12-14",
+    "grade PERPs W3-001 on 2026-12-15",
+    "grade smart-wallet cluster: PERPs 25 A/B on 2026-12-15"
   ],
   "sources": "CryptoSlam, OpenSea, Magic Eden, Coinbase spot, X public reads (public market data only)",
   "runs": [
@@ -31,43 +37,26 @@
       "asof": "2026-12-11T14:00:00-05:00",
       "tape": "2026-12-11T14:00:00-05:00",
       "type": "all-chain scan",
-      "headline": "2026-12-11: No call, no new shadow row. Chainworks is the loudest new name but is a day-0 free commemorative with claimed token-vault floor support. ETH $1,445.",
+      "headline": "2026-12-12: No call. PERPs scored 18/30 but it is mid-mint (rule 4: mint-day sales are mints; owners not breadth for 7 days). ETH $1,458.",
       "levels": {
-        "chainworks-opensea-x-bnb": "no call",
-        "the-manings": "no call"
+        "perps": "no call"
       },
       "watchlist": [
         {
-          "name": "Chainworks: OpenSea x BNB",
-          "slug": "chainworks-opensea-x-bnb",
-          "chain": "bnb chain",
+          "name": "PERPs",
+          "slug": "perps",
+          "chain": "robinhood",
           "status": "no call",
           "last_checked": "2026-12-11T14:00:00-05:00",
           "scores": {
             "attention": 5,
-            "liquidity": 3,
+            "liquidity": 4,
             "holders": 3,
-            "community": 2,
-            "team_ip": 4,
+            "community": 3,
+            "team_ip": 2,
             "macro_fit": 1
           },
           "total": 18
-        },
-        {
-          "name": "The Manings",
-          "slug": "the-manings",
-          "chain": "ethereum",
-          "status": "no call",
-          "last_checked": "2026-12-11T14:00:00-05:00",
-          "scores": {
-            "attention": 3,
-            "liquidity": 3,
-            "holders": 3,
-            "community": 3,
-            "team_ip": 3,
-            "macro_fit": 1
-          },
-          "total": 16
         }
       ],
       "chains": [
@@ -80,7 +69,7 @@
           "buyers": 2262,
           "tx": 17406,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Alive. Dollars -11% vs Dec 10 but buyers 1,801 -> 2,262, ahead of sellers (1,581). Blue chips carry dollars (BAYC $192k, Punks $171k). Young: Quan Troopers (minted Dec 10, 9,999, floor 0.000169 ETH dust, 40 mints/wallet per kimmykim_nft) leads sale count 1,528; The Manings post-reveal floor -39% (0.01825 -> 0.0111), listed 118 -> 234. Pocket Dragons owners 376 = kill."
+          "note": "CryptoSlam $1.13M (-8%), buyers 2,262 -> 1,314 vs 1,312 sellers, wash 2.4%. Top sale-count names Dark Agents (129 OS sales, 24 buyers, floor flat) and Quan Troopers (dust). Cooling."
         },
         {
           "chain": "Bitcoin/Ordinals",
@@ -91,7 +80,7 @@
           "buyers": 584,
           "tx": 972,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Quiet for desk. Ex-phantom 24h ~$237k. 7d $22.6M is phantom ($X@AI $18.6M / 8 tx + $X@AGI $1.5M / 2 tx). OpenSea shipped BNB Chain instead of Ordinals (official [handle] Dec 11 8:18 AM ET); Ordinals/Runes still only community requests. ME Ordinals 503."
+          "note": "CryptoSlam $497k (-18%), 607 buyers; BRC-20 phantom strip not redone today (stale split). Ledger BTC app <2.6.0 Taproot key flaw: ~282 wallets, 15k+ Ordinals and 143 Runestones reported drained (X news summary, single source). Ordinals-on-OpenSea still unconfirmed."
         },
         {
           "chain": "Solana",
@@ -102,7 +91,7 @@
           "buyers": 2015,
           "tx": 21795,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Watch-only. Flat dollars, sellers now 2.7x buyers. Magic Eden popular 400: name level stale."
+          "note": "Watch-only. CryptoSlam $297k, 1,862 buyers, 19.4k tx (gacha/pack rows). Magic Eden/Tensor not read today (stale)."
         },
         {
           "chain": "Cardano",
@@ -113,7 +102,7 @@
           "buyers": 74,
           "tx": 149,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "$1.9k/24h, 74 buyers. jpg.store no response. X Cardano NFT chatter is mint promo and SovereignCats27 shill. No live bid read = no call."
+          "note": "CryptoSlam $2.3k, 35 buyers, 129 tx. No live bid read (jpg.store not checked)."
         },
         {
           "chain": "Base",
@@ -124,7 +113,7 @@
           "buyers": 114,
           "tx": 32406,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "114 buyers on 32k tx. OS top-10 thin and concentrated. Stale/suspect."
+          "note": "CryptoSlam $3.50M, 82.8% wash, 128 buyers. Top OS name Re-Gens 1.55 ETH / 26 sales."
         },
         {
           "chain": "Polygon",
@@ -135,35 +124,35 @@
           "buyers": 3155,
           "tx": 8151,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OS top-10 7,259 of 7,276 sales are Courtyard cards (USDC). Not a collectible bid."
+          "note": "Courtyard 846k USDC-denominated vol / 48k sales; off desk."
         },
         {
           "chain": "Robinhood Chain",
           "status": "alive",
-          "detail": "alive cooling",
+          "detail": "alive",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Cooling continues: OS top-10 sales 500 -> 371. Bugz 29.9 -> 23.56 USDG, owners 2,913 -> 2,898 (both kill lines). Hooja floor flat 0.0442, owners 881 -> 874 (kill stands). Spacerz floor 0.01081 -> 0.0127 but owners 1,537 -> 1,479. Smart-wallet non-dust clusters are one trio of A/B wallets minting 10 collections with no offers."
+          "note": "PERPs mint (perpsquad) 6.9 ETH 24h, 2,038 owners, floor 0.037 / offer 0.0321; Yield Field Deeds 6.2 ETH on 11 sales; Hooja 31 buyers. Smart-wallet cluster 25 A/B on PERPs."
         },
         {
           "chain": "Abstract",
           "status": "dead",
           "detail": "dead",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OS top-10 0.78 ETH / 51 sales; OpenSea support ends Dec 15."
+          "note": "Top OS name abstracteggs 0.87 ETH / 6 sales; OpenSea Abstract support ends Dec 15 (logged Dec 11)."
         },
         {
           "chain": "ApeChain",
           "status": "dead",
           "detail": "dead",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OS top-10 162 sales, APE-denominated, small in USD."
+          "note": "Top OS names under 1 unit vol, max 68 sales (Rillaz)."
         },
         {
           "chain": "Berachain",
           "status": "dead",
           "detail": "dead stale",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OpenSea chain query HTTP 400 again; stale."
+          "note": "OpenSea collections?chain=berachain returned 400: venue may have dropped the chain; unread."
         },
         {
           "chain": "Avalanche",
@@ -174,7 +163,7 @@
           "buyers": 21,
           "tx": 33,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CS $439, 21 buyers."
+          "note": "CryptoSlam $376, 20 buyers."
         },
         {
           "chain": "Immutable",
@@ -185,7 +174,7 @@
           "buyers": 0,
           "tx": 7416,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Gaming rows; CS value identical to Dec 6-8 (stale)."
+          "note": "CryptoSlam row $317k unchanged from Dec 11 (stale row, 0 buyers reported)."
         },
         {
           "chain": "Other venues",
@@ -196,24 +185,37 @@
         },
         {
           "chain": "BNB Chain",
-          "status": "quiet",
-          "detail": "new venue watch",
+          "status": "alive",
+          "detail": "alive one name",
           "sales_24h_usd": 252709,
           "buyers": 1508,
           "tx": 3066,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OpenSea officially launched BNB Chain support Dec 11 (8:18 AM ET) with a free 4,444 commemorative 'Chainworks: OpenSea x BNB' for top OpenSea Mobile users (mint only on OS Mobile). Chainworks OS: supply 2,906 minted, floor 0.15 BNB (~$67), top collection offers 0.143 WBNB, listed 355, owners 1,239. A $CHAINWORKS token vault claims it sweeps and locks the floor (team post). CS BNB top rows are BlindBox/AUCNFT/?-token style with sellers 1-8 vs buyers 90-1,005 (mint/airdrop-like). Watch, no call."
+          "note": "CryptoSlam $224k, buyers 1,508 -> 2,309, wash 0%. Almost all from Chainworks (2,270 OS sales, floor 0.2322 BNB, offer 0.218, 1,218 owners). Rest is dust farms (cheemss, bnbpunkss)."
+        },
+        {
+          "chain": "Ink",
+          "status": "quiet",
+          "detail": "new venue watch",
+          "last_checked": "2026-12-11T14:00:00-05:00",
+          "note": "OS: Quotrons 1.299 ETH floor / offer 0.94 / 879 owners / 5 sales; Wired 1.145 / offer 0.351 / 190 owners. $INK token airdrop meta; floors above desk band (0.5 ETH)."
         }
       ],
       "macro": {
-        "eth_usd": 1444.95,
-        "btc_usd": 46782,
+        "eth_usd": 1458.3,
+        "btc_usd": 47664.17,
         "sol_usd": 56.7,
         "ada_usd": 0.1257,
-        "source": "Coinbase spot 2026-12-11 ~1:44 PM ET"
+        "source": "Coinbase spot ~1:55 PM ET Dec 12"
       },
       "grades": {
-        "graded": "none due today",
+        "graded": [
+          "anonchain Dark Agents sweep: unclear (floor flat, owners -5%)",
+          "smart-wallet Distractions cluster (Dec 9-10): unclear lean wrong (floor 0.003766 -> 0.00357, offer 0.0023 -> 0.0028, owners 412)",
+          "smart-wallet Synchronized Frequencies cluster (Dec 9): ungraded, Dec 9 baseline not logged (today 0.005141 / 0.0038 / 322 owners)",
+          "0xKnownxd The Manings watch (Dec 9, GTD 0.01): wrong, floor 0.00934 under GTD mint after reveal dump",
+          "0xKnownxd Quotrons (Dec 2, 1.15 ETH): right, 1.299 (+13%), offer 0.94"
+        ],
         "tally": null,
         "results": []
       },
@@ -224,7 +226,8 @@
         "W2-003 hooja",
         "W2-004 officialmutantape",
         "W2-005 pocket-dragons",
-        "W2-006 bugz-uv"
+        "W2-006 bugz-uv",
+        "W3-001 perpsquad"
       ],
       "research_only": true
     },
