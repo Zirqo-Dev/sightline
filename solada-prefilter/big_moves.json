@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T21:12:47Z",
+ "at": "2026-12-12T23:12:19Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-86385915",
-   "ticker": "CLOVE",
-   "direction": "in",
-   "ada": 1002.0,
-   "qty": 25555274.572088,
-   "qty_basis": "whole",
-   "tx_short": "ef6394ba34",
-   "time": "2026-12-09T21:47:47Z",
-   "window_ada": 1002.0,
-   "pool_pct": 11.1,
-   "lp": false,
-   "unit_short": "c1b89ed48d",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-86385915",
-   "ticker": "CLOVE",
-   "direction": "out",
-   "ada": 1015.71,
-   "qty": 25555274.572088,
-   "qty_basis": "whole",
-   "tx_short": "85d3fe6e46",
-   "time": "2026-12-09T22:59:57Z",
-   "window_ada": 1015.71,
-   "pool_pct": 11.3,
-   "lp": false,
-   "unit_short": "c1b89ed48d",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-adbe55a5",
-   "ticker": "BOLT",
-   "direction": "in",
-   "ada": 1915.61,
-   "qty": 23030039.043212,
-   "qty_basis": "whole",
-   "tx_short": "77cff1601a",
-   "time": "2026-12-09T23:05:44Z",
-   "window_ada": 1915.61,
-   "pool_pct": 15.9,
-   "lp": false,
-   "unit_short": "14628c260a",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-1991369c",
    "ticker": "SOLADA",
@@ -1032,24 +984,35 @@
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
    "next_hop": null
+  },
+  {
+   "tag": "m-5129c21f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 1159.62,
+   "qty": 787085,
+   "qty_basis": "raw",
+   "tx_short": "17ea88aee7",
+   "time": "2026-12-12T21:56:19Z",
+   "window_ada": 1159.62,
+   "pool_pct": 13.5,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
   }
  ],
  "units_scanned": 12,
- "txs_read": 57,
+ "txs_read": 49,
  "capped": [],
  "coverage": {
-  "SHARKY": {
-   "read": 2,
-   "complete": true,
-   "pages": 1
-  },
   "CLOVE": {
-   "read": 4,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 16,
+   "read": 11,
    "complete": true,
    "pages": 1
   },
@@ -1069,7 +1032,7 @@
    "pages": 1
   },
   "SER": {
-   "read": 5,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -1089,15 +1052,20 @@
    "skipped": "koios"
   },
   "COCK": {
-   "read": 22,
+   "read": 21,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 3,
+   "read": 5,
+   "complete": true,
+   "pages": 1
+  },
+  "SHARKY": {
+   "read": 5,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 28
+ "koios_calls": 27
 }

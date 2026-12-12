@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12T21:16:07Z",
+ "at": "2026-12-12T23:15:13Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,7 +16,7 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.124585,
+ "ada_usd": 0.124026,
  "whale": {
   "tag": "w-f3186187",
   "ada_delta": 0,
@@ -42,7 +42,7 @@
   "skipped": 8,
   "complete": 1,
   "prior_unchecked": 0,
-  "koios_calls": 31,
+  "koios_calls": 29,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -50,10 +50,10 @@
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 57,
+  "txs_read": 49,
   "capped": [],
-  "koios_calls": 28,
-  "moves_new": 0
+  "koios_calls": 27,
+  "moves_new": 1
  },
  "whale_ledger": {
   "capped": false,
@@ -69,18 +69,20 @@
  },
  "liquidity_moves": {
   "tokens": 9,
-  "moves": 12,
-  "moves_new": 0,
+  "moves": 29,
+  "moves_new": 20,
   "capped": [
-   "IAG",
    "COCK",
    "ASCEND",
    "NIGHT",
    "STRIKE",
    "MIN",
-   "SNEK"
+   "SNEK",
+   "IAG",
+   "SOLADA",
+   "CLOVE"
   ],
-  "koios_calls": 8,
+  "koios_calls": 20,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -117,15 +119,14 @@
  },
  "data_failures": {
   "match": 5,
-  "geckoterminal": 1,
   "koios": 1
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 33,
+  "geckoterminal": 32,
   "blockfrost": 38,
   "dexscreener": 4,
-  "koios": 80,
+  "koios": 89,
   "tokenregistry": 2
  },
  "results": [
@@ -236,10 +237,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 45056,
+   "mcap_ada": 45259,
    "holders": 43,
    "vol_h24_ada": 10,
-   "price_ada": 4.505357787855681e-05,
+   "price_ada": 4.5256639736829376e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -496,7 +497,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2026-12-12T21:16:07Z",
+  "at": "2026-12-12T23:15:13Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -505,7 +506,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2026-12-12T21:16:07Z",
+  "at": "2026-12-12T23:15:13Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -513,14 +514,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "FREN",
-   "POPPY",
-   "IAGONAUT",
-   "CAMP"
+   "STABLE",
+   "BRO",
+   "EXPLODE",
+   "HERO"
   ],
   "solana": [],
   "candidates": 107,
   "over_budget": false,
-  "cursor": 74
+  "cursor": 78
  }
 }
