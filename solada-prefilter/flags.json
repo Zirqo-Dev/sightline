@@ -1,38 +1,25 @@
 {
- "at": "2026-12-12T07:11:40Z",
+ "at": "2026-12-12T09:11:54Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QUAD",
+   "wallet": "w-4b0723f8",
+   "tags": [],
+   "at": "2026-12-12T09:11:54Z"
+  },
+  {
+   "kind": "ada_side_drop",
+   "ticker": "QUAD",
+   "from": 327,
+   "to": 0,
+   "at": "2026-12-12T09:11:54Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-db1f4ab3",
-   "launches": [
-    "10",
-    "ADALEG",
-    "FLY",
-    "JENSEN",
-    "MEPEG",
-    "NJAK",
-    "PRINCESS",
-    "RWA",
-    "TOBY"
-   ],
-   "at": "2026-12-01T17:12:16Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-e18ae92d",
-   "launches": [
-    "1STAR",
-    "BEPE",
-    "FLY",
-    "GTADA",
-    "TOBY"
-   ],
-   "at": "2026-12-01T17:12:16Z"
-  },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-f7844f67",
@@ -3428,10 +3415,25 @@
    "wallet": "w-ce6cd6be",
    "tags": [],
    "at": "2026-12-12T05:11:56Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QUAD",
+   "wallet": "w-4b0723f8",
+   "tags": [],
+   "at": "2026-12-12T09:11:54Z"
+  },
+  {
+   "kind": "ada_side_drop",
+   "ticker": "QUAD",
+   "from": 327,
+   "to": 0,
+   "at": "2026-12-12T09:11:54Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 3
  },
  "thresholds": {
   "enabled": true,
