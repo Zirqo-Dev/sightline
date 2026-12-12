@@ -92,19 +92,17 @@ jobs:
           for path in sorted(pathlib.Path("solada/forensics/reports").glob("*.json")):
               report = json.loads(path.read_text(encoding="utf-8"))
               quality = report["data_quality"]
-              flags = ",".join(report["summary"]["flags"]) or "-"
+              summary = report.get("summary") or {}
+              flags = ",".join(summary.get("flags") or []) or "-"
               print(
                   f"report {report.get('symbol') or report['mint']} "
                   f"partial={quality['partial']} history_too_deep={quality['history_too_deep']} "
-                  f"buyers={len(report['buyers'])} holders={len(report.get('holders') or [])} "
-                  f"calls={quality['calls_total']} calls_used={quality.get('calls_used')} flags={flags}"
+                  f"slot0={summary.get('n_buyers_slot0')} flags={flags}"
               )
-              summary = report.get("summary") or {}
               print(
                   f"summary slot0={summary.get('pct_supply_slot0')} "
                   f"window={summary.get('pct_supply_window')} "
                   f"n_slot0={summary.get('n_buyers_slot0')} "
-                  f"fresh={summary.get('fresh_wallet_ratio')} "
                   f"cluster={summary.get('largest_cluster_pct')} "
                   f"held={summary.get('largest_cluster_still_held_pct')}"
               )
@@ -119,7 +117,6 @@ jobs:
             solada/forensics/reports
             solada/forensics/index.jsonl
             solada/forensics/panel.json
-            solada/forensics/cache
           if-no-files-found: warn
 
   forensics:
@@ -160,7 +157,7 @@ jobs:
       - name: Seed forensics state from desk-data
         run: |
           # main only takes PRs since Oct 25 (protect-main), so new reports live on desk-data.
-          # Overlay desk-data's copy so index/panel/cache stay cumulative. Old reports on main stay as-is.
+          # Overlay desk-data's copy so the index stays cumulative. Public files are totals only.
           if [ -d data/solada/forensics ]; then cp -r data/solada/forensics/. solada/forensics/; fi
 
       - name: Scan
@@ -210,6 +207,8 @@ jobs:
           # Nothing is pushed to main (protect-main ruleset rejects direct pushes).
           mkdir -p data/solada/forensics
           cp -r solada/forensics/. data/solada/forensics/
+          # cp does not remove a file that the public tree no longer publishes.
+          rm -f data/solada/forensics/cache/funding.json
           cd data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,4 +1,4 @@
-"""Parsers against saved mainnet transactions, including v0 lookup tables and v1."""
+"""Parsers against synthetic transactions, including v0 lookup tables and v1."""
 
 import json
 import pathlib
@@ -16,15 +16,15 @@ from sol_forensics.parse import (
 
 FIX = pathlib.Path(__file__).parent / "fixtures"
 USDC = {USDC_MINT: "USDC"}
-QBITS = "Ceuu7uQHwhtHuMhPWrWL9dgri3FaGJZFkTy6FoDow7NA"
-DEV = "A1qaJWQDfC9T7AcSRNwfxgiJrHUzhpJ3f8qTDUMVVcXQ"
-CURVE = "DAkroVvy5Gvbost9F7uXogiGein2ikNyrJipmyxzyuj6"
-HCYV = "HCYvN1ukbRjWiBi1wXaU4fSRh8ottmA9KZCifJAPFi7Z"
-BUYER_V1 = "8Fux3NDfxHxiK9W9ixzvQTw4GGgMazNwRvDS5Gvwejwk"
-SOL_WALLET = "9Uwz2gwYBnZLonJGLQhzFbU2XiJqBj4hcEsJU9pN39ik"
-SOL_FUNDER = "is6MTRHEgyFLNTfYcuV4QBWLjrZBfmhVNYR6ccgr8KV"
-USDC_WALLET = "ExfMqYHCdyfDwgLy4xTVYdB1wG2Drs3Rf4jrYKseiUzp"
-USDC_FUNDER = "DPqsobysNf5iA9w7zrQM8HLzCKZEDMkZsWbiidsAt1xo"
+QBITS = "MintSynth111111111111111111111111111111111"
+DEV = "DevSynth1111111111111111111111111111111111"
+CURVE = "CurveSynth11111111111111111111111111111111"
+HOLDER = "HolderSynth111111111111111111111111111111"
+BUYER_V1 = "BuyerSynth1111111111111111111111111111111"
+SOL_WALLET = "SolRecvSynth11111111111111111111111111111"
+SOL_FUNDER = "SolSendSynth11111111111111111111111111111"
+USDC_WALLET = "UsdcRecvSynth1111111111111111111111111111"
+USDC_FUNDER = "UsdcSendSynth1111111111111111111111111111"
 
 
 def load(name):
@@ -88,10 +88,10 @@ class FixtureParseTests(unittest.TestCase):
     def test_dev_paid_transfer_fee_payer_is_not_the_buyer(self):
         tx = load("v0_dev_paid_transfer.json")
         deltas, _missing = token_deltas(tx, QBITS)
-        self.assertGreater(deltas[HCYV], 0)
+        self.assertGreater(deltas[HOLDER], 0)
         self.assertLess(deltas[DEV], 0)
         self.assertEqual(fee_payer(tx), DEV)
-        self.assertNotEqual(fee_payer(tx), HCYV)
+        self.assertNotEqual(fee_payer(tx), HOLDER)
 
     def test_sol_system_transfer(self):
         tx = load("legacy_sol_transfer.json")
@@ -99,7 +99,7 @@ class FixtureParseTests(unittest.TestCase):
         found = find_incoming(tx, SOL_WALLET, USDC)
         self.assertEqual(found["funder"], SOL_FUNDER)
         self.assertEqual(found["asset"], "SOL")
-        self.assertEqual(found["amount_raw"], 31000000000)
+        self.assertEqual(found["amount_raw"], 50000000)
         self.assertEqual(found["kind"], "system.transfer")
 
     def test_usdc_transfer_checked(self):
@@ -108,7 +108,7 @@ class FixtureParseTests(unittest.TestCase):
         self.assertEqual(found["funder"], USDC_FUNDER)
         self.assertEqual(found["asset"], "USDC")
         self.assertEqual(found["mint"], USDC_MINT)
-        self.assertEqual(found["amount_raw"], 57126370)
+        self.assertEqual(found["amount_raw"], 1000000)
         self.assertEqual(found["kind"], "spl-token.transferChecked")
         self.assertIsNone(find_incoming(tx, USDC_FUNDER, USDC))
 
