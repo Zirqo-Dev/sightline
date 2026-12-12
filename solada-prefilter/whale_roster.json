@@ -4,8 +4,8 @@
   "buy_signal": false,
   "measured_factor": true,
   "min_sample": 8,
-  "dormant_count": 19,
-  "asof": "2026-12-12T05:15:38Z",
+  "dormant_count": 20,
+  "asof": "2026-12-12T07:15:34Z",
   "note": "Research tally. A hit is an observed checkpoint where every measured series (price and liquidity) moves the whale's way at +1h, +6h, or +24h. A wrong-way observation is a miss. No observation is unobserved and is not a miss. n_observed is hits plus misses. Rates stay blank under 8 observed checkpoints on that horizon in that tally. scores.live is the forward quote path, or the lead's published private-cache tally. scores.backfill is approximate: nearest desk-data ADA/qty within 20 minutes at 1h, 60 minutes at 6h, and 3 hours at 24h, plus pool ADA when a snapshot is in that window. Backfill never replaces live. eligible_for_active needs at least 25 live observed checkpoints and a live hit rate above 55% at both 6h and 24h. promising_backfill means the approximate tally alone would clear that bar. Nothing is promoted automatically. Not a buy signal.",
   "whales": [
     {
@@ -13,7 +13,7 @@
       "role": "lead",
       "status": "active",
       "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 510, rate 0.427 (need > 0.55); live 24h observed 435, rate 0.31 (need > 0.55); promotion is a manual owner decision",
+      "eligible_reason": "not eligible: live 6h observed 511, rate 0.429 (need > 0.55); live 24h observed 435, rate 0.31 (need > 0.55); promotion is a manual owner decision",
       "promising_backfill": false,
       "scores": {
         "events": 3148,
@@ -27,9 +27,9 @@
             "hit_rate": 0.42
           },
           "h6": {
-            "n_observed": 510,
-            "hits": 218,
-            "hit_rate": 0.427
+            "n_observed": 511,
+            "hits": 219,
+            "hit_rate": 0.429
           },
           "h24": {
             "n_observed": 435,
@@ -60,10 +60,10 @@
         "priced_h1": 445,
         "hits_h1": 187,
         "hit_rate_h1": 0.42,
-        "n_observed_h6": 510,
-        "priced_h6": 510,
-        "hits_h6": 218,
-        "hit_rate_h6": 0.427,
+        "n_observed_h6": 511,
+        "priced_h6": 511,
+        "hits_h6": 219,
+        "hit_rate_h6": 0.429,
         "n_observed_h24": 435,
         "priced_h24": 435,
         "hits_h24": 135,
@@ -389,70 +389,6 @@
         "hits_h24": 0,
         "hit_rate_h24": null,
         "small_sample": true,
-        "social_moves_matched": null
-      }
-    },
-    {
-      "codename": "Quiet Quail",
-      "role": "watch",
-      "status": "candidate",
-      "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 1 (need 25), rate blank (need > 0.55); live 24h observed 9 (need 25), rate 0.222 (need > 0.55); promotion is a manual owner decision",
-      "promising_backfill": false,
-      "scores": {
-        "events": 78,
-        "accumulate": 52,
-        "trim": 26,
-        "exit": 0,
-        "live": {
-          "h1": {
-            "n_observed": 0,
-            "hits": 0,
-            "hit_rate": null
-          },
-          "h6": {
-            "n_observed": 1,
-            "hits": 1,
-            "hit_rate": null
-          },
-          "h24": {
-            "n_observed": 9,
-            "hits": 2,
-            "hit_rate": 0.222
-          }
-        },
-        "backfill": {
-          "h1": {
-            "n_observed": 49,
-            "hits": 24,
-            "hit_rate": 0.49
-          },
-          "h6": {
-            "n_observed": 56,
-            "hits": 22,
-            "hit_rate": 0.393
-          },
-          "h24": {
-            "n_observed": 48,
-            "hits": 21,
-            "hit_rate": 0.438
-          },
-          "approximate": true,
-          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
-        },
-        "n_observed_h1": 0,
-        "priced_h1": 0,
-        "hits_h1": 0,
-        "hit_rate_h1": null,
-        "n_observed_h6": 1,
-        "priced_h6": 1,
-        "hits_h6": 1,
-        "hit_rate_h6": null,
-        "n_observed_h24": 9,
-        "priced_h24": 9,
-        "hits_h24": 2,
-        "hit_rate_h24": 0.222,
-        "small_sample": false,
         "social_moves_matched": null
       }
     },
@@ -830,6 +766,70 @@
         "hit_rate_h1": null,
         "n_observed_h6": 0,
         "priced_h6": 0,
+        "hits_h6": 0,
+        "hit_rate_h6": null,
+        "n_observed_h24": 0,
+        "priced_h24": 0,
+        "hits_h24": 0,
+        "hit_rate_h24": null,
+        "small_sample": true,
+        "social_moves_matched": null
+      }
+    },
+    {
+      "codename": "Rusty Quail",
+      "role": "watch",
+      "status": "candidate",
+      "eligible_for_active": false,
+      "eligible_reason": "not eligible: live 6h observed 2 (need 25), rate blank (need > 0.55); live 24h observed 0 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
+      "promising_backfill": false,
+      "scores": {
+        "events": 60,
+        "accumulate": 54,
+        "trim": 6,
+        "exit": 0,
+        "live": {
+          "h1": {
+            "n_observed": 0,
+            "hits": 0,
+            "hit_rate": null
+          },
+          "h6": {
+            "n_observed": 2,
+            "hits": 0,
+            "hit_rate": null
+          },
+          "h24": {
+            "n_observed": 0,
+            "hits": 0,
+            "hit_rate": null
+          }
+        },
+        "backfill": {
+          "h1": {
+            "n_observed": 29,
+            "hits": 15,
+            "hit_rate": 0.517
+          },
+          "h6": {
+            "n_observed": 33,
+            "hits": 14,
+            "hit_rate": 0.424
+          },
+          "h24": {
+            "n_observed": 42,
+            "hits": 14,
+            "hit_rate": 0.333
+          },
+          "approximate": true,
+          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
+        },
+        "n_observed_h1": 0,
+        "priced_h1": 0,
+        "hits_h1": 0,
+        "hit_rate_h1": null,
+        "n_observed_h6": 2,
+        "priced_h6": 2,
         "hits_h6": 0,
         "hit_rate_h6": null,
         "n_observed_h24": 0,
