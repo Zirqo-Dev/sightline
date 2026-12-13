@@ -1,23 +1,23 @@
 {
- "at": "2026-12-13T21:11:33Z",
+ "at": "2026-12-13T23:12:04Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
   {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-e18ae92d",
-   "launches": [
-    "1STAR",
-    "BEPE",
-    "FLY",
-    "GTADA",
-    "RACCONI",
-    "TOBY"
-   ],
-   "at": "2026-12-02T15:10:29Z"
-  },
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 1595373651,
+   "decimals": 6,
+   "qty": 1595.3737,
+   "ada_equiv": 4203,
+   "value_basis": "ada_leg_rate",
+   "pct": 1.0,
+   "at": "2026-12-13T23:12:04Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-f3ccf198",
@@ -3380,6 +3380,18 @@
    "qty": -69420.0,
    "pct": 100.0,
    "at": "2026-12-13T15:11:32Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 1595373651,
+   "decimals": 6,
+   "qty": 1595.3737,
+   "ada_equiv": 4203,
+   "value_basis": "ada_leg_rate",
+   "pct": 1.0,
+   "at": "2026-12-13T23:12:04Z"
   }
  ],
  "api_calls": {
