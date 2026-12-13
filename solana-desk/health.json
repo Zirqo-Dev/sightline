@@ -1,10 +1,10 @@
 {
  "day": "2026-12-13",
  "loop_ran": true,
- "runs": 27,
+ "runs": 28,
  "expected_runs": 48,
- "checks": 324,
- "error_rate": 0.0525,
+ "checks": 336,
+ "error_rate": 0.0506,
  "data_failure_rate": 0.0,
  "void_day": false,
  "ai": false,
@@ -12,12 +12,10 @@
  "mode": "fill",
  "cfg_version": "v1-v6.5",
  "frozen": true,
- "last_run_utc": "20261213T1300",
+ "last_run_utc": "20261213T1330",
  "leads_this_run": 12,
  "runner": "github-actions",
- "notes": [
-  "rugcheck provider outage: 2 leads skipped"
- ],
+ "notes": [],
  "run_times_utc": [
   "2026-12-13T00:00:45Z",
   "2026-12-13T00:30:36Z",
@@ -45,7 +43,8 @@
   "2026-12-13T11:30:35Z",
   "2026-12-13T12:00:38Z",
   "2026-12-13T12:30:35Z",
-  "2026-12-13T13:00:38Z"
+  "2026-12-13T13:00:38Z",
+  "2026-12-13T13:30:37Z"
  ],
  "max_gap_min": 30.2,
  "trigger": "workflow_dispatch",
@@ -81,7 +80,7 @@
  },
  "provider_outages": 11,
  "provider_outage": true,
- "provider_outage_rate": 0.034,
+ "provider_outage_rate": 0.0327,
  "provider_outage_cap": 0.25,
  "provider_outage_void": false,
  "void_rule": "provider-outage-cap-v1",
