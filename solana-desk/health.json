@@ -1,10 +1,10 @@
 {
  "day": "2026-12-13",
  "loop_ran": true,
- "runs": 26,
+ "runs": 27,
  "expected_runs": 48,
- "checks": 312,
- "error_rate": 0.0481,
+ "checks": 324,
+ "error_rate": 0.0525,
  "data_failure_rate": 0.0,
  "void_day": false,
  "ai": false,
@@ -12,11 +12,11 @@
  "mode": "fill",
  "cfg_version": "v1-v6.5",
  "frozen": true,
- "last_run_utc": "20261213T1230",
+ "last_run_utc": "20261213T1300",
  "leads_this_run": 12,
  "runner": "github-actions",
  "notes": [
-  "rugcheck provider outage: 8 leads skipped"
+  "rugcheck provider outage: 2 leads skipped"
  ],
  "run_times_utc": [
   "2026-12-13T00:00:45Z",
@@ -44,7 +44,8 @@
   "2026-12-13T11:00:37Z",
   "2026-12-13T11:30:35Z",
   "2026-12-13T12:00:38Z",
-  "2026-12-13T12:30:35Z"
+  "2026-12-13T12:30:35Z",
+  "2026-12-13T13:00:38Z"
  ],
  "max_gap_min": 30.2,
  "trigger": "workflow_dispatch",
@@ -69,23 +70,23 @@
   "sync": "ok"
  },
  "data_fail_by_source": {
-  "rugcheck": 9,
+  "rugcheck": 11,
   "jupiter": 6,
   "dexscreener": 0
  },
  "data_fail_by_reason": {
   "jupiter:400": 6,
   "rugcheck:400": 4,
-  "rugcheck:timeout": 5
+  "rugcheck:timeout": 7
  },
- "provider_outages": 9,
+ "provider_outages": 11,
  "provider_outage": true,
- "provider_outage_rate": 0.0288,
+ "provider_outage_rate": 0.034,
  "provider_outage_cap": 0.25,
  "provider_outage_void": false,
  "void_rule": "provider-outage-cap-v1",
  "void_rule_effective_from": "2026-12-01T00:00:00Z",
- "rug_retries": 7,
+ "rug_retries": 11,
  "rug_recovered": 0,
  "rug_retry_budget_exhausted": 6
 }
