@@ -1,62 +1,50 @@
 {
- "at": "2026-12-14T19:11:33Z",
+ "at": "2026-12-14T21:11:55Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CHNIKE",
+    "CHORSE",
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "PIGEON",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "CCAT",
+   "wallet": "w-84615f64",
+   "tags": [],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "PIGEON",
+   "wallet": "w-30976966",
+   "tags": [],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "CORE",
+   "top_addr_pct": 87.6,
+   "top_cluster_pct": 87.6,
+   "top_cluster": "w-13d53c47",
+   "basis": "ex-fe819d",
+   "at": "2026-12-14T21:11:55Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-a49db809",
-   "launches": [
-    "3NATIVE",
-    "DAY",
-    "FLY",
-    "MEPEG",
-    "MOONBIT",
-    "SNATCH"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-b90abe62",
-   "launches": [
-    "3NATIVE",
-    "CC",
-    "DAY",
-    "FERRET",
-    "FLY",
-    "MEPEG",
-    "MOONBIT",
-    "NSNEK",
-    "QUANT",
-    "QUANTUM"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-c2963304",
-   "launches": [
-    "BEPE",
-    "DAY"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-d06a9beb",
-   "launches": [
-    "1STAR",
-    "CASHCAT",
-    "DAY",
-    "POPPY",
-    "QUANT",
-    "RACCONI"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "DAY",
@@ -3253,10 +3241,50 @@
    "value_basis": "decimals_x_price",
    "pct": 14.3,
    "at": "2026-12-14T17:11:51Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CHNIKE",
+    "CHORSE",
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "PIGEON",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "CCAT",
+   "wallet": "w-84615f64",
+   "tags": [],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "PIGEON",
+   "wallet": "w-30976966",
+   "tags": [],
+   "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "CORE",
+   "top_addr_pct": 87.6,
+   "top_cluster_pct": 87.6,
+   "top_cluster": "w-13d53c47",
+   "basis": "ex-fe819d",
+   "at": "2026-12-14T21:11:55Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 3
  },
  "thresholds": {
   "enabled": true,
