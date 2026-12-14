@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T17:12:54Z",
+ "at": "2026-12-14T19:12:44Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,38 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-a53cd7bb",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 202.62,
-   "qty": 129156,
-   "qty_basis": "raw",
-   "tx_short": "d6f75085f9",
-   "time": "2026-12-11T18:01:53Z",
-   "window_ada": 1114.42,
-   "pool_pct": 12.6,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-a53cd7bb",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 252.62,
-   "qty": 160805,
-   "qty_basis": "raw",
-   "tx_short": "f299db5b5c",
-   "time": "2026-12-11T18:01:53Z",
-   "window_ada": 1114.42,
-   "pool_pct": 12.6,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-1991369c",
    "ticker": "SOLADA",
@@ -1035,31 +1003,26 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 85,
+ "txs_read": 58,
  "capped": [],
  "coverage": {
-  "COCK": {
-   "read": 38,
-   "complete": true,
-   "pages": 1
-  },
   "BOLT": {
-   "read": 5,
-   "complete": true,
-   "pages": 1
-  },
-  "SHARKY": {
-   "read": 3,
-   "complete": true,
-   "pages": 1
-  },
-  "CLOVE": {
    "read": 2,
    "complete": true,
    "pages": 1
   },
+  "SHARKY": {
+   "read": 5,
+   "complete": true,
+   "pages": 1
+  },
+  "CLOVE": {
+   "read": 1,
+   "complete": true,
+   "pages": 1
+  },
   "SOLADA": {
-   "read": 25,
+   "read": 14,
    "complete": true,
    "pages": 1
   },
@@ -1069,17 +1032,17 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
-  "FEED": {
    "read": 2,
    "complete": true,
    "pages": 1
   },
+  "FEED": {
+   "read": 1,
+   "complete": true,
+   "pages": 1
+  },
   "SER": {
-   "read": 4,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -1094,10 +1057,15 @@
    "pages": 1
   },
   "GOLFY": {
-   "read": 2,
+   "read": 1,
+   "complete": true,
+   "pages": 1
+  },
+  "COCK": {
+   "read": 28,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 28
+ "koios_calls": 29
 }
