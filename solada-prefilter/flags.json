@@ -1,49 +1,9 @@
 {
- "at": "2026-12-14T21:11:55Z",
+ "at": "2026-12-14T23:11:08Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-4c98cdba",
-   "launches": [
-    "CHNIKE",
-    "CHORSE",
-    "CROC",
-    "GATOR",
-    "GTADA",
-    "MOGE",
-    "PIGEON",
-    "QMARIO",
-    "QUAD"
-   ],
-   "at": "2026-12-14T21:11:55Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "CCAT",
-   "wallet": "w-84615f64",
-   "tags": [],
-   "at": "2026-12-14T21:11:55Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "PIGEON",
-   "wallet": "w-30976966",
-   "tags": [],
-   "at": "2026-12-14T21:11:55Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "CORE",
-   "top_addr_pct": 87.6,
-   "top_cluster_pct": 87.6,
-   "top_cluster": "w-13d53c47",
-   "basis": "ex-fe819d",
-   "at": "2026-12-14T21:11:55Z"
-  }
- ],
+ "new": [],
  "recent": [
   {
    "kind": "sniper_full_exit",
@@ -3283,8 +3243,7 @@
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 3
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
