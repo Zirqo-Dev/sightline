@@ -1,12 +1,14 @@
 {
   "schema_version": 2,
   "desk": "nft",
-  "asof": "2026-12-13T13:41:58-05:00",
-  "headline": "2026-12-13: No call. ETH $1,478.",
+  "asof": "2026-12-14T13:57:52-05:00",
+  "headline": "2026-12-14: No call. Ink is the only alive rotation; Thinkers opened as W3-002 shadow row. ETH $1,444.",
   "levels": {
-    "perps": "no call",
+    "thinkerclub": "watch",
     "hooja": "watch",
-    "chainworks": "no call"
+    "perps": "no call",
+    "wired": "no call",
+    "the-pandons": "no call"
   },
   "kill_lines": {
     "qubit-cats": "OpenSea floor under 0.005 ETH, or OpenSea owners still at 75 or fewer at the Dec 13 grade.",
@@ -15,9 +17,12 @@
     "officialmutantape": "Floor under 0.13 ETH or owners under 662 (Dec 2 level).",
     "pocket-dragons": "Floor under 0.09 ETH or owners under 380.",
     "bugz-uv": "Floor under 25 USDG or owners under 2,900.",
-    "perpsquad": null
+    "perpsquad": null,
+    "thinkerclub": "Floor under 0.09 ETH or owners under 500."
   },
-  "paper_actions": [],
+  "paper_actions": [
+    "watch row W3-002 thinkerclub @ 0.1244 ETH floor (shadow, not a ticket), grade 2026-12-21"
+  ],
   "rules_added": [],
   "followups": [
     "grade Spacerz on 2026-12-09",
@@ -29,12 +34,24 @@
     "grade W2-001..004 shadow rows on 2026-12-13",
     "grade Pocket Dragons on 2026-12-14",
     "grade Bugz (Unvault) on 2026-12-14",
+    "grade W2-005/W2-006 shadow rows on 2026-12-14",
     "grade PERPs W3-001 on 2026-12-15",
     "grade smart-wallet cluster: PERPs 25 A/B on 2026-12-15",
     "grade NZNFTguy: Hooja 0.05 breakout (bought 0.027/0.0288) on 2026-12-16",
     "grade smart-wallet cluster: Saroki Reptiles 4 A/B (1A/3B) via mint on 2026-12-16",
     "grade 0xKnownxd: unnamed secondary sweep with dwr buying (Dec 13 12:52 PM ET) on 2026-12-16",
-    "grade NZNFTguy: Exit Liquidity packs +39% to 0.015 on 2026-12-16"
+    "grade NZNFTguy: Exit Liquidity packs +39% to 0.015 on 2026-12-16",
+    "grade NZNFTguy: Companions consolidation over on 2026-12-17",
+    "grade NZNFTguy: 1000Pass / The Pandons hold 3 + buy the dip on 2026-12-17",
+    "grade 0xKnownxd: Thinkers back above 0.1, Ink season close on 2026-12-17",
+    "grade 0xKnownxd: Hooja under the radar at 0.0679 on 2026-12-17",
+    "grade 0xKnownxd: Wired floor above Quotrons, Ink TGE week on 2026-12-17",
+    "grade 0xKnownxd: hashcat-type GPU-mined mint (~500 minted) on 2026-12-17",
+    "grade NorbertF76: g00z (RH, 3,500, WL open) early call on 2026-12-21",
+    "grade NorbertF76: PEPE404 (RH, 4,040) early call on 2026-12-21",
+    "grade Jieun: Midnight Network $DUST prep (not an NFT play) on 2026-12-21",
+    "grade W3-002 Thinkers shadow row on 2026-12-21",
+    "grade Jieun: FeedTheFire (Robinhood Chain free in-game mint, Day 1 Dec 15) on 2026-12-22"
   ],
   "sources": "CryptoSlam, OpenSea, Magic Eden, Coinbase spot, X public reads (public market data only)",
   "runs": [
@@ -42,28 +59,31 @@
       "asof": "2026-12-11T14:00:00-05:00",
       "tape": "2026-12-11T14:00:00-05:00",
       "type": "all-chain scan",
-      "headline": "2026-12-13: No call. ETH $1,478.",
+      "headline": "2026-12-14: No call. Ink is the only alive rotation; Thinkers opened as W3-002 shadow row. ETH $1,444.",
       "levels": {
-        "perps": "no call",
+        "thinkerclub": "watch",
         "hooja": "watch",
-        "chainworks": "no call"
+        "perps": "no call",
+        "wired": "no call",
+        "the-pandons": "no call"
       },
       "watchlist": [
         {
-          "name": "PERPs",
-          "slug": "perps",
-          "chain": "robinhood",
-          "status": "no call",
+          "name": "Thinkers_ (Ink)",
+          "slug": "thinkerclub",
+          "chain": "ink",
+          "status": "watch",
           "last_checked": "2026-12-11T14:00:00-05:00",
           "scores": {
-            "attention": 5,
-            "liquidity": 4,
-            "holders": 3,
+            "attention": 4,
+            "liquidity": 3,
+            "holders": 2,
             "community": 3,
             "team_ip": 2,
-            "macro_fit": 1
+            "macro_fit": 2
           },
-          "total": 18
+          "total": 16,
+          "kill": "Floor under 0.09 ETH or owners under 500."
         },
         {
           "name": "Hooja",
@@ -72,31 +92,63 @@
           "status": "watch",
           "last_checked": "2026-12-11T14:00:00-05:00",
           "scores": {
-            "attention": 3,
-            "liquidity": 3,
+            "attention": 4,
+            "liquidity": 4,
             "holders": 2,
             "community": 3,
             "team_ip": 2,
             "macro_fit": 1
           },
-          "total": 14,
+          "total": 16,
           "kill": "Floor under 0.0255 ETH (Dec 3 low) or owners under 1,000."
         },
         {
-          "name": "Chainworks",
-          "slug": "chainworks",
-          "chain": "bnb",
+          "name": "PERPs",
+          "slug": "perps",
+          "chain": "robinhood",
           "status": "no call",
           "last_checked": "2026-12-11T14:00:00-05:00",
           "scores": {
             "attention": 3,
-            "liquidity": 3,
-            "holders": 2,
-            "community": 2,
-            "team_ip": 3,
+            "liquidity": 4,
+            "holders": 3,
+            "community": 3,
+            "team_ip": 2,
             "macro_fit": 1
           },
+          "total": 16
+        },
+        {
+          "name": "Wired (Ink)",
+          "slug": "wired",
+          "chain": "ink",
+          "status": "no call",
+          "last_checked": "2026-12-11T14:00:00-05:00",
+          "scores": {
+            "attention": 4,
+            "liquidity": 2,
+            "holders": 1,
+            "community": 3,
+            "team_ip": 2,
+            "macro_fit": 2
+          },
           "total": 14
+        },
+        {
+          "name": "The Pandons",
+          "slug": "the-pandons",
+          "chain": "robinhood",
+          "status": "no call",
+          "last_checked": "2026-12-11T14:00:00-05:00",
+          "scores": {
+            "attention": 2,
+            "liquidity": 3,
+            "holders": 3,
+            "community": 2,
+            "team_ip": 2,
+            "macro_fit": 1
+          },
+          "total": 13
         }
       ],
       "chains": [
@@ -109,7 +161,7 @@
           "buyers": 2262,
           "tx": 17406,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $1.39M (vs $1.13M Dec 12), buyers 1,074 vs 1,190 sellers, 99 wash tx ($28.7k). OS 24h leaders are guilty: ChatEVM 9,647 sales / 30.4 ETH / 43+ buyers in first 250 events (bot loop, created Dec 10); Del Mundos 32.3 ETH on 54 sales / 16 buyers at 0.0097 floor (a few outsized sales). Blue chips flat."
+          "note": "CryptoSlam $1.26M (vs $1.39M), 1,699 buyers / 1,350 sellers, wash 2%. OS leaders guilty: ChatEVM 5,630 sales / 51.4 ETH but owners 1,324 -> 994 (-25%, bot loop); PQuantum (created Dec 13) 614 sales on 594 supply, 186 owners (loop); Killa Chronicles 384 tx on CryptoSlam but 2 OS sales (off-OS, guilty). Blue chips flat to -1%."
         },
         {
           "chain": "Bitcoin/Ordinals",
@@ -120,7 +172,7 @@
           "buyers": 584,
           "tx": 972,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $240k (vs $497k Dec 12), 794 buyers / 462 sellers; BRC-20 strip not redone (stale split). Magic Eden Ordinals API 503 (no healthy upstream). Ledger Taproot drain aftermath dominates; Pressmark free BTC mint (0xKnownxd) unchecked. Ordinals-on-OpenSea still unconfirmed."
+          "note": "CryptoSlam headline $2.03M is phantom: $8888 BRC-20 $1.64M on 1 tx and $X@AI $155k on 1 tx. Ex-phantom ~$231k (flat vs $240k), 523 buyers (-35%). Magic Eden Ordinals 503 (3rd day). OpenSea API accepts chain=bitcoin but returns 0 collections: Ordinals-on-OS still unconfirmed."
         },
         {
           "chain": "Solana",
@@ -131,18 +183,18 @@
           "buyers": 2015,
           "tx": 21795,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Watch-only. CryptoSlam $260k, 2,023 buyers / 1,032 sellers, 13.4k tx. Magic Eden/Tensor not read (stale)."
+          "note": "Watch-only. CryptoSlam $252k (vs $108k prev period), 2,352 buyers / 1,541 sellers, 40.8k tx (Lucky Emmy 621 tx from 1 seller = mint/primary). Magic Eden popular returned [] ; Tensor no response (stale)."
         },
         {
           "chain": "Cardano",
-          "status": "dead",
-          "detail": "quiet dead",
+          "status": "quiet",
+          "detail": "quiet",
           "sales_24h_usd": 1935,
           "wash_pct": 0,
           "buyers": 74,
           "tx": 149,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $2.4k, 69 buyers, 139 tx. jpg.store API blocked by Cloudflare (403): no live bid read."
+          "note": "wayup.io (owner source): trending HOSKY CNFT 11 ADA, Mallard Order 125, Wise Owls 79 (swept 60-79, 9 sales), Cardano Perps floor 50 with collection offers accepted at 23-25 ADA (bid ~50% under floor), Clay Nation col. offer accepted 150. Live bids exist but thin. CryptoSlam $2.2k, 62 buyers. wayup direct curl 429; read via WebFetch (homepage only)."
         },
         {
           "chain": "Base",
@@ -153,7 +205,7 @@
           "buyers": 114,
           "tx": 32406,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $3.50M with $2.90M wash (83%), 139 buyers. Top OS names under 0.5 ETH vol."
+          "note": "CryptoSlam $3.49M with $2.90M wash (83%), 99 buyers. Top OS Base names under 0.4 ETH/day."
         },
         {
           "chain": "Polygon",
@@ -164,35 +216,35 @@
           "buyers": 3155,
           "tx": 8151,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Courtyard 658k USDC / 50k sales; off desk. CryptoSlam $96k."
+          "note": "Courtyard 199k USDC / 9.8k sales; off desk. CryptoSlam $88k. Salvador hard fork today (NorbertF76 news)."
         },
         {
           "chain": "Robinhood Chain",
           "status": "alive",
           "detail": "alive",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "PERPs sold out 6,000: 3,007 OS sales / 33.1 ETH 24h, floor 0.0266 (-28% from 0.037), offer 0.0245, 2,676 owners. Hooja 0.0545 (+12% d/d, 32 buyers), Spacerz 115 sales, TMO 51 sales. Yield Field Deeds 11.9 ETH / 21 sales. Smart-wallet cluster 19 A/B on PERPs, 4 on Saroki Reptiles."
+          "note": "PERPs 0.02081 (-22% d/d), offer 0.0183, owners 2,676 -> 2,514, 273 sales / 93+ buyers: post-mint bleed. Hooja 0.064 (+17%), offer 0.0585, 45 buyers, owners 844 -> 829. Snurps pump-and-dump intraday (0.0379 Dec 13 -> 0.0148, sales printing 0.010-0.025). Mint farms (Chadmeleon, Hootling, Reind33r) dust. Smart-wallet trio farming 11 USDG drops."
         },
         {
           "chain": "Abstract",
           "status": "dead",
           "detail": "dead",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Top OS abstracteggs 0.68 ETH / 23 sales. Wind-down: 0xKnownxd says under 3 days to bridge out; OS support ends Dec 15."
+          "note": "abstracteggs 0.033 / offer 0.022 / 66 sales / 23 buyers is the whole chain. OS support ends Dec 15; bridge-out window."
         },
         {
           "chain": "ApeChain",
           "status": "dead",
           "detail": "dead",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Top OS names under 0.5 APE-chain volume units; max 51 sales (Typical Tigers)."
+          "note": "Top OS names under 1.1 ETH-equivalent/day; max 48 sales (fcfgtdpass)."
         },
         {
           "chain": "Berachain",
           "status": "dead",
           "detail": "dead stale",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "OpenSea collections?chain=berachain 400 again (2nd day): treat as delisted from OS; CryptoSlam no row."
+          "note": "OpenSea collections?chain=berachain 400 for 3rd day; CryptoSlam no row."
         },
         {
           "chain": "Avalanche",
@@ -203,7 +255,7 @@
           "buyers": 21,
           "tx": 33,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $15.8k on 109 tx, 23 buyers (one-day spike off a tiny base)."
+          "note": "CryptoSlam $709 on 17 tx, 16 buyers (Dec 13 spike gone)."
         },
         {
           "chain": "Immutable",
@@ -214,7 +266,7 @@
           "buyers": 0,
           "tx": 7416,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $317k, 0 buyers reported (stale row)."
+          "note": "CryptoSlam $317k, buyers field 0 (Guild of Guardians $169k)."
         },
         {
           "chain": "Other venues",
@@ -225,37 +277,33 @@
         },
         {
           "chain": "BNB Chain",
-          "status": "alive",
-          "detail": "alive one name cracking",
+          "status": "quiet",
+          "detail": "quiet",
           "sales_24h_usd": 252709,
           "buyers": 1508,
           "tx": 3066,
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "CryptoSlam $244k, 1,290 buyers. Chainworks revealed: floor 0.2322 -> 0.0738 BNB (-68%), offer 0.068, 1,053 sales / 47.5 BNB, owners 1,218 -> 1,113. Rest is dust/mint farms (teddiesbnb, bnbpunkss, onchainbnb)."
+          "note": "CryptoSlam $228k, 1,394 buyers / 618 sellers (primary-heavy). Chainworks 0.0584 BNB (-21% d/d), offer 0.054, owners 1,113 -> 1,057, 233 sales / 100+ buyers: still bleeding after reveal."
         },
         {
           "chain": "Ink",
-          "status": "quiet",
-          "detail": "new venue watch",
+          "status": "alive",
+          "detail": "alive",
           "last_checked": "2026-12-11T14:00:00-05:00",
-          "note": "Quotrons 1.287 / offer 0.921 / 878 owners / 3 sales; Wired 1.16; Thinkers 0.093 / 532 owners. Airdrop meta, floors above band. NorbertF76 now ranks Ink in his daily sales roundup."
+          "note": "Upgraded from new-venue watch. OS: Wired 1.78 (offer 1.16, 204 owners, 28.5 ETH / 18 sales / 11 buyers), Quotrons 1.40 (+9%, offer 1.22, 13 sales), Thinkers 0.1244 (+34% vs 0.093 Dec 13, offer 0.11, 25 sales / 16 buyers). MakoInkBot: Ink NFT volume 39.4 ETH vs 7.7 day before. Driver: $INK TGE rumor (CG/CMC preview pages per X, unverified). Not on CryptoSlam."
         }
       ],
       "macro": {
-        "eth_usd": 1477.78,
-        "btc_usd": 48030.48,
-        "sol_usd": 57.81,
-        "ada_usd": 0.1245,
-        "source": "Coinbase spot ~1:55 PM ET Dec 13"
+        "eth_usd": 1444.07,
+        "btc_usd": 46650.03,
+        "sol_usd": 56.98,
+        "ada_usd": 0.1205,
+        "source": "Coinbase spot ~2:05 PM ET Dec 14"
       },
       "grades": {
         "graded": [
-          "Qubit Cats/W2-001: wrong (killed, -66%)",
-          "W2-002 CyberKongz: wrong (offer gap 41%)",
-          "W2-003 Hooja: right (target, +69%)",
-          "W2-004 Mutant Broker Apes: unclear (-16%)",
-          "0xKnownxd JPEG Frens ATH: unclear (flat)",
-          "kimmykim/0xKnownxd Bad Bunnz dumping: right (-20%)"
+          "W2-005 Pocket Dragons: wrong (owners kill 356)",
+          "W2-006 Bugz: wrong (floor 20.3 + owners 2,827 kill)"
         ],
         "tally": null,
         "results": []
@@ -268,7 +316,8 @@
         "W2-004 officialmutantape",
         "W2-005 pocket-dragons",
         "W2-006 bugz-uv",
-        "W3-001 perpsquad"
+        "W3-001 perpsquad",
+        "W3-002 thinkerclub"
       ],
       "research_only": true
     },

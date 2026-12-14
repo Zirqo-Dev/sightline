@@ -5,6 +5,7 @@
   "chain": "multi",
   "chains": [
     "ethereum",
+    "ink",
     "robinhood"
   ],
   "unit": "USD",
@@ -169,9 +170,17 @@
           "owners": 69,
           "listed": "32",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.003491,
+          "offer": 0.0014,
+          "owners": 69,
+          "listed": "32",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": -66.36,
+      "shadow_pct": -67.37,
       "shadow": true
     },
     {
@@ -263,6 +272,14 @@
           "owners": 541,
           "listed": "21",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 1.05,
+          "offer": 0.69,
+          "owners": 541,
+          "listed": "21",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
       "shadow_pct": -10.64,
@@ -357,9 +374,17 @@
           "owners": 844,
           "listed": "190",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.064,
+          "offer": 0.0585,
+          "owners": 829,
+          "listed": "196",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": 69.25,
+      "shadow_pct": 98.76,
       "shadow": true
     },
     {
@@ -451,9 +476,17 @@
           "owners": 708,
           "listed": "173",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.1368,
+          "offer": 0.114,
+          "owners": 709,
+          "listed": "170",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": -15.95,
+      "shadow_pct": -16.07,
       "shadow": true
     },
     {
@@ -537,9 +570,17 @@
           "owners": 368,
           "listed": "163",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.1066,
+          "offer": 0.091,
+          "owners": 356,
+          "listed": "195",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": -5.36,
+      "shadow_pct": -15.93,
       "shadow": true
     },
     {
@@ -623,9 +664,17 @@
           "owners": 2831,
           "listed": "449+",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 20.3,
+          "offer": 18.1,
+          "owners": 2827,
+          "listed": "458+",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": -43.44,
+      "shadow_pct": -44.54,
       "shadow": true
     },
     {
@@ -663,9 +712,63 @@
           "owners": 2676,
           "listed": "355",
           "note": "daily mark from os-2026-12-13.json"
+        },
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.02081,
+          "offer": 0.0183,
+          "owners": 2514,
+          "listed": "357",
+          "note": "daily mark from os-2026-12-14.json"
         }
       ],
-      "shadow_pct": -28.14,
+      "shadow_pct": -43.76,
+      "shadow": true
+    },
+    {
+      "id": "W3-002",
+      "ticker": "thinkerclub",
+      "name": "Thinkers_ (Ink)",
+      "status": "watch",
+      "chain": "ink",
+      "band": "$50-500 (floor ~$180)",
+      "opened_at": "2026-12-14T14:20:00-05:00",
+      "grade_on": "2026-12-21",
+      "size": 100,
+      "entry": {
+        "floor_eth": 0.1244,
+        "top_offer_eth": 0.11,
+        "owners": 530,
+        "listed": "168",
+        "source": "OpenSea API v2 os-2026-12-14.json (~2:10 PM ET); second source Impatiya X snapshot 0.106 / offer 0.0919 at 2:51 AM ET and MakoInkBot 25 sales / 14 buyers (direction matches)"
+      },
+      "scores": {
+        "attention": 4,
+        "liquidity": 3,
+        "holders": 2,
+        "community": 3,
+        "team_ip": 2,
+        "macro_fit": 2
+      },
+      "total": 16,
+      "max": 30,
+      "failure_mode": "TGE sell-the-news: airdrop-meta NFTs dump when $INK lists; NFT trades as a proxy for the $THINK Chimera token; onchain post says 80% of auction went to team Safe (unverified); bid book thin (3 units within 20% of floor, 0 within 10%); +34% in a day = R1 post-pump.",
+      "target": "R8: half out at 2x (floor 0.2488) only if a top offer >= 0.20 exists to sell into; today top offer 0.11 and no bids above it, so 2x exit is listing-dependent.",
+      "kill_line": {
+        "text": "Floor under 0.09 ETH or owners under 500."
+      },
+      "why_not_a_ticket": "16/30, post-pump print with thin bids and a token-proxy failure mode; shadow only.",
+      "marks": [
+        {
+          "t": "2026-12-14T13:55:56-05:00",
+          "floor": 0.1244,
+          "offer": 0.11,
+          "owners": 530,
+          "listed": "168",
+          "note": "daily mark from os-2026-12-14.json"
+        }
+      ],
+      "shadow_pct": 0.0,
       "shadow": true
     }
   ],
