@@ -1,11 +1,11 @@
 {
- "at": "2026-12-14T15:12:37Z",
+ "at": "2026-12-14T17:12:46Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14328223,
+ "height": 14328721,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 877.661257,
+ "ada_balance": 367.104157,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 313000128419,
@@ -37,10 +37,10 @@
   "DOGE": 1306039,
   "Excalibur": 218,
   "FEED": 20000000134453,
-  "FLOW": 401754193630,
+  "FLOW": 401914688162,
   "GUINEA": 87507229937873,
   "Hoskilien": 4000000,
-  "IAG": 173440553465,
+  "IAG": 177264756161,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -48,7 +48,7 @@
   "KNIGHTonNIGHT": 9380,
   "Kat coin": 580832,
   "MEAT": 10396970868299,
-  "MEPE": 3500000000000,
+  "MEPE": 3000000000000,
   "MISS": 5000000,
   "NIGHT": 1500031551773,
   "NVL": 2,
@@ -121,10 +121,10 @@
   "DOGE": 1306039,
   "Excalibur": 218,
   "FEED": 20000000134453,
-  "FLOW": 401754193630,
+  "FLOW": 401914688162,
   "GUINEA": 87507229937873,
   "Hoskilien": 4000000,
-  "IAG": 173440553465,
+  "IAG": 177264756161,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -132,7 +132,7 @@
   "KNIGHTonNIGHT": 9380,
   "Kat coin": 580832,
   "MEAT": 10396970868299,
-  "MEPE": 3500000000000,
+  "MEPE": 3000000000000,
   "MISS": 5000000,
   "NIGHT": 1500031551773,
   "NVL": 2,
@@ -328,7 +328,7 @@
   {
    "token": "FLOW",
    "policy": "2d9db8a8",
-   "qty": 401754193630
+   "qty": 401914688162
   },
   {
    "token": "GUINEA",
@@ -343,7 +343,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 173440553465
+   "qty": 177264756161
   },
   {
    "token": "IAGONE",
@@ -383,7 +383,7 @@
   {
    "token": "MEPE",
    "policy": "50741124",
-   "qty": 3500000000000
+   "qty": 3000000000000
   },
   {
    "token": "MISS",
@@ -18046,128 +18046,34 @@
    "opened_tx": "364a424faf",
    "opened_at": "2026-12-14T12:24:21Z",
    "moved_from": "d22949551b#0"
+  },
+  "800d05ebd7#0": {
+   "ref_short": "800d05ebd7#0",
+   "token": "MEPE",
+   "qty_raw": 250000000000,
+   "ada": 4.0,
+   "status": "closed_elsewhere",
+   "opened_tx": "800d05ebd7",
+   "opened_at": "2026-12-14T15:30:47Z",
+   "own_stake": true,
+   "closed_at": "2026-12-14T17:12:46Z"
+  },
+  "6eeb835ebc#0": {
+   "ref_short": "6eeb835ebc#0",
+   "token": "MEPE",
+   "qty_raw": 250000000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "6eeb835ebc",
+   "opened_at": "2026-12-14T17:07:45Z",
+   "own_stake": true,
+   "closed_tx": "849038f9d1",
+   "closed_at": "2026-12-14T17:07:50Z",
+   "filled_token": "IAG",
+   "filled_qty": 517745045
   }
  },
  "rows": [
-  {
-   "time": "2026-11-17T16:59:48Z",
-   "tx_short": "546338f1ae",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 1001000000,
-   "ada_leg": 1300.891263,
-   "counterparty_tag": null,
-   "direction": "sell"
-  },
-  {
-   "time": "2026-11-17T16:59:48Z",
-   "tx_short": "445e8c1b7d",
-   "kind": "order_open",
-   "token": "ASCEND",
-   "qty": 1001000000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "445e8c1b7d#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:00:35Z",
-   "tx_short": "2841a181b2",
-   "kind": "transfer_out",
-   "token": "ADA",
-   "qty": null,
-   "ada_leg": 50.168581,
-   "counterparty_tag": "w-20cfeaf3"
-  },
-  {
-   "time": "2026-11-17T17:05:43Z",
-   "tx_short": "00533a6672",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "00533a6672#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:06:14Z",
-   "tx_short": "4763a58e86",
-   "kind": "order_fill",
-   "token": "MEPE",
-   "qty": 89150940901,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "00533a6672#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-17T17:07:36Z",
-   "tx_short": "fa0fa3d6b6",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 54000000,
-   "ada_leg": 54.0,
-   "counterparty_tag": null,
-   "order_ref_short": "fa0fa3d6b6#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:07:36Z",
-   "tx_short": "97091d2b93",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 71690000,
-   "ada_leg": 71.69,
-   "counterparty_tag": null,
-   "order_ref_short": "97091d2b93#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:07:47Z",
-   "tx_short": "4f15010f34",
-   "kind": "order_fill",
-   "token": "FLOW",
-   "qty": 167207223,
-   "ada_leg": 71.69,
-   "counterparty_tag": null,
-   "order_ref_short": "97091d2b93#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-17T17:08:56Z",
-   "tx_short": "f28221fc30",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 12704,
-   "ada_leg": 54.0,
-   "counterparty_tag": null,
-   "order_ref_short": "fa0fa3d6b6#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-17T17:08:56Z",
-   "tx_short": "18a5eee015",
-   "kind": "swap",
-   "token": "NIGHT",
-   "qty": 682303010,
-   "ada_leg": 202.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-17T17:09:46Z",
-   "tx_short": "b5ed6487bc",
-   "kind": "swap",
-   "token": "SOLADA",
-   "qty": 34779,
-   "ada_leg": 71.565855,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
   {
    "time": "2026-11-17T17:09:46Z",
    "tx_short": "2fc74b7bfa",
@@ -49940,6 +49846,116 @@
    "ada_leg": 10.253992,
    "counterparty_tag": null,
    "direction": "buy"
+  },
+  {
+   "time": "2026-12-14T15:30:47Z",
+   "tx_short": "4d201e4356",
+   "kind": "swap",
+   "token": "MEPE",
+   "qty": 250000000000,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-14T15:30:47Z",
+   "tx_short": "4d201e4356",
+   "kind": "swap",
+   "token": "FLOW",
+   "qty": 160494532,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-14T15:30:47Z",
+   "tx_short": "800d05ebd7",
+   "kind": "order_open",
+   "token": "MEPE",
+   "qty": 250000000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "800d05ebd7#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-14T15:30:47Z",
+   "tx_short": "800d05ebd7",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.239245,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-14T16:27:20Z",
+   "tx_short": "5c8c771037",
+   "kind": "transfer_out",
+   "token": "MEAT",
+   "qty": 10396970868299,
+   "ada_leg": null,
+   "counterparty_tag": "w-8733bb5a"
+  },
+  {
+   "time": "2026-12-14T16:27:20Z",
+   "tx_short": "598fcee6a7",
+   "kind": "transfer_in",
+   "token": "MEAT",
+   "qty": 10396970868299,
+   "ada_leg": null,
+   "counterparty_tag": "w-8733bb5a"
+  },
+  {
+   "time": "2026-12-14T16:38:19Z",
+   "tx_short": "e3310524d6",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 3277901602,
+   "ada_leg": 497.68956,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-14T16:38:19Z",
+   "tx_short": "43271b7868",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 28556049,
+   "ada_leg": 5.978056,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-14T17:07:45Z",
+   "tx_short": "6eeb835ebc",
+   "kind": "order_open",
+   "token": "MEPE",
+   "qty": 250000000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "6eeb835ebc#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-14T17:07:45Z",
+   "tx_short": "6eeb835ebc",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.276601,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-14T17:07:50Z",
+   "tx_short": "849038f9d1",
+   "kind": "order_fill",
+   "token": "IAG",
+   "qty": 517745045,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "order_ref_short": "6eeb835ebc#0",
+   "order_status": "filled",
+   "sold": "MEPE"
   }
  ],
  "capped": false,

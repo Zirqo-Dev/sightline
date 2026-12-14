@@ -1,5 +1,5 @@
 {
- "at": "2026-12-14T15:11:33Z",
+ "at": "2026-12-14T17:11:51Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
@@ -7,36 +7,24 @@
   {
    "kind": "sniper_full_exit",
    "ticker": "CCAT",
-   "wallet": "w-b90abe62",
+   "wallet": "w-3398f1aa",
    "tags": [],
-   "at": "2026-12-14T15:11:33Z"
+   "at": "2026-12-14T17:11:51Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "MEPE",
+   "tag": "w-f3186187",
+   "delta": -500000000000,
+   "decimals": 6,
+   "qty": -500000.0,
+   "ada_equiv": 225,
+   "value_basis": "decimals_x_price",
+   "pct": 14.3,
+   "at": "2026-12-14T17:11:51Z"
   }
  ],
  "recent": [
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-97373b3f",
-   "launches": [
-    "DAY",
-    "MARKGG",
-    "MHOSKY",
-    "PRINCESS",
-    "TOBY",
-    "YY"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-9e14bd16",
-   "launches": [
-    "DAY",
-    "FLY",
-    "MOGE",
-    "NSNEK"
-   ],
-   "at": "2026-12-04T11:11:53Z"
-  },
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-a49db809",
@@ -3266,11 +3254,29 @@
    "wallet": "w-b90abe62",
    "tags": [],
    "at": "2026-12-14T15:11:33Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "CCAT",
+   "wallet": "w-3398f1aa",
+   "tags": [],
+   "at": "2026-12-14T17:11:51Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "MEPE",
+   "tag": "w-f3186187",
+   "delta": -500000000000,
+   "decimals": 6,
+   "qty": -500000.0,
+   "ada_equiv": 225,
+   "value_basis": "decimals_x_price",
+   "pct": 14.3,
+   "at": "2026-12-14T17:11:51Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 2
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
