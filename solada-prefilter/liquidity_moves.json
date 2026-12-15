@@ -1,5 +1,5 @@
 {
- "at": "2026-12-15T09:13:45Z",
+ "at": "2026-12-15T11:13:16Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -28,50 +28,6 @@
  },
  "actor_tags": true,
  "moves": [
-  {
-   "time": "2026-12-12T09:54:35Z",
-   "tx_short": "2de32692e7",
-   "kind": "swap",
-   "ticker": "SNEK",
-   "token": "SNEK",
-   "policy_short": "279c909f",
-   "dex": "minswap_v2",
-   "pool_key": "minswap_v2~3cd5f064",
-   "direction": "sell",
-   "ada": 6334.43,
-   "ada_basis": "ada_leg",
-   "qty": 2396320,
-   "qty_basis": "raw",
-   "reserve_ada_after": 1950017.51,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
-  {
-   "time": "2026-12-12T10:28:00Z",
-   "tx_short": "36eb7a9b35",
-   "kind": "swap",
-   "ticker": "STRIKE",
-   "token": "STRIKE",
-   "policy_short": "f13ac4d6",
-   "dex": "minswap_v2",
-   "pool_key": "minswap_v2~b4f379d0",
-   "direction": "sell",
-   "ada": 5070.16,
-   "ada_basis": "ada_leg",
-   "qty": 1437423957,
-   "qty_basis": "raw",
-   "reserve_ada_after": 1411416.43,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
   {
    "time": "2026-12-12T11:41:35Z",
    "tx_short": "1de3b161b5",
@@ -665,6 +621,28 @@
    "dump_tx_short": null,
    "dump_ada": null,
    "level": "pool"
+  },
+  {
+   "time": "2026-12-15T02:23:51Z",
+   "tx_short": "662e9d4890",
+   "kind": "swap",
+   "ticker": "STRIKE",
+   "token": "STRIKE",
+   "policy_short": "f13ac4d6",
+   "dex": "sundaeswap_v3",
+   "pool_key": "sundaeswap_v3~968b2e79",
+   "direction": "buy",
+   "ada": 6769.28,
+   "ada_basis": "ada_leg",
+   "qty": 1972458970,
+   "qty_basis": "raw",
+   "reserve_ada_after": 846218.79,
+   "lp": false,
+   "actor_tag": null,
+   "ahead_of_dump": false,
+   "dump_tx_short": null,
+   "dump_ada": null,
+   "level": "pool"
   }
  ],
  "pools": [
@@ -674,10 +652,9 @@
    "policy_short": "eb7a93eb",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~c9d8143f",
-   "reserve_ada": 1112271.0,
-   "reserve_qty": 1039981074564,
-   "asof": "2026-12-15T03:38:48Z",
-   "stale": true
+   "reserve_ada": 1112865.45,
+   "reserve_qty": 1038740500986,
+   "asof": "2026-12-14T18:57:49Z"
   },
   {
    "ticker": "CLOVE",
@@ -685,10 +662,9 @@
    "policy_short": "c1b89ed4",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~511d5cf7",
-   "reserve_ada": 8678.77,
-   "reserve_qty": 277468206664637,
-   "asof": "2026-12-15T02:28:23Z",
-   "stale": true
+   "reserve_ada": 8725.29,
+   "reserve_qty": 274468206664637,
+   "asof": "2026-12-15T10:26:33Z"
   },
   {
    "ticker": "COCK",
@@ -696,10 +672,9 @@
    "policy_short": "49e42316",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~71183c8b",
-   "reserve_ada": 148431.98,
-   "reserve_qty": 42548907,
-   "asof": "2026-12-14T18:34:42Z",
-   "stale": true
+   "reserve_ada": 147185.64,
+   "reserve_qty": 42912863,
+   "asof": "2026-12-15T05:41:06Z"
   },
   {
    "ticker": "IAG",
@@ -707,10 +682,9 @@
    "policy_short": "5d16cc1a",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~76ec391d",
-   "reserve_ada": 510036.42,
-   "reserve_qty": 3373833144642,
-   "asof": "2026-12-12T11:19:19Z",
-   "stale": true
+   "reserve_ada": 502305.45,
+   "reserve_qty": 3426757412248,
+   "asof": "2026-12-12T16:27:16Z"
   },
   {
    "ticker": "IAG",
@@ -718,10 +692,9 @@
    "policy_short": "5d16cc1a",
    "dex": "sundaeswap_v3",
    "pool_key": "sundaeswap_v3~14ebe3a1",
-   "reserve_ada": 64705.82,
-   "reserve_qty": 419096818877,
-   "asof": "2026-12-14T23:11:17Z",
-   "stale": true
+   "reserve_ada": 63804.2,
+   "reserve_qty": 425259746271,
+   "asof": "2026-12-15T03:54:08Z"
   },
   {
    "ticker": "MIN",
@@ -740,10 +713,9 @@
    "policy_short": "0691b2fe",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~8d92b947",
-   "reserve_ada": 5306776.69,
-   "reserve_qty": 16963823916324,
-   "asof": "2026-12-12T04:53:28Z",
-   "stale": true
+   "reserve_ada": 5300958.32,
+   "reserve_qty": 16981597979086,
+   "asof": "2026-12-12T11:30:15Z"
   },
   {
    "ticker": "NIGHT",
@@ -751,10 +723,9 @@
    "policy_short": "0691b2fe",
    "dex": "sundaeswap_v3",
    "pool_key": "sundaeswap_v3~72c38cd2",
-   "reserve_ada": 1490259.38,
-   "reserve_qty": 4667425639585,
-   "asof": "2026-12-12T06:14:40Z",
-   "stale": true
+   "reserve_ada": 1472669.17,
+   "reserve_qty": 4724290652777,
+   "asof": "2026-12-12T13:27:24Z"
   },
   {
    "ticker": "SNEK",
@@ -764,7 +735,8 @@
    "pool_key": "minswap_v2~3cd5f064",
    "reserve_ada": 1952976.54,
    "reserve_qty": 731749858,
-   "asof": "2026-12-12T23:24:14Z"
+   "asof": "2026-12-12T23:24:14Z",
+   "stale": true
   },
   {
    "ticker": "SOLADA",
@@ -783,10 +755,9 @@
    "policy_short": "f13ac4d6",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~b4f379d0",
-   "reserve_ada": 1369591.48,
-   "reserve_qty": 409938015597,
-   "asof": "2026-12-13T20:01:07Z",
-   "stale": true
+   "reserve_ada": 1377581.82,
+   "reserve_qty": 407615138680,
+   "asof": "2026-12-14T01:57:21Z"
   },
   {
    "ticker": "STRIKE",
@@ -794,10 +765,9 @@
    "policy_short": "f13ac4d6",
    "dex": "sundaeswap_v3",
    "pool_key": "sundaeswap_v3~968b2e79",
-   "reserve_ada": 839449.51,
-   "reserve_qty": 248168640770,
-   "asof": "2026-12-15T00:39:52Z",
-   "stale": true
+   "reserve_ada": 836911.71,
+   "reserve_qty": 248979017890,
+   "asof": "2026-12-15T09:36:29Z"
   }
  ],
  "tokens": [
@@ -806,28 +776,28 @@
    "policy_short": "eb7a93eb",
    "rank": 1,
    "unit_source": "cache",
-   "last_checked": "2026-12-15T05:13:35Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "NIGHT",
    "policy_short": "0691b2fe",
    "rank": 2,
    "unit_source": "cache",
-   "last_checked": "2026-12-15T05:13:35Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "STRIKE",
    "policy_short": "f13ac4d6",
    "rank": 3,
    "unit_source": "cache",
-   "last_checked": "2026-12-15T07:13:02Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "MIN",
    "policy_short": "29d222ce",
    "rank": 4,
    "unit_source": "cache",
-   "last_checked": "2026-12-15T09:13:45Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "SNEK",
@@ -841,28 +811,28 @@
    "policy_short": "5d16cc1a",
    "rank": 7,
    "unit_source": "cache",
-   "last_checked": "2026-12-15T05:13:35Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "COCK",
    "policy_short": "49e42316",
    "rank": 8,
    "unit_source": "listed",
-   "last_checked": "2026-12-15T03:13:05Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "SOLADA",
    "policy_short": "e7c77b27",
    "rank": 9,
    "unit_source": "listed",
-   "last_checked": "2026-12-15T03:13:05Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   },
   {
    "ticker": "CLOVE",
    "policy_short": "c1b89ed4",
    "rank": 10,
    "unit_source": "listed",
-   "last_checked": "2026-12-15T03:13:05Z"
+   "last_checked": "2026-12-15T11:13:16Z"
   }
  ],
  "skipped": [
@@ -872,64 +842,63 @@
   }
  ],
  "coverage": {
-  "SNEK": {
+  "COCK": {
+   "read": 17,
+   "complete": false,
+   "pools": 1
+  },
+  "SOLADA": {
+   "read": 13,
+   "complete": false,
+   "pools": 0
+  },
+  "CLOVE": {
+   "read": 5,
+   "complete": true,
+   "pools": 1
+  },
+  "ASCEND": {
    "read": 15,
    "complete": false,
    "pools": 1
+  },
+  "NIGHT": {
+   "read": 30,
+   "complete": false,
+   "pools": 2
+  },
+  "IAG": {
+   "read": 18,
+   "complete": false,
+   "pools": 2
+  },
+  "STRIKE": {
+   "read": 21,
+   "complete": false,
+   "pools": 2
   },
   "MIN": {
    "read": 0,
    "complete": false,
    "pools": 0
   },
-  "COCK": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "SOLADA": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "CLOVE": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "ASCEND": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "NIGHT": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "IAG": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "STRIKE": {
+  "SNEK": {
    "read": 0,
    "complete": false,
    "skipped": "budget"
   }
  },
  "capped": [
-  "SNEK",
-  "MIN",
   "COCK",
   "SOLADA",
-  "CLOVE",
   "ASCEND",
   "NIGHT",
   "IAG",
-  "STRIKE"
+  "STRIKE",
+  "MIN",
+  "SNEK"
  ],
- "koios_calls": 7,
+ "koios_calls": 28,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
