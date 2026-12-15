@@ -1,24 +1,35 @@
 {
- "at": "2026-12-15T21:11:36Z",
+ "at": "2026-12-15T23:11:39Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "whale_move",
+   "ticker": "MEPE",
+   "tag": "w-f3186187",
+   "delta": -250000000000,
+   "decimals": 6,
+   "qty": -250000.0,
+   "ada_equiv": 112,
+   "value_basis": "decimals_x_price",
+   "pct": 10.0,
+   "at": "2026-12-15T23:11:39Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 5300300914,
+   "decimals": 6,
+   "qty": 5300.3009,
+   "ada_equiv": 2347,
+   "value_basis": "ada_leg_rate",
+   "pct": 3.0,
+   "at": "2026-12-15T23:11:39Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-75be1a38",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-3d14e6c1",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "DAY",
@@ -3240,6 +3251,30 @@
    "top_cluster": "w-13d53c47",
    "basis": "ex-fe819d",
    "at": "2026-12-14T21:11:55Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "MEPE",
+   "tag": "w-f3186187",
+   "delta": -250000000000,
+   "decimals": 6,
+   "qty": -250000.0,
+   "ada_equiv": 112,
+   "value_basis": "decimals_x_price",
+   "pct": 10.0,
+   "at": "2026-12-15T23:11:39Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 5300300914,
+   "decimals": 6,
+   "qty": 5300.3009,
+   "ada_equiv": 2347,
+   "value_basis": "ada_leg_rate",
+   "pct": 3.0,
+   "at": "2026-12-15T23:11:39Z"
   }
  ],
  "api_calls": {
