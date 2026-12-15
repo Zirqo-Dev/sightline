@@ -1,11 +1,11 @@
 {
- "at": "2026-12-15T15:12:21Z",
+ "at": "2026-12-15T17:12:53Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14329101,
+ "height": 14332800,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 165.176352,
+ "ada_balance": 158.700722,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 313000128419,
@@ -40,7 +40,7 @@
   "FLOW": 401914688162,
   "GUINEA": 87507229937873,
   "Hoskilien": 4000000,
-  "IAG": 178574380855,
+  "IAG": 179632100339,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -48,7 +48,7 @@
   "KNIGHTonNIGHT": 9380,
   "Kat coin": 580832,
   "MEAT": 10396970868299,
-  "MEPE": 3000000000000,
+  "MEPE": 2500000000000,
   "MISS": 5000000,
   "NIGHT": 1500031551773,
   "NVL": 2,
@@ -124,7 +124,7 @@
   "FLOW": 401914688162,
   "GUINEA": 87507229937873,
   "Hoskilien": 4000000,
-  "IAG": 178574380855,
+  "IAG": 179632100339,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -132,7 +132,7 @@
   "KNIGHTonNIGHT": 9380,
   "Kat coin": 580832,
   "MEAT": 10396970868299,
-  "MEPE": 3000000000000,
+  "MEPE": 2500000000000,
   "MISS": 5000000,
   "NIGHT": 1500031551773,
   "NVL": 2,
@@ -343,7 +343,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 178574380855
+   "qty": 179632100339
   },
   {
    "token": "IAGONE",
@@ -383,7 +383,7 @@
   {
    "token": "MEPE",
    "policy": "50741124",
-   "qty": 3000000000000
+   "qty": 2500000000000
   },
   {
    "token": "MISS",
@@ -18084,74 +18084,37 @@
    "closed_at": "2026-12-14T19:24:50Z",
    "filled_token": "IAG",
    "filled_qty": 1309624694
+  },
+  "b756d79df6#0": {
+   "ref_short": "b756d79df6#0",
+   "token": "MEPE",
+   "qty_raw": 250000000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "b756d79df6",
+   "opened_at": "2026-12-15T16:22:27Z",
+   "own_stake": true,
+   "closed_tx": "8da53822c8",
+   "closed_at": "2026-12-15T16:22:40Z",
+   "filled_token": "IAG",
+   "filled_qty": 522653699
+  },
+  "099832a477#0": {
+   "ref_short": "099832a477#0",
+   "token": "MEPE",
+   "qty_raw": 250000000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "099832a477",
+   "opened_at": "2026-12-15T16:37:15Z",
+   "own_stake": true,
+   "closed_tx": "3bbb68d817",
+   "closed_at": "2026-12-15T16:37:15Z",
+   "filled_token": "IAG",
+   "filled_qty": 535065785
   }
  },
  "rows": [
-  {
-   "time": "2026-11-17T17:11:06Z",
-   "tx_short": "15b0da6585",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73500000,
-   "ada_leg": 73.5,
-   "counterparty_tag": null,
-   "order_ref_short": "15b0da6585#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:12:20Z",
-   "tx_short": "8afc2fc3f6",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "8afc2fc3f6#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T17:12:20Z",
-   "tx_short": "1105843f3f",
-   "kind": "order_fill",
-   "token": "MEPE",
-   "qty": 88921248594,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "8afc2fc3f6#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-17T18:28:46Z",
-   "tx_short": "677028f11d",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 100000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "677028f11d#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-17T18:28:46Z",
-   "tx_short": "49bbccb127",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 100000,
-   "ada_leg": -2.0,
-   "counterparty_tag": null,
-   "order_ref_short": "677028f11d#0",
-   "order_status": "filled"
-  },
-  {
-   "time": "2026-11-17T18:28:46Z",
-   "tx_short": "49bbccb127",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 483384,
-   "ada_leg": 2.0,
-   "counterparty_tag": null
-  },
   {
    "time": "2026-11-17T19:43:44Z",
    "tx_short": "18b4605856",
@@ -49971,6 +49934,70 @@
    "order_ref_short": "d78b470309#0",
    "order_status": "filled",
    "sold": "ADA"
+  },
+  {
+   "time": "2026-12-15T16:22:27Z",
+   "tx_short": "b756d79df6",
+   "kind": "order_open",
+   "token": "MEPE",
+   "qty": 250000000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "b756d79df6#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-15T16:22:27Z",
+   "tx_short": "b756d79df6",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.239245,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-15T16:22:40Z",
+   "tx_short": "8da53822c8",
+   "kind": "order_fill",
+   "token": "IAG",
+   "qty": 522653699,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "order_ref_short": "b756d79df6#0",
+   "order_status": "filled",
+   "sold": "MEPE"
+  },
+  {
+   "time": "2026-12-15T16:37:15Z",
+   "tx_short": "099832a477",
+   "kind": "order_open",
+   "token": "MEPE",
+   "qty": 250000000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "099832a477#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-15T16:37:15Z",
+   "tx_short": "099832a477",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.236385,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-15T16:37:15Z",
+   "tx_short": "3bbb68d817",
+   "kind": "order_fill",
+   "token": "IAG",
+   "qty": 535065785,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "order_ref_short": "099832a477#0",
+   "order_status": "filled",
+   "sold": "MEPE"
   }
  ],
  "capped": false,
@@ -49981,7 +50008,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 7,
+ "koios_calls": 8,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
