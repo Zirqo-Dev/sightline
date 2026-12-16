@@ -1,11 +1,11 @@
 {
- "at": "2026-12-16T19:12:36Z",
+ "at": "2026-12-16T21:12:33Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14337276,
+ "height": 14337642,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 288.136468,
+ "ada_balance": 81.294831,
  "positions": {
   "6e917b+fda00259": 2790905,
   "ASCEND": 310000128419,
@@ -38,9 +38,9 @@
   "Excalibur": 218,
   "FEED": 20000000134453,
   "FLOW": 400000688162,
-  "GUINEA": 82507229937873,
+  "GUINEA": 81507229937873,
   "Hoskilien": 4000000,
-  "IAG": 252057833136,
+  "IAG": 253885462465,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -120,9 +120,9 @@
   "Excalibur": 218,
   "FEED": 20000000134453,
   "FLOW": 400000688162,
-  "GUINEA": 82507229937873,
+  "GUINEA": 81507229937873,
   "Hoskilien": 4000000,
-  "IAG": 252057833136,
+  "IAG": 253885462465,
   "IAGONE": 10000000000000,
   "JESUS": 27156444,
   "JUICE": 13532623048681,
@@ -329,7 +329,7 @@
   {
    "token": "GUINEA",
    "policy": "cc713304",
-   "qty": 82507229937873
+   "qty": 81507229937873
   },
   {
    "token": "Hoskilien",
@@ -339,7 +339,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 252057833136
+   "qty": 253885462465
   },
   {
    "token": "IAGONE",
@@ -18555,63 +18555,23 @@
    "closed_at": "2026-12-16T17:47:13Z",
    "filled_token": "IAG",
    "filled_qty": 493434508
+  },
+  "3bc7b5f84d#0": {
+   "ref_short": "3bc7b5f84d#0",
+   "token": "GUINEA",
+   "qty_raw": 1000000000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "3bc7b5f84d",
+   "opened_at": "2026-12-16T20:00:35Z",
+   "own_stake": true,
+   "closed_tx": "7519d9aa87",
+   "closed_at": "2026-12-16T20:00:35Z",
+   "filled_token": "IAG",
+   "filled_qty": 590206486
   }
  },
  "rows": [
-  {
-   "time": "2026-11-18T02:13:03Z",
-   "tx_short": "5697ac8a35",
-   "kind": "order_open",
-   "token": "SNEK",
-   "qty": 429968,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "5697ac8a35#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-18T02:13:03Z",
-   "tx_short": "5697ac8a35",
-   "kind": "order_open",
-   "token": "SNEK",
-   "qty": 131224,
-   "ada_leg": 3.9,
-   "counterparty_tag": null,
-   "order_ref_short": "5697ac8a35#1",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-18T02:13:03Z",
-   "tx_short": "3e0bd2c772",
-   "kind": "order_fill",
-   "token": "SNEK",
-   "qty": 429968,
-   "ada_leg": 1208.300799,
-   "counterparty_tag": null,
-   "order_ref_short": "5697ac8a35#0",
-   "order_status": "filled"
-  },
-  {
-   "time": "2026-11-18T02:13:14Z",
-   "tx_short": "c9292d5cc3",
-   "kind": "order_fill",
-   "token": "ADA",
-   "qty": null,
-   "ada_leg": 120.928201,
-   "counterparty_tag": null,
-   "order_status": "filled_untracked"
-  },
-  {
-   "time": "2026-11-18T02:13:51Z",
-   "tx_short": "1164e989bd",
-   "kind": "order_fill",
-   "token": "SNEK",
-   "qty": 131224,
-   "ada_leg": 373.015286,
-   "counterparty_tag": null,
-   "order_ref_short": "5697ac8a35#1",
-   "order_status": "filled"
-  },
   {
    "time": "2026-11-18T02:13:51Z",
    "tx_short": "8353270801",
@@ -50450,6 +50410,57 @@
    "order_ref_short": "8cff438d8f#0",
    "order_status": "filled",
    "sold": "COCK"
+  },
+  {
+   "time": "2026-12-16T19:53:20Z",
+   "tx_short": "b82259073a",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 69495738,
+   "ada_leg": 205.580832,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-16T19:54:33Z",
+   "tx_short": "4ce733a8a0",
+   "kind": "transfer_in",
+   "token": "IAG",
+   "qty": 1167927105,
+   "ada_leg": null,
+   "counterparty_tag": "w-44b995c6"
+  },
+  {
+   "time": "2026-12-16T20:00:35Z",
+   "tx_short": "3bc7b5f84d",
+   "kind": "order_open",
+   "token": "GUINEA",
+   "qty": 1000000000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "3bc7b5f84d#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-16T20:00:35Z",
+   "tx_short": "3bc7b5f84d",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1.260805,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-16T20:00:35Z",
+   "tx_short": "7519d9aa87",
+   "kind": "order_fill",
+   "token": "IAG",
+   "qty": 590206486,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "order_ref_short": "3bc7b5f84d#0",
+   "order_status": "filled",
+   "sold": "GUINEA"
   }
  ],
  "capped": false,

@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T19:14:23Z",
+ "at": "2026-12-16T21:15:57Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,14 +16,43 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.119451,
+ "ada_usd": 0.119462,
  "whale": {
   "tag": "w-f3186187",
-  "ada_delta": -3,
-  "moves": []
+  "ada_delta": -207,
+  "moves": [
+   {
+    "asset": "IAG",
+    "delta": 1827629329,
+    "decimals": 6,
+    "qty": 1827.6293,
+    "ada_equiv": 5406,
+    "value_basis": "ada_leg_rate",
+    "pct": 0.7
+   }
+  ]
  },
  "first_block_hits": [],
- "triggers": [],
+ "triggers": [
+  {
+   "kind": "whale_move",
+   "name": "Grumpy Walrus",
+   "metrics": {
+    "tag": "w-f3186187",
+    "moves": [
+     {
+      "asset": "IAG",
+      "delta": 1827629329,
+      "decimals": 6,
+      "qty": 1827.6293,
+      "ada_equiv": 5406,
+      "value_basis": "ada_leg_rate",
+      "pct": 0.7
+     }
+    ]
+   }
+  }
+ ],
  "webhook_sent": false,
  "webhook": {
   "ok": null,
@@ -35,14 +64,14 @@
   "queued": 0,
   "auth_header_present": null
  },
- "flags_new": 0,
+ "flags_new": 1,
  "dev_checks": {
   "entries": 16,
   "triggers": 0,
   "skipped": 8,
-  "complete": 2,
+  "complete": 1,
   "prior_unchecked": 0,
-  "koios_calls": 25,
+  "koios_calls": 32,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -50,17 +79,17 @@
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 28,
+  "txs_read": 92,
   "capped": [],
-  "koios_calls": 25,
-  "moves_new": 1
+  "koios_calls": 32,
+  "moves_new": 7
  },
  "whale_ledger": {
   "capped": false,
   "koios_calls": 8,
   "blockfrost_fallbacks": 0,
   "blockfrost_calls": 0,
-  "ada_balance": 288.136468,
+  "ada_balance": 81.294831,
   "basis": "koios",
   "rows": 3000,
   "open_orders": 16,
@@ -69,18 +98,20 @@
  },
  "liquidity_moves": {
   "tokens": 9,
-  "moves": 26,
-  "moves_new": 7,
+  "moves": 24,
+  "moves_new": 0,
   "capped": [
-   "NIGHT",
-   "IAG",
    "MIN",
    "ASCEND",
    "SNEK",
    "COCK",
-   "SOLADA"
+   "SOLADA",
+   "NIGHT",
+   "STRIKE",
+   "IAG",
+   "CLOVE"
   ],
-  "koios_calls": 16,
+  "koios_calls": 4,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -117,14 +148,15 @@
  },
  "data_failures": {
   "match": 5,
-  "geckoterminal": 1
+  "geckoterminal": 1,
+  "koios": 1
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 36,
+  "geckoterminal": 34,
   "blockfrost": 38,
   "dexscreener": 4,
-  "koios": 81,
+  "koios": 83,
   "tokenregistry": 2
  },
  "results": [
@@ -235,10 +267,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 46818,
+   "mcap_ada": 46813,
    "holders": 42,
    "vol_h24_ada": 79,
-   "price_ada": 4.6814174849938465e-05,
+   "price_ada": 4.680986422460699e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -445,7 +477,7 @@
    "unit": "a9c3b13c7bde8b2ca30699df632cc3cee103bf8d60b5aa3d575d910d0014df10534841524b59",
    "ada_side": 11886,
    "mcap_ada": 70415,
-   "holders": 75,
+   "holders": 72,
    "vol_h24_ada": null,
    "price_ada": 7.04151771e-05,
    "decimals": 6,
@@ -461,11 +493,11 @@
    "ticker": "SOLADA",
    "tracked": true,
    "unit": "e7c77b2784e52949b3f95f8f9f2d1668dd47d7ed56491eab588bb730534f4c414441",
-   "ada_side": 8859,
+   "ada_side": 8483,
    "mcap_ada": null,
-   "holders": 572,
+   "holders": 571,
    "vol_h24_ada": null,
-   "price_ada": 0.001539,
+   "price_ada": 0.001424,
    "decimals": null,
    "pool_basis": "dexscreener",
    "ada_basis": "dexscreener",
@@ -495,7 +527,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2026-12-16T19:14:23Z",
+  "at": "2026-12-16T21:15:57Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -504,7 +536,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2026-12-16T19:14:23Z",
+  "at": "2026-12-16T21:15:57Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -512,14 +544,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "TAPPY1857",
-   "TAPPY2496",
-   "TAPPY4778",
-   "TAPPY5032"
+   "TAPPY5392",
+   "BXP",
+   "FERRET",
+   "HOWDY"
   ],
   "solana": [],
   "candidates": 107,
   "over_budget": false,
-  "cursor": 60
+  "cursor": 64
  }
 }
