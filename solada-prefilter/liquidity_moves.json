@@ -1,5 +1,5 @@
 {
- "at": "2026-12-16T13:14:29Z",
+ "at": "2026-12-16T15:13:39Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -674,7 +674,7 @@
    "policy_short": "29d222ce",
    "rank": 4,
    "unit_source": "cache",
-   "last_checked": "2026-12-16T07:14:01Z"
+   "last_checked": "2026-12-16T15:13:39Z"
   },
   {
    "ticker": "SNEK",
@@ -719,15 +719,10 @@
   }
  ],
  "coverage": {
-  "IAG": {
-   "read": 1,
-   "complete": false,
-   "pools": 0
-  },
   "MIN": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "ASCEND": {
    "read": 0,
@@ -763,10 +758,14 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "IAG": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "IAG",
   "MIN",
   "ASCEND",
   "SNEK",
@@ -774,7 +773,8 @@
   "SOLADA",
   "CLOVE",
   "NIGHT",
-  "STRIKE"
+  "STRIKE",
+  "IAG"
  ],
  "koios_calls": 4,
  "blockfrost_calls": 0,
