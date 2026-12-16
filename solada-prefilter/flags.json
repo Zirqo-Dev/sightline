@@ -1,52 +1,86 @@
 {
- "at": "2026-12-16T15:11:20Z",
+ "at": "2026-12-16T17:11:56Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-63c87102",
+   "launches": [
+    "3NATIVE",
+    "BEPE",
+    "DARK",
+    "GATOR",
+    "MEPEG",
+    "MOONBIT",
+    "QMARIO",
+    "TEST"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-70ddd692",
+   "launches": [
+    "3NATIVE",
+    "KURO",
+    "OIN",
+    "POPPY",
+    "TEST"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-c4d7a569",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "SEIYAN",
+    "TEST",
+    "UGO"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "FERRET",
+    "FLY",
+    "GIBBON",
+    "GTADA",
+    "MOONBIT",
+    "POPPY",
+    "RFLIP",
+    "TEST",
+    "TOBI",
+    "TOBY"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "TEST",
+   "wallet": "w-b907fff2",
+   "tags": [],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 7173090526,
+   "decimals": 6,
+   "qty": 7173.0905,
+   "ada_equiv": 2523,
+   "value_basis": "decimals_x_price",
+   "pct": 2.9,
+   "at": "2026-12-16T17:11:56Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-4ea6dedb",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-97373b3f",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-7748cd2e",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-03f22a75",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-d06a9beb",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "DAY",
-   "wallet": "w-b90abe62",
-   "tags": [],
-   "at": "2026-12-04T11:11:53Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "DAY",
@@ -3261,10 +3295,86 @@
    "value_basis": "ada_leg_rate",
    "pct": 2.6,
    "at": "2026-12-16T05:11:34Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-63c87102",
+   "launches": [
+    "3NATIVE",
+    "BEPE",
+    "DARK",
+    "GATOR",
+    "MEPEG",
+    "MOONBIT",
+    "QMARIO",
+    "TEST"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-70ddd692",
+   "launches": [
+    "3NATIVE",
+    "KURO",
+    "OIN",
+    "POPPY",
+    "TEST"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-c4d7a569",
+   "launches": [
+    "CROC",
+    "GATOR",
+    "SEIYAN",
+    "TEST",
+    "UGO"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "FERRET",
+    "FLY",
+    "GIBBON",
+    "GTADA",
+    "MOONBIT",
+    "POPPY",
+    "RFLIP",
+    "TEST",
+    "TOBI",
+    "TOBY"
+   ],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "TEST",
+   "wallet": "w-b907fff2",
+   "tags": [],
+   "at": "2026-12-16T17:11:56Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "IAG",
+   "tag": "w-f3186187",
+   "delta": 7173090526,
+   "decimals": 6,
+   "qty": 7173.0905,
+   "ada_equiv": 2523,
+   "value_basis": "decimals_x_price",
+   "pct": 2.9,
+   "at": "2026-12-16T17:11:56Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 3
  },
  "thresholds": {
   "enabled": true,
