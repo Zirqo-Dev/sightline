@@ -1,5 +1,5 @@
 {
- "at": "2026-12-17T21:14:15Z",
+ "at": "2026-12-17T23:15:34Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,7 +16,7 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.130492,
+ "ada_usd": 0.12863,
  "whale": {
   "tag": "w-f3186187",
   "lp_moves": [
@@ -24,14 +24,33 @@
     "asset": "LP",
     "lp": true,
     "dex": "minswap_v2",
-    "delta": 3267834
+    "delta": 9289094
    }
   ],
-  "ada_delta": -143,
-  "moves": []
+  "ada_delta": -2349,
+  "moves": [
+   {
+    "asset": "ADA",
+    "delta": -2349
+   }
+  ]
  },
  "first_block_hits": [],
- "triggers": [],
+ "triggers": [
+  {
+   "kind": "whale_move",
+   "name": "Grumpy Walrus",
+   "metrics": {
+    "tag": "w-f3186187",
+    "moves": [
+     {
+      "asset": "ADA",
+      "delta": -2349
+     }
+    ]
+   }
+  }
+ ],
  "webhook_sent": false,
  "webhook": {
   "ok": null,
@@ -48,19 +67,19 @@
   "entries": 16,
   "triggers": 0,
   "skipped": 8,
-  "complete": 1,
+  "complete": 0,
   "prior_unchecked": 0,
-  "koios_calls": 32,
-  "blockfrost_calls": 0,
-  "blockfrost_fallbacks": 0,
-  "basis": "koios",
+  "koios_calls": 36,
+  "blockfrost_calls": 38,
+  "blockfrost_fallbacks": 3,
+  "basis": "mixed",
   "wrote": true
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 30,
+  "txs_read": 34,
   "capped": [],
-  "koios_calls": 24,
+  "koios_calls": 26,
   "moves_new": 0
  },
  "whale_ledger": {
@@ -68,7 +87,7 @@
   "koios_calls": 8,
   "blockfrost_fallbacks": 0,
   "blockfrost_calls": 0,
-  "ada_balance": 4691.395467,
+  "ada_balance": 2342.748073,
   "basis": "koios",
   "rows": 3000,
   "open_orders": 18,
@@ -77,17 +96,17 @@
  },
  "liquidity_moves": {
   "tokens": 9,
-  "moves": 30,
-  "moves_new": 5,
+  "moves": 28,
+  "moves_new": 0,
   "capped": [
-   "NIGHT",
-   "STRIKE",
    "MIN",
    "ASCEND",
    "IAG",
    "COCK",
    "SOLADA",
-   "SNEK"
+   "SNEK",
+   "NIGHT",
+   "CLOVE"
   ],
   "koios_calls": 8,
   "blockfrost_calls": 0,
@@ -126,14 +145,14 @@
  },
  "data_failures": {
   "match": 5,
-  "geckoterminal": 1
+  "koios": 1
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 32,
-  "blockfrost": 38,
-  "dexscreener": 5,
-  "koios": 79,
+  "geckoterminal": 31,
+  "blockfrost": 76,
+  "dexscreener": 4,
+  "koios": 85,
   "tokenregistry": 3
  },
  "results": [
@@ -244,10 +263,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 42856,
+   "mcap_ada": 43477,
    "holders": 42,
-   "vol_h24_ada": 73,
-   "price_ada": 4.2853201728841616e-05,
+   "vol_h24_ada": 74,
+   "price_ada": 4.347352872580269e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -261,16 +280,17 @@
    "ticker": "DEXY",
    "tracked": true,
    "unit": "00d6347365cb78d197369eed8b11c9a30e417e6d2f63931376a399070014df1044455859",
-   "ada_side": null,
-   "mcap_ada": 3339,
+   "ada_side": 2632,
+   "mcap_ada": 3312,
    "holders": 28,
-   "vol_h24_ada": 0,
-   "price_ada": 3.339268340359149e-06,
+   "vol_h24_ada": null,
+   "price_ada": 3.31216791e-06,
    "decimals": 6,
-   "pool_basis": "solada-coins",
-   "ada_basis": null,
-   "mcap_basis": "solada-coins",
+   "pool_basis": "geckoterminal",
+   "ada_basis": "geckoterminal",
+   "mcap_basis": "geckoterminal",
    "crossed": [
+    "ada_side 2632 < 13000",
     "holders 28 < 80"
    ],
    "kill": {
@@ -503,7 +523,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2026-12-17T21:14:15Z",
+  "at": "2026-12-17T23:15:34Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -512,7 +532,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2026-12-17T21:14:15Z",
+  "at": "2026-12-17T23:15:34Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -520,14 +540,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "BABYSNEK",
-   "BABYSNEKLET7146",
-   "BABYSNEKLET7504",
-   "BABYSNEKLET7541"
+   "BABYSNEKLET7672",
+   "BABYSNEKLET7686",
+   "BULLMANIA",
+   "CNET"
   ],
   "solana": [],
   "candidates": 107,
   "over_budget": false,
-  "cursor": 11
+  "cursor": 15
  }
 }
