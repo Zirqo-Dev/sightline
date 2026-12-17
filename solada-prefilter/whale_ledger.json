@@ -1,17 +1,17 @@
 {
- "at": "2026-12-17T05:12:52Z",
+ "at": "2026-12-17T07:12:22Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14339288,
+ "height": 14339300,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 263.666426,
+ "ada_balance": 192.442317,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 310000128419,
   "BESSTIVE": 26596411321470,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 190156643,
+  "BLUE BULL": 188895759,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -75,7 +75,7 @@
   "WJB": 125951481,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+151211a1": 192371186,
+  "f5808c+151211a1": 199700665,
   "f5808c+f7db6b52": 150597189,
   "fADA~47c42d": 4639030549,
   "tappy0352": 1,
@@ -94,7 +94,7 @@
   "ASCEND": 310000128419,
   "BESSTIVE": 26596411321470,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 190156643,
+  "BLUE BULL": 188895759,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -158,7 +158,7 @@
   "WJB": 125951481,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+151211a1": 192371186,
+  "f5808c+151211a1": 199700665,
   "f5808c+f7db6b52": 150597189,
   "fADA~47c42d": 4639030549,
   "tappy0352": 1,
@@ -196,7 +196,7 @@
   {
    "token": "BLUE BULL",
    "policy": "c842cfbf",
-   "qty": 190156643
+   "qty": 188895759
   },
   {
    "token": "BOLT",
@@ -516,7 +516,7 @@
   {
    "token": "f5808c+151211a1",
    "policy": "f5808c2c",
-   "qty": 192371186
+   "qty": 199700665
   },
   {
    "token": "f5808c+f7db6b52",
@@ -19317,43 +19317,22 @@
    "closed_tx": "d1995a9dec",
    "closed_at": "2026-12-17T05:11:29Z",
    "filled_ada": -71.0
+  },
+  "8e521fcac1#0": {
+   "ref_short": "8e521fcac1#0",
+   "token": "BLUE BULL",
+   "qty_raw": 1260884,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "8e521fcac1",
+   "opened_at": "2026-12-17T05:13:07Z",
+   "own_stake": true,
+   "closed_tx": "96880dfb05",
+   "closed_at": "2026-12-17T05:13:27Z",
+   "filled_ada": -71.0
   }
  },
  "rows": [
-  {
-   "time": "2026-11-18T16:00:31Z",
-   "tx_short": "68b26e35b5",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "68b26e35b5#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-18T16:01:24Z",
-   "tx_short": "309f6558a9",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "309f6558a9#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-18T16:01:24Z",
-   "tx_short": "74aaa2bf8a",
-   "kind": "order_fill",
-   "token": "MEPE",
-   "qty": 63192428363,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "68b26e35b5#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
   {
    "time": "2026-11-18T16:01:24Z",
    "tx_short": "4ff7a7b0f3",
@@ -51213,6 +51192,37 @@
    "qty": 3672378,
    "ada_leg": 71.0,
    "counterparty_tag": null
+  },
+  {
+   "time": "2026-12-17T05:13:07Z",
+   "tx_short": "8e521fcac1",
+   "kind": "order_open",
+   "token": "BLUE BULL",
+   "qty": 1260884,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "8e521fcac1#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-17T05:13:27Z",
+   "tx_short": "96880dfb05",
+   "kind": "order_fill",
+   "token": "BLUE BULL",
+   "qty": 1260884,
+   "ada_leg": -71.0,
+   "counterparty_tag": null,
+   "order_ref_short": "8e521fcac1#0",
+   "order_status": "filled"
+  },
+  {
+   "time": "2026-12-17T05:13:27Z",
+   "tx_short": "96880dfb05",
+   "kind": "lp_add",
+   "token": "LP:minswap_v2",
+   "qty": 7329479,
+   "ada_leg": 71.0,
+   "counterparty_tag": null
   }
  ],
  "capped": false,
@@ -51223,7 +51233,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 14,
+ "koios_calls": 8,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
