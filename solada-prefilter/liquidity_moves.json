@@ -1,5 +1,5 @@
 {
- "at": "2026-12-18T05:13:04Z",
+ "at": "2026-12-18T07:13:56Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -28,28 +28,6 @@
  },
  "actor_tags": true,
  "moves": [
-  {
-   "time": "2026-12-15T05:14:30Z",
-   "tx_short": "453a5cd691",
-   "kind": "swap",
-   "ticker": "NIGHT",
-   "token": "NIGHT",
-   "policy_short": "0691b2fe",
-   "dex": "minswap_v2",
-   "pool_key": "minswap_v2~8d92b947",
-   "direction": "buy",
-   "ada": 18253.46,
-   "ada_basis": "ada_leg",
-   "qty": 61107917398,
-   "qty_basis": "raw",
-   "reserve_ada_after": 5160041.13,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
   {
    "time": "2026-12-15T08:11:10Z",
    "tx_short": "9121ca188b",
@@ -663,10 +641,9 @@
    "policy_short": "c1b89ed4",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~511d5cf7",
-   "reserve_ada": 7567.82,
-   "reserve_qty": 317696740568312,
-   "asof": "2026-12-17T12:17:38Z",
-   "stale": true
+   "reserve_ada": 6804.64,
+   "reserve_qty": 354116622212721,
+   "asof": "2026-12-18T05:47:12Z"
   },
   {
    "ticker": "COCK",
@@ -720,7 +697,8 @@
    "pool_key": "minswap_v2~8d92b947",
    "reserve_ada": 5160041.13,
    "reserve_qty": 17265099374838,
-   "asof": "2026-12-15T05:14:30Z"
+   "asof": "2026-12-15T05:14:30Z",
+   "stale": true
   },
   {
    "ticker": "NIGHT",
@@ -730,7 +708,8 @@
    "pool_key": "sundaeswap_v3~72c38cd2",
    "reserve_ada": 1450568.95,
    "reserve_qty": 4818335507355,
-   "asof": "2026-12-15T05:15:43Z"
+   "asof": "2026-12-15T05:15:43Z",
+   "stale": true
   },
   {
    "ticker": "SNEK",
@@ -760,10 +739,9 @@
    "policy_short": "f13ac4d6",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~b4f379d0",
-   "reserve_ada": 1351508.15,
-   "reserve_qty": 416490029942,
-   "asof": "2026-12-17T19:15:18Z",
-   "stale": true
+   "reserve_ada": 1348540.2,
+   "reserve_qty": 417426301701,
+   "asof": "2026-12-18T03:36:03Z"
   },
   {
    "ticker": "STRIKE",
@@ -771,10 +749,9 @@
    "policy_short": "f13ac4d6",
    "dex": "sundaeswap_v3",
    "pool_key": "sundaeswap_v3~968b2e79",
-   "reserve_ada": 824047.36,
-   "reserve_qty": 253052787882,
-   "asof": "2026-12-17T22:37:36Z",
-   "stale": true
+   "reserve_ada": 821410.63,
+   "reserve_qty": 253878313882,
+   "asof": "2026-12-18T00:35:31Z"
   }
  ],
  "tokens": [
@@ -797,7 +774,7 @@
    "policy_short": "f13ac4d6",
    "rank": 3,
    "unit_source": "cache",
-   "last_checked": "2026-12-17T23:14:24Z"
+   "last_checked": "2026-12-18T07:13:56Z"
   },
   {
    "ticker": "MIN",
@@ -839,7 +816,7 @@
    "policy_short": "c1b89ed4",
    "rank": 10,
    "unit_source": "listed",
-   "last_checked": "2026-12-17T21:13:09Z"
+   "last_checked": "2026-12-18T07:13:56Z"
   }
  ],
  "skipped": [
@@ -849,25 +826,20 @@
   }
  ],
  "coverage": {
-  "NIGHT": {
-   "read": 20,
-   "complete": false,
-   "pools": 2
-  },
   "CLOVE": {
-   "read": 0,
+   "read": 14,
    "complete": false,
-   "skipped": "budget"
+   "pools": 1
   },
   "STRIKE": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
+   "read": 9,
+   "complete": true,
+   "pools": 2
   },
   "MIN": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "ASCEND": {
    "read": 0,
@@ -893,20 +865,24 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "NIGHT": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "NIGHT",
   "CLOVE",
-  "STRIKE",
   "MIN",
   "ASCEND",
   "IAG",
   "COCK",
   "SNEK",
-  "SOLADA"
+  "SOLADA",
+  "NIGHT"
  ],
- "koios_calls": 6,
+ "koios_calls": 9,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
