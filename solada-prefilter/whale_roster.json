@@ -5,7 +5,7 @@
   "measured_factor": true,
   "min_sample": 8,
   "dormant_count": 22,
-  "asof": "2026-12-18T03:15:26Z",
+  "asof": "2026-12-18T05:13:59Z",
   "note": "Research tally. A hit is an observed checkpoint where every measured series (price and liquidity) moves the whale's way at +1h, +6h, or +24h. A wrong-way observation is a miss. No observation is unobserved and is not a miss. n_observed is hits plus misses. Rates stay blank under 8 observed checkpoints on that horizon in that tally. scores.live is the forward quote path, or the lead's published private-cache tally. scores.backfill is approximate: nearest desk-data ADA/qty within 20 minutes at 1h, 60 minutes at 6h, and 3 hours at 24h, plus pool ADA when a snapshot is in that window. Backfill never replaces live. eligible_for_active needs at least 25 live observed checkpoints and a live hit rate above 55% at both 6h and 24h. promising_backfill means the approximate tally alone would clear that bar. Nothing is promoted automatically. Not a buy signal.",
   "whales": [
     {
@@ -68,6 +68,70 @@
         "priced_h24": 439,
         "hits_h24": 136,
         "hit_rate_h24": 0.31,
+        "small_sample": false,
+        "social_moves_matched": null
+      }
+    },
+    {
+      "codename": "Calm Marlin",
+      "role": "watch",
+      "status": "candidate",
+      "eligible_for_active": false,
+      "eligible_reason": "not eligible: live 6h observed 73, rate 0.384 (need > 0.55); live 24h observed 58, rate 0.603; promotion is a manual owner decision",
+      "promising_backfill": false,
+      "scores": {
+        "events": 209,
+        "accumulate": 105,
+        "trim": 104,
+        "exit": 0,
+        "live": {
+          "h1": {
+            "n_observed": 53,
+            "hits": 14,
+            "hit_rate": 0.264
+          },
+          "h6": {
+            "n_observed": 73,
+            "hits": 28,
+            "hit_rate": 0.384
+          },
+          "h24": {
+            "n_observed": 58,
+            "hits": 35,
+            "hit_rate": 0.603
+          }
+        },
+        "backfill": {
+          "h1": {
+            "n_observed": 68,
+            "hits": 28,
+            "hit_rate": 0.412
+          },
+          "h6": {
+            "n_observed": 88,
+            "hits": 38,
+            "hit_rate": 0.432
+          },
+          "h24": {
+            "n_observed": 103,
+            "hits": 43,
+            "hit_rate": 0.417
+          },
+          "approximate": true,
+          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
+        },
+        "n_observed_h1": 53,
+        "priced_h1": 53,
+        "hits_h1": 14,
+        "hit_rate_h1": 0.264,
+        "n_observed_h6": 73,
+        "priced_h6": 73,
+        "hits_h6": 28,
+        "hit_rate_h6": 0.384,
+        "n_observed_h24": 58,
+        "priced_h24": 58,
+        "hits_h24": 35,
+        "hit_rate_h24": 0.603,
         "small_sample": false,
         "social_moves_matched": null
       }
@@ -773,70 +837,6 @@
         "hits_h24": 0,
         "hit_rate_h24": null,
         "small_sample": false,
-        "social_moves_matched": null
-      }
-    },
-    {
-      "codename": "Icy Ibis",
-      "role": "watch",
-      "status": "candidate",
-      "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 3 (need 25), rate blank (need > 0.55); live 24h observed 1 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
-      "promising_backfill": false,
-      "scores": {
-        "events": 39,
-        "accumulate": 24,
-        "trim": 15,
-        "exit": 0,
-        "live": {
-          "h1": {
-            "n_observed": 1,
-            "hits": 0,
-            "hit_rate": null
-          },
-          "h6": {
-            "n_observed": 3,
-            "hits": 3,
-            "hit_rate": null
-          },
-          "h24": {
-            "n_observed": 1,
-            "hits": 1,
-            "hit_rate": null
-          }
-        },
-        "backfill": {
-          "h1": {
-            "n_observed": 22,
-            "hits": 12,
-            "hit_rate": 0.545
-          },
-          "h6": {
-            "n_observed": 19,
-            "hits": 5,
-            "hit_rate": 0.263
-          },
-          "h24": {
-            "n_observed": 27,
-            "hits": 10,
-            "hit_rate": 0.37
-          },
-          "approximate": true,
-          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
-        },
-        "n_observed_h1": 1,
-        "priced_h1": 1,
-        "hits_h1": 0,
-        "hit_rate_h1": null,
-        "n_observed_h6": 3,
-        "priced_h6": 3,
-        "hits_h6": 3,
-        "hit_rate_h6": null,
-        "n_observed_h24": 1,
-        "priced_h24": 1,
-        "hits_h24": 1,
-        "hit_rate_h24": null,
-        "small_sample": true,
         "social_moves_matched": null
       }
     }
