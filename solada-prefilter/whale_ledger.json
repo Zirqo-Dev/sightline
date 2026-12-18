@@ -1,17 +1,17 @@
 {
- "at": "2026-12-18T01:12:34Z",
+ "at": "2026-12-18T03:12:24Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14342763,
+ "height": 14343057,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 1194.05033,
+ "ada_balance": 1050.557082,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 310000128419,
   "BESSTIVE": 26596411321470,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 208349731,
+  "BLUE BULL": 210045732,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -93,7 +93,7 @@
   "ASCEND": 310000128419,
   "BESSTIVE": 26596411321470,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 208349731,
+  "BLUE BULL": 210045732,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -194,7 +194,7 @@
   {
    "token": "BLUE BULL",
    "policy": "c842cfbf",
-   "qty": 208349731
+   "qty": 210045732
   },
   {
    "token": "BOLT",
@@ -19775,51 +19775,34 @@
    "opened_at": "2026-12-18T00:46:25Z",
    "own_stake": true,
    "closed_at": "2026-12-18T01:12:34Z"
+  },
+  "760e9bd974#0": {
+   "ref_short": "760e9bd974#0",
+   "token": "ADA",
+   "qty_raw": 73500000,
+   "ada": 73.5,
+   "status": "filled",
+   "opened_tx": "760e9bd974",
+   "opened_at": "2026-12-18T02:22:29Z",
+   "own_stake": true,
+   "closed_tx": "3bc8c75a2f",
+   "closed_at": "2026-12-18T02:22:29Z",
+   "filled_token": "BLUE BULL",
+   "filled_qty": 850797
+  },
+  "aca91fcbbb#0": {
+   "ref_short": "aca91fcbbb#0",
+   "token": "ADA",
+   "qty_raw": 73500000,
+   "ada": 73.5,
+   "status": "closed_elsewhere",
+   "opened_tx": "aca91fcbbb",
+   "opened_at": "2026-12-18T02:29:29Z",
+   "own_stake": true,
+   "closed_at": "2026-12-18T03:12:24Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-19T11:49:25Z",
-   "tx_short": "cf0e3129d4",
-   "kind": "swap",
-   "token": "PERP COIN",
-   "qty": 571062,
-   "ada_leg": 202.566427,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-19T11:49:25Z",
-   "tx_short": "f2d8460f91",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204500000,
-   "ada_leg": 204.5,
-   "counterparty_tag": null,
-   "order_ref_short": "f2d8460f91#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-19T11:50:37Z",
-   "tx_short": "d3047d19ca",
-   "kind": "swap",
-   "token": "SOLADA",
-   "qty": 500000,
-   "ada_leg": 1050.178253,
-   "counterparty_tag": null,
-   "direction": "sell"
-  },
-  {
-   "time": "2026-11-19T11:50:37Z",
-   "tx_short": "8da2b90288",
-   "kind": "order_open",
-   "token": "SOLADA",
-   "qty": 500000,
-   "ada_leg": 4.5,
-   "counterparty_tag": null,
-   "order_ref_short": "8da2b90288#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-19T11:57:03Z",
    "tx_short": "c5d86594e1",
@@ -51657,6 +51640,50 @@
    "counterparty_tag": null,
    "order_ref_short": "3894798090#0",
    "order_status": "open"
+  },
+  {
+   "time": "2026-12-18T02:22:29Z",
+   "tx_short": "760e9bd974",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73500000,
+   "ada_leg": 73.5,
+   "counterparty_tag": null,
+   "order_ref_short": "760e9bd974#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-18T02:22:29Z",
+   "tx_short": "3bc8c75a2f",
+   "kind": "order_fill",
+   "token": "BLUE BULL",
+   "qty": 850797,
+   "ada_leg": 73.5,
+   "counterparty_tag": null,
+   "order_ref_short": "760e9bd974#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-18T02:29:29Z",
+   "tx_short": "3fe46459b7",
+   "kind": "swap",
+   "token": "BLUE BULL",
+   "qty": 845204,
+   "ada_leg": 71.566427,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-18T02:29:29Z",
+   "tx_short": "aca91fcbbb",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73500000,
+   "ada_leg": 73.5,
+   "counterparty_tag": null,
+   "order_ref_short": "aca91fcbbb#0",
+   "order_status": "open"
   }
  ],
  "capped": false,
@@ -51667,7 +51694,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 10,
+ "koios_calls": 8,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true

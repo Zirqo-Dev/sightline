@@ -1,124 +1,152 @@
 {
- "at": "2026-12-18T01:11:42Z",
+ "at": "2026-12-18T03:11:20Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "watch_tags_early_buyers",
+   "ticker": "OLLIE",
+   "tags": [
+    "u9534d4g"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "OLLIE",
+   "wallets": [
+    "w-24b88f52",
+    "w-4c98cdba",
+    "w-7748cd2e",
+    "w-79620ea4",
+    "w-914dfb8e",
+    "w-93cda7bd",
+    "w-c83ec502",
+    "w-d7af9e5d",
+    "w-f7844f67"
+   ],
+   "window_s": 120,
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-24b88f52",
+   "launches": [
+    "BULL",
+    "GSPOT",
+    "JPY",
+    "OLLIE",
+    "SHHH"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CHNIKE",
+    "CHORSE",
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "OLLIE",
+    "PIGEON",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-7748cd2e",
+   "launches": [
+    "FML",
+    "MARKGG",
+    "NJAK",
+    "NSNEK",
+    "OIN",
+    "OLLIE",
+    "QUAD",
+    "TOBY",
+    "YY",
+    "ZAPZEKE"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "MEPEG",
+    "OLLIE",
+    "PLAY",
+    "PVP",
+    "QUAD",
+    "RACCONI",
+    "SEIYAN",
+    "SHHH",
+    "SUCK",
+    "TOBY"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-914dfb8e",
+   "launches": [
+    "OLLIE",
+    "PRINCESS",
+    "RWA"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-93cda7bd",
+   "launches": [
+    "CHNIKE",
+    "DARK",
+    "FERRET",
+    "GIBSON",
+    "GTADA",
+    "OLLIE",
+    "QMARIO",
+    "SEIYAN",
+    "TEMP"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "FLY",
+    "GIBBON",
+    "GTADA",
+    "MOONBIT",
+    "OLLIE",
+    "POPPY",
+    "RFLIP",
+    "TEST",
+    "TOBI",
+    "TOBY"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "OLLIE",
+   "wallet": "w-93cda7bd",
+   "tags": [],
+   "at": "2026-12-18T03:11:20Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 1195862,
-   "decimals": 6,
-   "qty": 1.1959,
-   "ada_equiv": 1,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-12-04T15:13:32Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SAD",
-   "tag": "w-f3186187",
-   "delta": -696969000000,
-   "curve_pct": 0.5,
-   "decimals": 6,
-   "qty": -696969.0,
-   "pct": 100.0,
-   "at": "2026-12-04T15:13:32Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "GIBBON",
-   "tag": "w-f3186187",
-   "delta": 4994923767231,
-   "new_position": true,
-   "curve_pct": 73.2,
-   "decimals": 6,
-   "qty": 4994923.7672,
-   "at": "2026-12-04T17:11:19Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "MOGE",
-   "tag": "w-f3186187",
-   "delta": -13956342138051,
-   "curve_pct": 5.0,
-   "decimals": 6,
-   "qty": -13956342.1381,
-   "pct": 100.0,
-   "at": "2026-12-04T19:12:29Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "GIBBON",
-   "tag": "w-f3186187",
-   "delta": 2276542763200,
-   "curve_pct": 67.5,
-   "decimals": 6,
-   "qty": 2276542.7632,
-   "pct": 45.6,
-   "at": "2026-12-04T19:12:29Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "BABYBOLT",
-   "tag": "w-f3186187",
-   "delta": -13368031015248,
-   "curve_pct": 0.9,
-   "decimals": 6,
-   "qty": -13368031.0152,
-   "pct": 100.0,
-   "at": "2026-12-04T19:12:29Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "KNOPPIES",
-   "tag": "w-f3186187",
-   "delta": -10472573108572,
-   "curve_pct": 16.5,
-   "decimals": 6,
-   "qty": -10472573.1086,
-   "pct": 100.0,
-   "at": "2026-12-04T19:12:29Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "NIGHT",
-   "tag": "w-f3186187",
-   "delta": 12770434252,
-   "decimals": 6,
-   "qty": 12770.4343,
-   "ada_equiv": 4864,
-   "value_basis": "ada_leg_rate",
-   "pct": 0.9,
-   "at": "2026-12-05T01:11:41Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "MEPE",
-   "tag": "w-f3186187",
-   "delta": -2000000000000,
-   "decimals": 6,
-   "qty": -2000000.0,
-   "ada_equiv": 1227,
-   "value_basis": "decimals_x_price",
-   "pct": 14.5,
-   "at": "2026-12-05T01:11:41Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": -1000000000,
-   "decimals": 6,
-   "qty": -1000.0,
-   "ada_equiv": 1013,
-   "value_basis": "decimals_x_price",
-   "pct": 0.3,
-   "at": "2026-12-05T01:11:41Z"
-  },
   {
    "kind": "known_launcher_deploy",
    "ticker": "GIBCHARL",
@@ -3302,10 +3330,152 @@
    "value_basis": "ada_leg_rate",
    "pct": 8.7,
    "at": "2026-12-17T15:12:03Z"
+  },
+  {
+   "kind": "watch_tags_early_buyers",
+   "ticker": "OLLIE",
+   "tags": [
+    "u9534d4g"
+   ],
+   "roles": [
+    "first_block_sniper"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "OLLIE",
+   "wallets": [
+    "w-24b88f52",
+    "w-4c98cdba",
+    "w-7748cd2e",
+    "w-79620ea4",
+    "w-914dfb8e",
+    "w-93cda7bd",
+    "w-c83ec502",
+    "w-d7af9e5d",
+    "w-f7844f67"
+   ],
+   "window_s": 120,
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-24b88f52",
+   "launches": [
+    "BULL",
+    "GSPOT",
+    "JPY",
+    "OLLIE",
+    "SHHH"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-4c98cdba",
+   "launches": [
+    "CHNIKE",
+    "CHORSE",
+    "CROC",
+    "GATOR",
+    "GTADA",
+    "MOGE",
+    "OLLIE",
+    "PIGEON",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-7748cd2e",
+   "launches": [
+    "FML",
+    "MARKGG",
+    "NJAK",
+    "NSNEK",
+    "OIN",
+    "OLLIE",
+    "QUAD",
+    "TOBY",
+    "YY",
+    "ZAPZEKE"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-79620ea4",
+   "launches": [
+    "MEPEG",
+    "OLLIE",
+    "PLAY",
+    "PVP",
+    "QUAD",
+    "RACCONI",
+    "SEIYAN",
+    "SHHH",
+    "SUCK",
+    "TOBY"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-914dfb8e",
+   "launches": [
+    "OLLIE",
+    "PRINCESS",
+    "RWA"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-93cda7bd",
+   "launches": [
+    "CHNIKE",
+    "DARK",
+    "FERRET",
+    "GIBSON",
+    "GTADA",
+    "OLLIE",
+    "QMARIO",
+    "SEIYAN",
+    "TEMP"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f7844f67",
+   "launches": [
+    "FLY",
+    "GIBBON",
+    "GTADA",
+    "MOONBIT",
+    "OLLIE",
+    "POPPY",
+    "RFLIP",
+    "TEST",
+    "TOBI",
+    "TOBY"
+   ],
+   "at": "2026-12-18T03:11:20Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "OLLIE",
+   "wallet": "w-93cda7bd",
+   "tags": [],
+   "at": "2026-12-18T03:11:20Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 5
  },
  "thresholds": {
   "enabled": true,
