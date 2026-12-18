@@ -1,11 +1,11 @@
 {
- "at": "2026-12-18T17:12:23Z",
+ "at": "2026-12-18T19:12:38Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14345745,
+ "height": 14346088,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 760.638789,
+ "ada_balance": 2099.968499,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 310000128419,
@@ -28,7 +28,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 40068555,
+  "COCK": 39668555,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -61,7 +61,7 @@
   "Quantum SNEK": 5622604,
   "ROBIN": 167753522818443,
   "SER": 153512854306846,
-  "SOLADA": 8002709,
+  "SOLADA": 7002709,
   "STRIKE": 1141675,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
@@ -111,7 +111,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 40068555,
+  "COCK": 39668555,
   "COCKLOCK": 50000000,
   "CSWAP": 394,
   "CTO Man": 51188,
@@ -144,7 +144,7 @@
   "Quantum SNEK": 5622604,
   "ROBIN": 167753522818443,
   "SER": 153512854306846,
-  "SOLADA": 8002709,
+  "SOLADA": 7002709,
   "STRIKE": 1141675,
   "SUNDAE": 65,
   "SURFY": 17067452227217,
@@ -281,7 +281,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 40068555
+   "qty": 39668555
   },
   {
    "token": "COCKLOCK",
@@ -446,7 +446,7 @@
   {
    "token": "SOLADA",
    "policy": "e7c77b27",
-   "qty": 8002709
+   "qty": 7002709
   },
   {
    "token": "STRIKE",
@@ -19850,40 +19850,20 @@
    "opened_at": "2026-12-18T16:46:42Z",
    "own_stake": true,
    "closed_at": "2026-12-18T17:12:23Z"
+  },
+  "ad302f42db#0": {
+   "ref_short": "ad302f42db#0",
+   "token": "SOLADA",
+   "qty_raw": 1000000,
+   "ada": 4.5,
+   "status": "closed_elsewhere",
+   "opened_tx": "ad302f42db",
+   "opened_at": "2026-12-18T18:44:44Z",
+   "own_stake": true,
+   "closed_at": "2026-12-18T19:12:38Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-19T12:09:15Z",
-   "tx_short": "c0664a875c",
-   "kind": "swap",
-   "token": "COCK",
-   "qty": 25000,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "direction": "sell"
-  },
-  {
-   "time": "2026-11-19T12:09:15Z",
-   "tx_short": "c0664a875c",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 71179278,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-19T12:09:15Z",
-   "tx_short": "2ce2ef7ba6",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 25000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "2ce2ef7ba6#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-19T12:09:15Z",
    "tx_short": "2ce2ef7ba6",
@@ -51738,6 +51718,36 @@
    "ada_leg": 78.926887,
    "counterparty_tag": null,
    "direction": "buy"
+  },
+  {
+   "time": "2026-12-18T17:20:41Z",
+   "tx_short": "e8f39805e5",
+   "kind": "transfer_out",
+   "token": "COCK",
+   "qty": 400000,
+   "ada_leg": null,
+   "counterparty_tag": "w-3a4eb2b9"
+  },
+  {
+   "time": "2026-12-18T18:44:44Z",
+   "tx_short": "1fc71dc49b",
+   "kind": "swap",
+   "token": "SOLADA",
+   "qty": 1000000,
+   "ada_leg": 1341.000372,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-18T18:44:44Z",
+   "tx_short": "ad302f42db",
+   "kind": "order_open",
+   "token": "SOLADA",
+   "qty": 1000000,
+   "ada_leg": 4.5,
+   "counterparty_tag": null,
+   "order_ref_short": "ad302f42db#0",
+   "order_status": "open"
   }
  ],
  "capped": false,
