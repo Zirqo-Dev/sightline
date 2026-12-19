@@ -74,6 +74,23 @@ class SolanaAddress(unittest.TestCase):
         self.assertEqual(run.rejected_mint_tag(""), "")
         self.assertEqual(run.rejected_mint_tag(None), "")
 
+    def test_padded_base58_rejected_mint_tag_uses_length(self):
+        # "1"*32 is 32 zero bytes and a valid address. These padded strings are not.
+        padded = (
+            "1" * 31,
+            "1" * 33,
+            COARSE,
+            "11" + _b58(b"\x11" * 31),
+        )
+        for text in padded:
+            self.assertTrue(text.startswith("1"))
+            self.assertTrue(set(text) <= set(run._B58))
+            self.assertFalse(run.solana_address(text))
+            tag = run.rejected_mint_tag(text)
+            self.assertEqual(tag, "invalid:len%d" % len(text))
+            self.assertNotEqual(tag, text)
+            self.assertNotIn(text, tag)
+
     def _get(self, leads, calls):
         now = 1_793_500_000
 
@@ -224,3 +241,25 @@ class SolanaAddress(unittest.TestCase):
         self.assertIn("pass", {item["result"] for item in passed})
         self.assertEqual(h["leads_this_run"], 2)
         self.assertEqual(h["checks"], 2)
+
+    def test_rejected_mints_increment_state_data_failures(self):
+        import json
+        import time
+        calls = []
+        rejected = [EVM, COARSE]
+        get, now = self._get(rejected + [VALID], calls)
+        d = tempfile.mkdtemp()
+        day = time.strftime("%Y-%m-%d", time.gmtime(now))
+        prior = 3
+        with open(os.path.join(d, "state.json"), "w", encoding="utf-8") as fh:
+            json.dump(dict(day=day, runs=0, checks=0, errors=0, data_failures=prior, slots=[]), fh)
+        run.scan(d, get, key=None, now=now, mode="scan", sleep=lambda s: None)
+        with open(os.path.join(d, "state.json"), encoding="utf-8") as fh:
+            st = json.load(fh)
+        self.assertEqual(st["data_failures"] - prior, len(rejected))
+        self.assertEqual(st["data_failures"], prior + len(rejected))
+        self.assertEqual(st["checks"], len(rejected) + 1)
+        blob = _written_text(d)
+        self.assertNotIn(EVM, blob)
+        self.assertNotIn(COARSE, blob)
+        self.assertNotIn("a" * 40, blob)
