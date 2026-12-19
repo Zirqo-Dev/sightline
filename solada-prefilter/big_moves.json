@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T05:15:38Z",
+ "at": "2026-12-19T07:15:15Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,38 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-85480187",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 1691.09,
-   "qty": 1094507,
-   "qty_basis": "raw",
-   "tx_short": "34079fff2d",
-   "time": "2026-12-16T06:05:19Z",
-   "window_ada": 1864.72,
-   "pool_pct": 22.7,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-85480187",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 173.64,
-   "qty": 112158,
-   "qty_basis": "raw",
-   "tx_short": "78247aeb1c",
-   "time": "2026-12-16T06:06:54Z",
-   "window_ada": 1864.72,
-   "pool_pct": 22.7,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-a6029412",
    "ticker": "SOLADA",
@@ -2162,8 +2130,40 @@
    "qty_basis": "raw",
    "tx_short": "1fc71dc49b",
    "time": "2026-12-18T18:44:44Z",
-   "window_ada": 1341.0,
-   "pool_pct": 16.0,
+   "window_ada": 2624.62,
+   "pool_pct": 31.3,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
+  },
+  {
+   "tag": "m-a1f49a6f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 1002.33,
+   "qty": 786259,
+   "qty_basis": "raw",
+   "tx_short": "1f02622f24",
+   "time": "2026-12-19T05:17:43Z",
+   "window_ada": 1002.33,
+   "pool_pct": 12.0,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
+  },
+  {
+   "tag": "m-f3186187",
+   "ticker": "SOLADA",
+   "direction": "out",
+   "ada": 1283.61,
+   "qty": 1002709,
+   "qty_basis": "raw",
+   "tx_short": "1f02622f24",
+   "time": "2026-12-19T05:17:43Z",
+   "window_ada": 2624.62,
+   "pool_pct": 31.3,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -2171,21 +2171,16 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 92,
+ "txs_read": 74,
  "capped": [],
  "coverage": {
-  "VAMP": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "FEED": {
-   "read": 8,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
   "SER": {
-   "read": 10,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
@@ -2205,12 +2200,12 @@
    "pages": 1
   },
   "COCK": {
-   "read": 29,
+   "read": 15,
    "complete": true,
    "pages": 1
   },
   "SHARKY": {
-   "read": 2,
+   "read": 15,
    "complete": true,
    "pages": 1
   },
@@ -2225,15 +2220,20 @@
    "pages": 1
   },
   "CLOVE": {
-   "read": 10,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
   "BEAST": {
+   "read": 2,
+   "complete": true,
+   "pages": 1
+  },
+  "VAMP": {
    "read": 1,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 31
+ "koios_calls": 30
 }
