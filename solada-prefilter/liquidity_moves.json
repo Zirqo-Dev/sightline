@@ -1,5 +1,5 @@
 {
- "at": "2026-12-19T21:15:58Z",
+ "at": "2026-12-19T23:13:01Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -28,50 +28,6 @@
  },
  "actor_tags": true,
  "moves": [
-  {
-   "time": "2026-12-16T22:02:01Z",
-   "tx_short": "149db48d49",
-   "kind": "swap",
-   "ticker": "STRIKE",
-   "token": "STRIKE",
-   "policy_short": "f13ac4d6",
-   "dex": "minswap_v2",
-   "pool_key": "minswap_v2~b4f379d0",
-   "direction": "sell",
-   "ada": 16652.54,
-   "ada_basis": "ada_leg",
-   "qty": 4984000000,
-   "qty_basis": "raw",
-   "reserve_ada_after": 1369764.32,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
-  {
-   "time": "2026-12-16T22:02:01Z",
-   "tx_short": "41bfb3fc80",
-   "kind": "swap",
-   "ticker": "STRIKE",
-   "token": "STRIKE",
-   "policy_short": "f13ac4d6",
-   "dex": "sundaeswap_v3",
-   "pool_key": "sundaeswap_v3~968b2e79",
-   "direction": "sell",
-   "ada": 6426.65,
-   "ada_basis": "ada_leg",
-   "qty": 1932000000,
-   "qty_basis": "raw",
-   "reserve_ada_after": 835339.59,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
   {
    "time": "2026-12-17T02:55:57Z",
    "tx_short": "1538ec5888",
@@ -850,7 +806,7 @@
    "policy_short": "29d222ce",
    "rank": 4,
    "unit_source": "cache",
-   "last_checked": "2026-12-19T09:14:33Z"
+   "last_checked": "2026-12-19T23:13:01Z"
   },
   {
    "ticker": "SNEK",
@@ -896,7 +852,7 @@
  ],
  "coverage": {
   "MIN": {
-   "read": 0,
+   "read": 1,
    "complete": false,
    "pools": 0
   },
@@ -952,7 +908,7 @@
   "COCK",
   "STRIKE"
  ],
- "koios_calls": 3,
+ "koios_calls": 4,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
