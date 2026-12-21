@@ -1,11 +1,11 @@
 {
- "at": "2026-12-21T21:12:16Z",
+ "at": "2026-12-21T23:12:33Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14358244,
+ "height": 14359808,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 6027.241774,
+ "ada_balance": 5950.437229,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
@@ -25,7 +25,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 36986623,
+  "COCK": 37009405,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -33,11 +33,11 @@
   "FLOW": 340000688162,
   "GUINEA": 64507230507666,
   "Hoskilien": 4469571,
-  "IAG": 410661041790,
+  "IAG": 417255868615,
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
-  "NIGHT": 1500089779514,
+  "NIGHT": 1495089779514,
   "NightBringer": 11158478,
   "PAMP": 15227761,
   "PAWS-2": 10000000397542,
@@ -90,7 +90,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 36986623,
+  "COCK": 37009405,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -98,11 +98,11 @@
   "FLOW": 340000688162,
   "GUINEA": 64507230507666,
   "Hoskilien": 4469571,
-  "IAG": 410661041790,
+  "IAG": 417255868615,
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
-  "NIGHT": 1500089779514,
+  "NIGHT": 1495089779514,
   "NightBringer": 11158478,
   "PAMP": 15227761,
   "PAWS-2": 10000000397542,
@@ -230,7 +230,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 36986623
+   "qty": 37009405
   },
   {
    "token": "COCKLOCK",
@@ -270,7 +270,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 410661041790
+   "qty": 417255868615
   },
   {
    "token": "JESUS",
@@ -290,7 +290,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1500089779514
+   "qty": 1495089779514
   },
   {
    "token": "NightBringer",
@@ -21412,78 +21412,20 @@
    "closed_tx": "517c6ede0b",
    "closed_at": "2026-12-21T13:56:22Z",
    "filled_ada": 435.974675
+  },
+  "8dcc638ced#0": {
+   "ref_short": "8dcc638ced#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "closed_elsewhere",
+   "opened_tx": "8dcc638ced",
+   "opened_at": "2026-12-21T23:01:51Z",
+   "own_stake": true,
+   "closed_at": "2026-12-21T23:12:33Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-21T15:01:56Z",
-   "tx_short": "6875e481e7",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 30739399,
-   "ada_leg": null,
-   "counterparty_tag": null,
-   "order_ref_short": "c2a04faf01#0",
-   "order_status": "filled",
-   "sold": "HOWDY"
-  },
-  {
-   "time": "2026-11-21T15:03:56Z",
-   "tx_short": "e463239b99",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 254000000,
-   "ada_leg": 254.0,
-   "counterparty_tag": null,
-   "order_ref_short": "e463239b99#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-21T15:04:51Z",
-   "tx_short": "a569075f86",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 167997124,
-   "ada_leg": 254.0,
-   "counterparty_tag": null,
-   "order_ref_short": "e463239b99#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-21T15:19:27Z",
-   "tx_short": "36c036c8ee",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 254000000,
-   "ada_leg": 254.0,
-   "counterparty_tag": null,
-   "order_ref_short": "36c036c8ee#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-21T15:19:27Z",
-   "tx_short": "c62836ac33",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 167165447,
-   "ada_leg": 254.0,
-   "counterparty_tag": null,
-   "order_ref_short": "36c036c8ee#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-21T15:26:01Z",
-   "tx_short": "f70482dddf",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "f70482dddf#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-21T15:26:01Z",
    "tx_short": "6c656dbb2d",
@@ -53205,6 +53147,65 @@
    "ada_leg": 1252.607952,
    "counterparty_tag": null,
    "order_status": "filled_untracked"
+  },
+  {
+   "time": "2026-12-21T22:48:16Z",
+   "tx_short": "10017831f4",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 3100000000,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-21T22:48:16Z",
+   "tx_short": "10017831f4",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 4083153094,
+   "ada_leg": null,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-21T22:48:16Z",
+   "tx_short": "479caff6ed",
+   "kind": "transfer_in",
+   "token": "IAG",
+   "qty": 2511673731,
+   "ada_leg": null,
+   "counterparty_tag": "w-6b512744"
+  },
+  {
+   "time": "2026-12-21T22:48:16Z",
+   "tx_short": "c4f58042b0",
+   "kind": "transfer_out",
+   "token": "NIGHT",
+   "qty": 1900000000,
+   "ada_leg": null,
+   "counterparty_tag": "w-71447d92"
+  },
+  {
+   "time": "2026-12-21T23:01:51Z",
+   "tx_short": "01f824a76c",
+   "kind": "swap",
+   "token": "COCK",
+   "qty": 22782,
+   "ada_leg": 71.0,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-21T23:01:51Z",
+   "tx_short": "8dcc638ced",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "8dcc638ced#0",
+   "order_status": "open"
   }
  ],
  "capped": false,
@@ -53215,7 +53216,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
