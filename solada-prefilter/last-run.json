@@ -1,5 +1,5 @@
 {
- "at": "2026-12-21T19:14:22Z",
+ "at": "2026-12-21T21:14:08Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,7 +16,7 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.125701,
+ "ada_usd": 0.124927,
  "whale": {
   "tag": "w-f3186187",
   "ada_delta": 0,
@@ -42,7 +42,7 @@
   "skipped": 8,
   "complete": 1,
   "prior_unchecked": 0,
-  "koios_calls": 28,
+  "koios_calls": 30,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -50,9 +50,9 @@
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 51,
+  "txs_read": 58,
   "capped": [],
-  "koios_calls": 25,
+  "koios_calls": 24,
   "moves_new": 0
  },
  "whale_ledger": {
@@ -69,20 +69,20 @@
  },
  "liquidity_moves": {
   "tokens": 9,
-  "moves": 11,
-  "moves_new": 1,
+  "moves": 13,
+  "moves_new": 2,
   "capped": [
-   "IAG",
-   "ASCEND",
    "NIGHT",
    "SNEK",
    "COCK",
    "STRIKE",
    "MIN",
    "SOLADA",
-   "CLOVE"
+   "CLOVE",
+   "ASCEND",
+   "IAG"
   ],
-  "koios_calls": 10,
+  "koios_calls": 9,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -118,14 +118,13 @@
   "sent": false
  },
  "data_failures": {
-  "match": 5,
-  "geckoterminal": 2
+  "match": 5
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 28,
+  "geckoterminal": 32,
   "blockfrost": 38,
-  "dexscreener": 5,
+  "dexscreener": 4,
   "koios": 77,
   "tokenregistry": 2
  },
@@ -173,18 +172,18 @@
    "ticker": "BOLT",
    "tracked": true,
    "unit": "14628c260a749e78e69e58acca32d0baa09808d50388c84fa7e1ae470014df10424f4c54",
-   "ada_side": 10662,
-   "mcap_ada": 52591,
-   "holders": 203,
-   "vol_h24_ada": 269,
-   "price_ada": 5.259107004e-05,
+   "ada_side": 10287,
+   "mcap_ada": 47836,
+   "holders": 202,
+   "vol_h24_ada": 941,
+   "price_ada": 4.783574463e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "holders 203 < 265",
-    "mcap 52591 < 400000"
+    "holders 202 < 265",
+    "mcap 47836 < 400000"
    ],
    "kill": {
     "holders_below": 265.0,
@@ -195,17 +194,17 @@
    "ticker": "CLOVE",
    "tracked": true,
    "unit": "c1b89ed48dfc2b82167c1548b88942d367af1e517947c3dd8bdead0b0014df10434c4f56452d33",
-   "ada_side": 8384,
-   "mcap_ada": 32068,
-   "holders": 258,
-   "vol_h24_ada": null,
-   "price_ada": 3.206765569e-05,
+   "ada_side": 8409,
+   "mcap_ada": 30006,
+   "holders": 257,
+   "vol_h24_ada": 715,
+   "price_ada": 3.000574729e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "mcap 32068 < 160000"
+    "mcap 30006 < 160000"
    ],
    "kill": {
     "holders_below": 125.0,
@@ -216,17 +215,17 @@
    "ticker": "COCK",
    "tracked": true,
    "unit": "49e423161ef818adc475c783571cb479d5f15ad52a01a240eacc0d3b434f434b",
-   "ada_side": 139263,
+   "ada_side": 137541,
    "mcap_ada": 2843883,
    "holders": 1000,
-   "vol_h24_ada": 7152,
+   "vol_h24_ada": 7099,
    "price_ada": 0.003004038212,
    "decimals": 0,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 139263 < 150000"
+    "ada_side 137541 < 150000"
    ],
    "kill": {
     "ada_side_below": 150000.0
@@ -237,10 +236,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 44490,
+   "mcap_ada": 44765,
    "holders": 42,
-   "vol_h24_ada": 75,
-   "price_ada": 4.448651959809389e-05,
+   "vol_h24_ada": 76,
+   "price_ada": 4.4762141090396794e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -296,7 +295,7 @@
    "ticker": "FEED",
    "tracked": true,
    "unit": "00e049b5a595740efcf34e90c4a209705f75c41d349c7e1a5a9cd5af0014df1046454544",
-   "ada_side": 4831,
+   "ada_side": 4772,
    "mcap_ada": 11685,
    "holders": 60,
    "vol_h24_ada": null,
@@ -306,7 +305,7 @@
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 4831 < 7000"
+    "ada_side 4772 < 7000"
    ],
    "kill": {
     "ada_side_below": 7000.0,
@@ -337,16 +336,18 @@
    "ticker": "HERO",
    "tracked": true,
    "unit": "47478467b3af325266cb4da6e92bdf522217e97d85b8d8d864b573cf0014df104845524f",
-   "ada_side": null,
-   "mcap_ada": 2987,
+   "ada_side": 2616,
+   "mcap_ada": 2963,
    "holders": 19,
-   "vol_h24_ada": 0,
-   "price_ada": 2.9873304098879064e-06,
+   "vol_h24_ada": null,
+   "price_ada": 2.962913246e-06,
    "decimals": 6,
-   "pool_basis": "solada-coins",
-   "ada_basis": null,
-   "mcap_basis": "solada-coins",
-   "crossed": [],
+   "pool_basis": "geckoterminal",
+   "ada_basis": "geckoterminal",
+   "mcap_basis": "geckoterminal",
+   "crossed": [
+    "ada_side 2616 < 4000"
+   ],
    "kill": {
     "ada_side_below": 4000.0
    }
@@ -443,7 +444,7 @@
    "ticker": "SHARKY",
    "tracked": true,
    "unit": "a9c3b13c7bde8b2ca30699df632cc3cee103bf8d60b5aa3d575d910d0014df10534841524b59",
-   "ada_side": 12954,
+   "ada_side": 12794,
    "mcap_ada": 78222,
    "holders": 69,
    "vol_h24_ada": 920,
@@ -479,7 +480,7 @@
    "ticker": "VAMP",
    "tracked": true,
    "unit": "3f5a1f7a3ba788d40971ad05ecabb536c8bc8d766bcc98acd2583b0b0014df1056414d50",
-   "ada_side": 4645,
+   "ada_side": 4649,
    "mcap_ada": 11282,
    "holders": 46,
    "vol_h24_ada": null,
@@ -495,7 +496,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2026-12-21T19:14:22Z",
+  "at": "2026-12-21T21:14:08Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -504,7 +505,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2026-12-21T19:14:22Z",
+  "at": "2026-12-21T21:14:08Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -512,14 +513,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "EXCALIBUR",
-   "NIGHTSNEK",
-   "JUICE",
-   "CSWAP"
+   "BTN",
+   "NVL",
+   "ATLAS",
+   "BHOLEARMY1"
   ],
   "solana": [],
   "candidates": 106,
   "over_budget": false,
-  "cursor": 98
+  "cursor": 2
  }
 }
