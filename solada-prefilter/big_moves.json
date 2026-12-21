@@ -1,5 +1,5 @@
 {
- "at": "2026-12-20T23:12:41Z",
+ "at": "2026-12-21T01:12:19Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-5129c21f",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 227.62,
-   "qty": 164598,
-   "qty_basis": "raw",
-   "tx_short": "0c72d88345",
-   "time": "2026-12-17T23:27:55Z",
-   "window_ada": 985.18,
-   "pool_pct": 11.8,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-0a656400",
-   "ticker": "COCK",
-   "direction": "in",
-   "ada": 16650.58,
-   "qty": 5000000.0,
-   "qty_basis": "whole",
-   "tx_short": "c9466427a2",
-   "time": "2026-12-18T00:51:58Z",
-   "window_ada": 130207.45,
-   "pool_pct": 91.9,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-7613cbf3",
-   "ticker": "COCK",
-   "direction": "out",
-   "ada": 16650.58,
-   "qty": 5000000.0,
-   "qty_basis": "whole",
-   "tx_short": "c9466427a2",
-   "time": "2026-12-18T00:51:58Z",
-   "window_ada": 130207.45,
-   "pool_pct": 91.9,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-57002988",
    "ticker": "SOLADA",
@@ -2003,7 +1955,7 @@
    "tx_short": "5ff5f6a2cf",
    "time": "2026-12-20T19:44:06Z",
    "window_ada": 1485.18,
-   "pool_pct": 17.4,
+   "pool_pct": 17.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -2019,7 +1971,7 @@
    "tx_short": "6a28cdacd4",
    "time": "2026-12-20T20:02:47Z",
    "window_ada": 2802.57,
-   "pool_pct": 32.9,
+   "pool_pct": 33.8,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -2035,7 +1987,7 @@
    "tx_short": "4497f83200",
    "time": "2026-12-20T20:07:41Z",
    "window_ada": 1485.18,
-   "pool_pct": 17.4,
+   "pool_pct": 17.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -2051,7 +2003,7 @@
    "tx_short": "561009c40a",
    "time": "2026-12-20T20:33:43Z",
    "window_ada": 2208.92,
-   "pool_pct": 25.9,
+   "pool_pct": 26.6,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -2059,69 +2011,82 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 45,
- "capped": [],
+ "txs_read": 0,
+ "capped": [
+  "SOLADA",
+  "BEAST",
+  "FEED",
+  "SER",
+  "VAMP",
+  "HOWDY",
+  "HIVE",
+  "GOLFY",
+  "COCK",
+  "SHARKY",
+  "BOLT",
+  "CLOVE"
+ ],
  "coverage": {
-  "CLOVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "SOLADA": {
-   "read": 10,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "BEAST": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "FEED": {
    "read": 0,
-   "complete": true,
-   "pages": 1
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "SER": {
-   "read": 5,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "VAMP": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "HOWDY": {
    "read": 0,
-   "complete": true,
-   "pages": 1
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "HIVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "GOLFY": {
-   "read": 4,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "COCK": {
-   "read": 19,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "SHARKY": {
-   "read": 2,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   },
   "BOLT": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
+  },
+  "CLOVE": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget/deadline"
   }
  },
- "koios_calls": 24
+ "koios_calls": 0
 }
