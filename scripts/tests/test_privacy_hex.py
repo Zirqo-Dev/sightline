@@ -246,6 +246,133 @@ class Hold(unittest.TestCase):
         return handle.name
 
 
+def decimal_digits(n, seed="1234567890"):
+    return (seed * ((n // len(seed)) + 1))[:n]
+
+
+class DecimalPrices(unittest.TestCase):
+    def setUp(self):
+        self.rules = H.load_rules(RULES)
+        self.frac64 = decimal_digits(64)
+        self.frac80 = decimal_digits(80, "9081726354")
+        self.assertEqual(len(self.frac64), 64)
+        self.assertEqual(len(self.frac80), 80)
+        self.assertFalse(H.obvious_fake(self.frac64))
+        self.assertTrue(H.decimal_number("0." + self.frac64))
+        self.assertFalse(H.decimal_number(self.frac64))
+
+    def test_long_decimal_price_strings_pass(self):
+        prices = (
+            "0." + self.frac64,
+            "0." + self.frac80,
+            "-0." + self.frac64,
+            "-12." + self.frac80,
+            "1." + self.frac64 + "e-18",
+            "1." + self.frac80 + "E+6",
+            "2.5e-" + self.frac64,
+            "0.000000000000000001",
+        )
+        for price in prices:
+            self.assertTrue(H.decimal_number(price), price)
+            found, blob = hits(self.rules, "price.json", json.dumps({"note": price}))
+            self.assertEqual(found, [], price)
+            self.assertNotIn(price, blob)
+            found, _blob = hits(self.rules, "price.txt", price + "\n")
+            self.assertEqual(found, [], price)
+
+    def test_gecko_price_fields_with_64_plus_fraction_digits_pass(self):
+        doc = {
+            "data": [
+                {
+                    "attributes": {
+                        "quote_token_price_usd": "0." + self.frac64,
+                        "token_price_usd": "0." + self.frac80,
+                    }
+                },
+                {
+                    "attributes": {
+                        "quote_token_price_usd": "-0." + self.frac64,
+                        "token_price_usd": "1." + self.frac64 + "e-12",
+                    }
+                },
+            ]
+        }
+        found, blob = hits(self.rules, "pools.json", json.dumps(doc))
+        self.assertEqual(found, [])
+        self.assertNotIn(self.frac64, blob)
+        found, _blob = hits(
+            self.rules,
+            "pools.jsonl",
+            json.dumps({
+                "quote_token_price_usd": "0." + self.frac64,
+                "token_price_usd": "-3." + self.frac80,
+            }) + "\n",
+        )
+        self.assertEqual(found, [])
+
+    def test_bare_64_digit_integers_still_fail(self):
+        integer = self.frac64
+        found, blob = hits(self.rules, "count.json", json.dumps({"note": integer}))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["kind"], "bare-64")
+        self.assertNotIn(integer, blob)
+        found, blob = hits(self.rules, "count.json", json.dumps({"note": "-" + integer}))
+        self.assertEqual(len(found), 1)
+        self.assertNotIn(integer, blob)
+        found, blob = hits(self.rules, "count.txt", integer + "\n")
+        self.assertEqual(len(found), 1)
+        self.assertNotIn(integer, blob)
+
+    def test_hex_letters_after_a_dot_still_fail(self):
+        digest = token_of("decimal-smuggle-not-a-price")
+        self.assertRegex(digest, r"[a-f]")
+        dotted = "0." + digest
+        self.assertFalse(H.decimal_number(dotted))
+        found, blob = hits(self.rules, "note.json", json.dumps({"note": dotted}))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["kind"], "bare-64")
+        self.assertNotIn(dotted[2:], blob)
+        mixed = "0." + self.frac64[:60] + "ab12"
+        found, blob = hits(self.rules, "note.json", json.dumps({"quote_token_price_usd": mixed}))
+        self.assertEqual(len(found), 1)
+        self.assertNotIn(mixed, blob)
+
+    def test_0x_prefixed_hex_still_fails(self):
+        addr = "0x" + token_of("fixture-address-not-a-secret")[:40]
+        digest = "0x" + token_of("fixture-hash-not-a-secret")
+        for value in (addr, digest):
+            found, blob = hits(self.rules, "note.json", json.dumps({"note": value}))
+            self.assertEqual(len(found), 1, value)
+            self.assertNotIn(value, blob)
+            self.assertNotIn(value[2:], blob)
+
+    def test_real_bare_64_hex_still_fails(self):
+        digest = token_of("fixture-salt-not-a-secret")
+        found, blob = hits(self.rules, "note.json", json.dumps({"note": digest}))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["kind"], "bare-64")
+        self.assertNotIn(digest, blob)
+        found, blob = hits(
+            self.rules,
+            "pools.json",
+            json.dumps({"quote_token_price_usd": digest, "token_price_usd": digest}),
+        )
+        self.assertEqual(len(found), 2)
+        self.assertNotIn(digest, blob)
+
+    def test_decimal_embedded_in_other_text_still_fails(self):
+        price = "0." + self.frac64
+        found, blob = hits(self.rules, "note.json", json.dumps({"note": "price " + price}))
+        self.assertEqual(len(found), 1)
+        self.assertNotIn(self.frac64, blob)
+        found, blob = hits(self.rules, "note.txt", "price " + price + "\n")
+        self.assertEqual(len(found), 1)
+        self.assertNotIn(self.frac64, blob)
+        found, blob = hits(self.rules, "note.md", price + " " + token_of("beside-a-price") + "\n")
+        self.assertGreaterEqual(len(found), 1)
+        self.assertNotIn(token_of("beside-a-price"), blob)
+
+
 class Guard(unittest.TestCase):
     def test_a_planted_order_hash_fails_and_the_value_is_not_printed(self):
         order = "0x" + token_of("fixture-order-not-a-secret")

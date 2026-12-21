@@ -10,7 +10,12 @@ Shapes that are flagged:
   64 hex digits with no 0x
 
 Not flagged: a bare 40-hex string, a 56-hex policy id, or text in .py .js .yml
-.html .log.
+.html .log. A whole value that is a decimal number is not flagged: optional
+minus, digits 0-9, a decimal point, more digits, and an optional exponent.
+The point is required. A bare 64-digit integer with no decimal point is still
+flagged. Hex letters a-f, a 0x prefix, or a decimal sitting inside other text
+are still flagged. The lookbehind on a bare 64-hex run does not treat "." as
+part of the token, so a decimal exception has to be the whole value.
 
 JSON and JSONL are read as values. A field rule applies only when the whole
 value has that key's shape. The key for an array item or a dict key is the
@@ -33,6 +38,9 @@ from urllib.parse import urlparse
 _OX64 = re.compile(r"(?<![0-9A-Za-z])0x[0-9a-fA-F]{64}(?![0-9a-fA-F])")
 _OX40 = re.compile(r"(?<![0-9A-Za-z])0x[0-9a-fA-F]{40}(?![0-9a-fA-F])")
 _BARE64 = re.compile(r"(?<![0-9A-Za-z])[0-9a-fA-F]{64}(?![0-9a-fA-F])")
+# Whole-value decimal only. Digits are 0-9. A point is required. No hex letters,
+# no 0x prefix, and no surrounding text. A 64-digit integer does not match.
+_DECIMAL = re.compile(r"^-?\d+\.\d+(?:[eE][+-]?\d+)?$")
 _URL = re.compile(r"https://[^\s\"'<>]+")
 _DIRECT_SHA = re.compile(
     r"(?i)(?<![A-Za-z0-9_])sha256(?![A-Za-z0-9_])[ \t`'\"::()]*$"
@@ -65,6 +73,11 @@ _HOLD = re.compile(
     r"hold-cell:(\S+)\s+column:([A-Za-z0-9_]+)\s+run:(\S+)\s+"
     r"sha256:([0-9a-fA-F]{64})(?:\s+until:(\d{4}-\d{2}-\d{2}))?\s*$"
 )
+
+
+def decimal_number(text):
+    """True only when the whole string is a decimal number with a point."""
+    return bool(text) and _DECIMAL.fullmatch(text) is not None
 
 
 def obvious_fake(token):
@@ -335,6 +348,8 @@ def _walk(node, parent, path, rules, text, cursors, found):
 
 
 def _consider(whole, field, path, rules, text, cursors, found):
+    if decimal_number(whole):
+        return
     for _index, token, kind in iter_tokens(whole):
         if _json_allowed(token, kind, field, whole, path, rules):
             continue
@@ -382,6 +397,8 @@ def _scan_lines(path, text, rules, found, base_line=0, today=None):
     header = _csv_row(lines[0]) if holds and lines else None
     for number, line in enumerate(lines, 1):
         row = _csv_row(line) if holds and number > 1 else None
+        if decimal_number(line):
+            continue
         for index, token, kind in iter_tokens(line):
             if _line_allowed(token, kind, line, index, path, ext, rules):
                 continue
