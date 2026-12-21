@@ -1,14 +1,15 @@
 {
- "at": "2026-12-21T11:12:29Z",
+ "at": "2026-12-21T13:12:55Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14356933,
+ "height": 14358046,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 1501.612134,
+ "ada_balance": 3470.51593,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
+  "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
   "BLUE BULL": 227331787,
   "BOLT": 10000000338561,
@@ -46,7 +47,7 @@
   "ROBIN": 167753522818443,
   "SCROOGE": 2331244410790,
   "SER": 153512854306846,
-  "SOLADA": 3500000,
+  "SOLADA": 2000000,
   "STRIKE": 66632,
   "SUNDAE": 65,
   "Snekgirl": 1034273438,
@@ -73,6 +74,7 @@
  "positions_counted": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
+  "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
   "BLUE BULL": 227331787,
   "BOLT": 10000000338561,
@@ -110,7 +112,7 @@
   "ROBIN": 167753522818443,
   "SCROOGE": 2331244410790,
   "SER": 153512854306846,
-  "SOLADA": 3500000,
+  "SOLADA": 2000000,
   "STRIKE": 66632,
   "SUNDAE": 65,
   "Snekgirl": 1034273438,
@@ -144,6 +146,11 @@
    "token": "ASCEND",
    "policy": "eb7a93eb",
    "qty": 290000859575
+  },
+  {
+   "token": "ATLAS",
+   "policy": "9ff9a1b4",
+   "qty": 30000000000
   },
   {
    "token": "BHOLEArmy1",
@@ -333,7 +340,7 @@
   {
    "token": "SOLADA",
    "policy": "e7c77b27",
-   "qty": 3500000
+   "qty": 2000000
   },
   {
    "token": "STRIKE",
@@ -21328,41 +21335,20 @@
    "closed_at": "2026-12-21T00:36:09Z",
    "filled_token": "BLUE BULL",
    "filled_qty": 781735
+  },
+  "868a02359d#0": {
+   "ref_short": "868a02359d#0",
+   "token": "SOLADA",
+   "qty_raw": 1500000,
+   "ada": 4.5,
+   "status": "closed_elsewhere",
+   "opened_tx": "868a02359d",
+   "opened_at": "2026-12-21T12:38:57Z",
+   "own_stake": true,
+   "closed_at": "2026-12-21T13:12:55Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-21T10:00:28Z",
-   "tx_short": "4dc92de153",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "4dc92de153#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-21T11:43:00Z",
-   "tx_short": "0082abe02b",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 46430722,
-   "ada_leg": 71.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-21T11:43:00Z",
-   "tx_short": "a4069385f7",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "a4069385f7#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-21T11:43:11Z",
    "tx_short": "43f8cf222c",
@@ -53120,6 +53106,36 @@
    "qty": 1059675516,
    "ada_leg": null,
    "counterparty_tag": "w-e10e2b1d"
+  },
+  {
+   "time": "2026-12-21T12:38:57Z",
+   "tx_short": "6db4086446",
+   "kind": "swap",
+   "token": "SOLADA",
+   "qty": 1500000,
+   "ada_leg": 1967.124605,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-21T12:38:57Z",
+   "tx_short": "868a02359d",
+   "kind": "order_open",
+   "token": "SOLADA",
+   "qty": 1500000,
+   "ada_leg": 4.5,
+   "counterparty_tag": null,
+   "order_ref_short": "868a02359d#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-21T12:50:02Z",
+   "tx_short": "5105bcfeb3",
+   "kind": "transfer_in",
+   "token": "ATLAS",
+   "qty": 30000000000,
+   "ada_leg": null,
+   "counterparty_tag": "w-370f3322"
   }
  ],
  "capped": false,
@@ -53130,7 +53146,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
