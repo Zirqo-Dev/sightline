@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T17:14:41Z",
+ "at": "2026-12-22T19:14:53Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,10 +16,10 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.122796,
+ "ada_usd": 0.122805,
  "whale": {
   "tag": "w-f3186187",
-  "ada_delta": -1005,
+  "ada_delta": -1200,
   "moves": []
  },
  "first_block_hits": [],
@@ -35,14 +35,14 @@
   "queued": 0,
   "auth_header_present": null
  },
- "flags_new": 5,
+ "flags_new": 0,
  "dev_checks": {
   "entries": 16,
   "triggers": 0,
   "skipped": 8,
   "complete": 0,
   "prior_unchecked": 0,
-  "koios_calls": 33,
+  "koios_calls": 32,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -50,17 +50,17 @@
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 95,
+  "txs_read": 56,
   "capped": [],
-  "koios_calls": 29,
-  "moves_new": 11
+  "koios_calls": 26,
+  "moves_new": 4
  },
  "whale_ledger": {
   "capped": false,
-  "koios_calls": 10,
+  "koios_calls": 9,
   "blockfrost_fallbacks": 0,
   "blockfrost_calls": 0,
-  "ada_balance": 10038.045553,
+  "ada_balance": 8837.777796,
   "basis": "koios",
   "rows": 3000,
   "open_orders": 25,
@@ -69,19 +69,20 @@
  },
  "liquidity_moves": {
   "tokens": 9,
-  "moves": 12,
-  "moves_new": 4,
+  "moves": 9,
+  "moves_new": 0,
   "capped": [
-   "IAG",
-   "SOLADA",
-   "ASCEND",
-   "NIGHT",
    "STRIKE",
    "COCK",
    "SNEK",
-   "MIN"
+   "MIN",
+   "ASCEND",
+   "NIGHT",
+   "IAG",
+   "SOLADA",
+   "CLOVE"
   ],
-  "koios_calls": 18,
+  "koios_calls": 3,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -117,14 +118,15 @@
   "sent": false
  },
  "data_failures": {
-  "match": 5
+  "match": 5,
+  "koios": 1
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 34,
+  "geckoterminal": 33,
   "blockfrost": 38,
   "dexscreener": 4,
-  "koios": 98,
+  "koios": 77,
   "tokenregistry": 2
  },
  "results": [
@@ -134,11 +136,11 @@
    "unit": "4bd1fca83c7d167ad058cca5312e22d2d30ffb1fd44d8ff1674095cf0014df1051504554",
    "graduated": true,
    "native_holders": 44.0,
-   "ada_side": 9024,
-   "mcap_ada": 38294,
+   "ada_side": 8320,
+   "mcap_ada": 32360,
    "pool_basis": "geckoterminal",
-   "vol_h24_ada": 5095,
-   "price_ada": 3.829366661e-05,
+   "vol_h24_ada": 6898,
+   "price_ada": 3.236001962e-05,
    "decimals": 6,
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
@@ -187,7 +189,7 @@
    "ticker": "BOLT",
    "tracked": true,
    "unit": "14628c260a749e78e69e58acca32d0baa09808d50388c84fa7e1ae470014df10424f4c54",
-   "ada_side": 9724,
+   "ada_side": 9711,
    "mcap_ada": 42688,
    "holders": 200,
    "vol_h24_ada": 945,
@@ -209,17 +211,17 @@
    "ticker": "CLOVE",
    "tracked": true,
    "unit": "c1b89ed48dfc2b82167c1548b88942d367af1e517947c3dd8bdead0b0014df10434c4f56452d33",
-   "ada_side": 8338,
-   "mcap_ada": 30006,
+   "ada_side": 7790,
+   "mcap_ada": 25247,
    "holders": 257,
-   "vol_h24_ada": 715,
-   "price_ada": 3.000574729e-05,
+   "vol_h24_ada": 1160,
+   "price_ada": 2.524744492e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "mcap 30006 < 160000"
+    "mcap 25247 < 160000"
    ],
    "kill": {
     "holders_below": 125.0,
@@ -230,17 +232,17 @@
    "ticker": "COCK",
    "tracked": true,
    "unit": "49e423161ef818adc475c783571cb479d5f15ad52a01a240eacc0d3b434f434b",
-   "ada_side": 139791,
-   "mcap_ada": 2865225,
+   "ada_side": 140637,
+   "mcap_ada": 2872779,
    "holders": 1000,
-   "vol_h24_ada": 4250,
-   "price_ada": 0.003026581279,
+   "vol_h24_ada": 1989,
+   "price_ada": 0.00303456095,
    "decimals": 0,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 139791 < 150000"
+    "ada_side 140637 < 150000"
    ],
    "kill": {
     "ada_side_below": 150000.0
@@ -251,10 +253,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 45542,
+   "mcap_ada": 45539,
    "holders": 42,
    "vol_h24_ada": 77,
-   "price_ada": 4.553894263656797e-05,
+   "price_ada": 4.553560522780017e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -268,7 +270,7 @@
    "ticker": "DEXY",
    "tracked": true,
    "unit": "00d6347365cb78d197369eed8b11c9a30e417e6d2f63931376a399070014df1044455859",
-   "ada_side": 2577,
+   "ada_side": 2574,
    "mcap_ada": 3251,
    "holders": 27,
    "vol_h24_ada": 18,
@@ -278,7 +280,7 @@
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 2577 < 13000",
+    "ada_side 2574 < 13000",
     "holders 27 < 80"
    ],
    "kill": {
@@ -459,10 +461,10 @@
    "ticker": "SHARKY",
    "tracked": true,
    "unit": "a9c3b13c7bde8b2ca30699df632cc3cee103bf8d60b5aa3d575d910d0014df10534841524b59",
-   "ada_side": 13140,
+   "ada_side": 13148,
    "mcap_ada": 80939,
    "holders": 69,
-   "vol_h24_ada": 236,
+   "vol_h24_ada": 165,
    "price_ada": 8.093866726e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
@@ -479,7 +481,7 @@
    "unit": "e7c77b2784e52949b3f95f8f9f2d1668dd47d7ed56491eab588bb730534f4c414441",
    "ada_side": 8449,
    "mcap_ada": null,
-   "holders": 580,
+   "holders": 579,
    "vol_h24_ada": null,
    "price_ada": 0.001368,
    "decimals": null,
@@ -511,7 +513,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2026-12-22T17:14:41Z",
+  "at": "2026-12-22T19:14:52Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -520,7 +522,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2026-12-22T17:14:41Z",
+  "at": "2026-12-22T19:14:52Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -528,14 +530,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "TAPPY0352",
-   "TAPPY0867",
-   "TAPPY0932",
-   "TAPPY1421"
+   "TAPPY1753",
+   "TAPPY1857",
+   "TAPPY2496",
+   "TAPPY4778"
   ],
   "solana": [],
   "candidates": 107,
   "over_budget": false,
-  "cursor": 42
+  "cursor": 46
  }
 }

@@ -5,7 +5,7 @@
   "measured_factor": true,
   "min_sample": 8,
   "dormant_count": 22,
-  "asof": "2026-12-22T17:14:45Z",
+  "asof": "2026-12-22T19:14:57Z",
   "note": "Research tally. A hit is an observed checkpoint where every measured series (price and liquidity) moves the whale's way at +1h, +6h, or +24h. A wrong-way observation is a miss. No observation is unobserved and is not a miss. n_observed is hits plus misses. Rates stay blank under 8 observed checkpoints on that horizon in that tally. scores.live is the forward quote path, or the lead's published private-cache tally. scores.backfill is approximate: nearest desk-data ADA/qty within 20 minutes at 1h, 60 minutes at 6h, and 3 hours at 24h, plus pool ADA when a snapshot is in that window. Backfill never replaces live. eligible_for_active needs at least 25 live observed checkpoints and a live hit rate above 55% at both 6h and 24h. promising_backfill means the approximate tally alone would clear that bar. Nothing is promoted automatically. Not a buy signal.",
   "whales": [
     {
@@ -68,70 +68,6 @@
         "priced_h24": 456,
         "hits_h24": 149,
         "hit_rate_h24": 0.327,
-        "small_sample": false,
-        "social_moves_matched": null
-      }
-    },
-    {
-      "codename": "Calm Marlin",
-      "role": "watch",
-      "status": "candidate",
-      "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 77, rate 0.39 (need > 0.55); live 24h observed 60, rate 0.617; promotion is a manual owner decision",
-      "promising_backfill": false,
-      "scores": {
-        "events": 217,
-        "accumulate": 113,
-        "trim": 104,
-        "exit": 0,
-        "live": {
-          "h1": {
-            "n_observed": 55,
-            "hits": 14,
-            "hit_rate": 0.255
-          },
-          "h6": {
-            "n_observed": 77,
-            "hits": 30,
-            "hit_rate": 0.39
-          },
-          "h24": {
-            "n_observed": 60,
-            "hits": 37,
-            "hit_rate": 0.617
-          }
-        },
-        "backfill": {
-          "h1": {
-            "n_observed": 68,
-            "hits": 28,
-            "hit_rate": 0.412
-          },
-          "h6": {
-            "n_observed": 88,
-            "hits": 38,
-            "hit_rate": 0.432
-          },
-          "h24": {
-            "n_observed": 107,
-            "hits": 43,
-            "hit_rate": 0.402
-          },
-          "approximate": true,
-          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
-        },
-        "n_observed_h1": 55,
-        "priced_h1": 55,
-        "hits_h1": 14,
-        "hit_rate_h1": 0.255,
-        "n_observed_h6": 77,
-        "priced_h6": 77,
-        "hits_h6": 30,
-        "hit_rate_h6": 0.39,
-        "n_observed_h24": 60,
-        "priced_h24": 60,
-        "hits_h24": 37,
-        "hit_rate_h24": 0.617,
         "small_sample": false,
         "social_moves_matched": null
       }
@@ -628,6 +564,70 @@
             "n_observed": 26,
             "hits": 12,
             "hit_rate": 0.462
+          },
+          "approximate": true,
+          "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
+        },
+        "n_observed_h1": 0,
+        "priced_h1": 0,
+        "hits_h1": 0,
+        "hit_rate_h1": null,
+        "n_observed_h6": 0,
+        "priced_h6": 0,
+        "hits_h6": 0,
+        "hit_rate_h6": null,
+        "n_observed_h24": 0,
+        "priced_h24": 0,
+        "hits_h24": 0,
+        "hit_rate_h24": null,
+        "small_sample": true,
+        "social_moves_matched": null
+      }
+    },
+    {
+      "codename": "Lucky Quail",
+      "role": "watch",
+      "status": "candidate",
+      "eligible_for_active": false,
+      "eligible_reason": "not eligible: live 6h observed 0 (need 25), rate blank (need > 0.55); live 24h observed 0 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
+      "promising_backfill": false,
+      "scores": {
+        "events": 19,
+        "accumulate": 9,
+        "trim": 10,
+        "exit": 0,
+        "live": {
+          "h1": {
+            "n_observed": 0,
+            "hits": 0,
+            "hit_rate": null
+          },
+          "h6": {
+            "n_observed": 0,
+            "hits": 0,
+            "hit_rate": null
+          },
+          "h24": {
+            "n_observed": 0,
+            "hits": 0,
+            "hit_rate": null
+          }
+        },
+        "backfill": {
+          "h1": {
+            "n_observed": 10,
+            "hits": 6,
+            "hit_rate": 0.6
+          },
+          "h6": {
+            "n_observed": 14,
+            "hits": 8,
+            "hit_rate": 0.571
+          },
+          "h24": {
+            "n_observed": 16,
+            "hits": 9,
+            "hit_rate": 0.562
           },
           "approximate": true,
           "note": "Approximate backfill from desk-data prints (ADA/qty and pool ADA), not a live quote."
