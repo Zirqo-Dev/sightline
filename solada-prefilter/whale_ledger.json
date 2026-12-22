@@ -1,17 +1,17 @@
 {
- "at": "2026-12-22T11:12:28Z",
+ "at": "2026-12-22T13:12:20Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14360288,
+ "height": 14362281,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 11690.748955,
+ "ada_balance": 11548.237793,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
   "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 227331787,
+  "BLUE BULL": 229179205,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -77,7 +77,7 @@
   "ASCEND": 290000859575,
   "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 227331787,
+  "BLUE BULL": 229179205,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -162,7 +162,7 @@
   {
    "token": "BLUE BULL",
    "policy": "c842cfbf",
-   "qty": 227331787
+   "qty": 229179205
   },
   {
    "token": "BOLT",
@@ -21450,10 +21450,14 @@
    "token": "ADA",
    "qty_raw": 73500000,
    "ada": 73.5,
-   "status": "open",
+   "status": "filled",
    "opened_tx": "d280227891",
    "opened_at": "2026-12-22T00:00:53Z",
-   "own_stake": true
+   "own_stake": true,
+   "closed_tx": "2236fea231",
+   "closed_at": "2026-12-22T12:58:59Z",
+   "filled_token": "BLUE BULL",
+   "filled_qty": 1847418
   },
   "c7b30e8739#0": {
    "ref_short": "c7b30e8739#0",
@@ -21473,10 +21477,14 @@
    "token": "ADA",
    "qty_raw": 73500000,
    "ada": 73.5,
-   "status": "open",
+   "status": "filled",
    "opened_tx": "4e35bd8a01",
    "opened_at": "2026-12-22T00:55:41Z",
-   "own_stake": true
+   "own_stake": true,
+   "closed_tx": "2236fea231",
+   "closed_at": "2026-12-22T12:58:59Z",
+   "filled_token": "BLUE BULL",
+   "filled_qty": 1847418
   },
   "a2dfd5027e#0": {
    "ref_short": "a2dfd5027e#0",
@@ -21501,27 +21509,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-21T22:06:40Z",
-   "tx_short": "c2a145a73f",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 131537596,
-   "ada_leg": 202.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-21T22:06:40Z",
-   "tx_short": "5a47d81fe8",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "5a47d81fe8#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-21T22:16:57Z",
    "tx_short": "eb4784819a",
@@ -53241,6 +53228,30 @@
    "counterparty_tag": null,
    "order_ref_short": "f7160450aa#0",
    "order_status": "open"
+  },
+  {
+   "time": "2026-12-22T12:58:59Z",
+   "tx_short": "2236fea231",
+   "kind": "order_fill",
+   "token": "BLUE BULL",
+   "qty": 1847418,
+   "ada_leg": 73.5,
+   "counterparty_tag": null,
+   "order_ref_short": "4e35bd8a01#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-22T12:58:59Z",
+   "tx_short": "2236fea231",
+   "kind": "order_fill",
+   "token": "BLUE BULL",
+   "qty": 1847418,
+   "ada_leg": 73.5,
+   "counterparty_tag": null,
+   "order_ref_short": "d280227891#0",
+   "order_status": "filled",
+   "sold": "ADA"
   }
  ],
  "capped": false,
@@ -53251,7 +53262,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
