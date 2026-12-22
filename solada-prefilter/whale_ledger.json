@@ -1,11 +1,11 @@
 {
- "at": "2026-12-22T13:12:20Z",
+ "at": "2026-12-22T15:13:10Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14362281,
+ "height": 14362568,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 11548.237793,
+ "ada_balance": 11043.144098,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
@@ -33,7 +33,7 @@
   "FLOW": 340000688162,
   "GUINEA": 64507230507666,
   "Hoskilien": 4469571,
-  "IAG": 430039859112,
+  "IAG": 432164554079,
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
@@ -99,7 +99,7 @@
   "FLOW": 340000688162,
   "GUINEA": 64507230507666,
   "Hoskilien": 4469571,
-  "IAG": 430039859112,
+  "IAG": 432164554079,
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
@@ -272,7 +272,7 @@
   {
    "token": "IAG",
    "policy": "5d16cc1a",
-   "qty": 430039859112
+   "qty": 432164554079
   },
   {
    "token": "JESUS",
@@ -21506,49 +21506,23 @@
    "opened_tx": "f7160450aa",
    "opened_at": "2026-12-22T01:46:23Z",
    "closed_at": "2026-12-22T03:12:35Z"
+  },
+  "0f7e85a204#0": {
+   "ref_short": "0f7e85a204#0",
+   "token": "ADA",
+   "qty_raw": 254000000,
+   "ada": 254.0,
+   "status": "filled",
+   "opened_tx": "0f7e85a204",
+   "opened_at": "2026-12-22T14:33:41Z",
+   "own_stake": true,
+   "closed_tx": "60e2228359",
+   "closed_at": "2026-12-22T14:33:41Z",
+   "filled_token": "IAG",
+   "filled_qty": 1062159808
   }
  },
  "rows": [
-  {
-   "time": "2026-11-21T22:16:57Z",
-   "tx_short": "eb4784819a",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 131441600,
-   "ada_leg": 202.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-21T22:16:57Z",
-   "tx_short": "7ae4045473",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "7ae4045473#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-21T22:27:23Z",
-   "tx_short": "9130effd31",
-   "kind": "transfer_in",
-   "token": "POPPY",
-   "qty": 30061355764473,
-   "ada_leg": null,
-   "counterparty_tag": "w-c2b17a33"
-  },
-  {
-   "time": "2026-11-21T22:58:15Z",
-   "tx_short": "3a2c68b7b3",
-   "kind": "swap",
-   "token": "ASCEND",
-   "qty": 131391073,
-   "ada_leg": 202.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
   {
    "time": "2026-11-21T22:58:15Z",
    "tx_short": "99994adb25",
@@ -53250,6 +53224,48 @@
    "ada_leg": 73.5,
    "counterparty_tag": null,
    "order_ref_short": "d280227891#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-22T13:19:28Z",
+   "tx_short": "1a1ef90e0a",
+   "kind": "swap",
+   "token": "IAG",
+   "qty": 32070163,
+   "ada_leg": 254.907998,
+   "counterparty_tag": null,
+   "direction": "buy"
+  },
+  {
+   "time": "2026-12-22T13:19:28Z",
+   "tx_short": "1bed9d9963",
+   "kind": "transfer_in",
+   "token": "IAG",
+   "qty": 1030464996,
+   "ada_leg": null,
+   "counterparty_tag": "w-31ae5b07"
+  },
+  {
+   "time": "2026-12-22T14:33:41Z",
+   "tx_short": "0f7e85a204",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 254000000,
+   "ada_leg": 254.0,
+   "counterparty_tag": null,
+   "order_ref_short": "0f7e85a204#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-22T14:33:41Z",
+   "tx_short": "60e2228359",
+   "kind": "order_fill",
+   "token": "IAG",
+   "qty": 1062159808,
+   "ada_leg": 254.0,
+   "counterparty_tag": null,
+   "order_ref_short": "0f7e85a204#0",
    "order_status": "filled",
    "sold": "ADA"
   }
