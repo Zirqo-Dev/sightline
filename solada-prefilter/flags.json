@@ -1,24 +1,30 @@
 {
- "at": "2026-12-23T11:11:46Z",
+ "at": "2026-12-23T13:12:00Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QPET",
+   "wallet": "w-2a795bf9",
+   "tags": [],
+   "at": "2026-12-23T13:12:00Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SNEK",
+   "tag": "w-f3186187",
+   "delta": -1000000,
+   "decimals": 0,
+   "qty": -1000000.0,
+   "ada_equiv": 2607,
+   "value_basis": "ada_leg_rate",
+   "pct": 100.0,
+   "at": "2026-12-23T13:12:00Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NOIN",
-   "wallet": "w-699642ae",
-   "tags": [],
-   "at": "2026-12-14T13:11:43Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "NOIN",
-   "wallet": "w-d06a9beb",
-   "tags": [],
-   "at": "2026-12-14T13:11:43Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "CCAT",
@@ -3428,6 +3434,25 @@
    "ada_equiv": 2679,
    "value_basis": "decimals_x_price",
    "at": "2026-12-23T05:12:20Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QPET",
+   "wallet": "w-2a795bf9",
+   "tags": [],
+   "at": "2026-12-23T13:12:00Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SNEK",
+   "tag": "w-f3186187",
+   "delta": -1000000,
+   "decimals": 0,
+   "qty": -1000000.0,
+   "ada_equiv": 2607,
+   "value_basis": "ada_leg_rate",
+   "pct": 100.0,
+   "at": "2026-12-23T13:12:00Z"
   }
  ],
  "api_calls": {
