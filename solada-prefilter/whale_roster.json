@@ -5,7 +5,7 @@
   "measured_factor": true,
   "min_sample": 8,
   "dormant_count": 24,
-  "asof": "2026-12-24T05:14:58Z",
+  "asof": "2026-12-24T07:14:09Z",
   "note": "Research tally. A hit is an observed checkpoint where every measured series (price and liquidity) moves the whale's way at +1h, +6h, or +24h. A wrong-way observation is a miss. No observation is unobserved and is not a miss. n_observed is hits plus misses. Rates stay blank under 8 observed checkpoints on that horizon in that tally. scores.live is the forward quote path, or the lead's published private-cache tally. scores.backfill is approximate: nearest desk-data ADA/qty within 20 minutes at 1h, 60 minutes at 6h, and 3 hours at 24h, plus pool ADA when a snapshot is in that window. Backfill never replaces live. eligible_for_active needs at least 25 live observed checkpoints and a live hit rate above 55% at both 6h and 24h. promising_backfill means the approximate tally alone would clear that bar. Nothing is promoted automatically. Not a buy signal.",
   "whales": [
     {
@@ -13,7 +13,7 @@
       "role": "lead",
       "status": "active",
       "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 541, rate 0.434 (need > 0.55); live 24h observed 460, rate 0.33 (need > 0.55); promotion is a manual owner decision",
+      "eligible_reason": "not eligible: live 6h observed 542, rate 0.435 (need > 0.55); live 24h observed 460, rate 0.33 (need > 0.55); promotion is a manual owner decision",
       "promising_backfill": false,
       "scores": {
         "events": 3634,
@@ -27,9 +27,9 @@
             "hit_rate": 0.431
           },
           "h6": {
-            "n_observed": 541,
-            "hits": 235,
-            "hit_rate": 0.434
+            "n_observed": 542,
+            "hits": 236,
+            "hit_rate": 0.435
           },
           "h24": {
             "n_observed": 460,
@@ -60,10 +60,10 @@
         "priced_h1": 469,
         "hits_h1": 202,
         "hit_rate_h1": 0.431,
-        "n_observed_h6": 541,
-        "priced_h6": 541,
-        "hits_h6": 235,
-        "hit_rate_h6": 0.434,
+        "n_observed_h6": 542,
+        "priced_h6": 542,
+        "hits_h6": 236,
+        "hit_rate_h6": 0.435,
         "n_observed_h24": 460,
         "priced_h24": 460,
         "hits_h24": 152,
@@ -205,7 +205,7 @@
       "role": "watch",
       "status": "candidate",
       "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 5 (need 25), rate blank (need > 0.55); live 24h observed 1 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
+      "eligible_reason": "not eligible: live 6h observed 6 (need 25), rate blank (need > 0.55); live 24h observed 1 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
       "promising_backfill": false,
       "scores": {
         "events": 62,
@@ -219,8 +219,8 @@
             "hit_rate": null
           },
           "h6": {
-            "n_observed": 5,
-            "hits": 4,
+            "n_observed": 6,
+            "hits": 5,
             "hit_rate": null
           },
           "h24": {
@@ -252,9 +252,9 @@
         "priced_h1": 7,
         "hits_h1": 4,
         "hit_rate_h1": null,
-        "n_observed_h6": 5,
-        "priced_h6": 5,
-        "hits_h6": 4,
+        "n_observed_h6": 6,
+        "priced_h6": 6,
+        "hits_h6": 5,
         "hit_rate_h6": null,
         "n_observed_h24": 1,
         "priced_h24": 1,
@@ -397,7 +397,7 @@
       "role": "watch",
       "status": "candidate",
       "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 18 (need 25), rate 0.722; live 24h observed 10 (need 25), rate 0.8; promotion is a manual owner decision",
+      "eligible_reason": "not eligible: live 6h observed 20 (need 25), rate 0.75; live 24h observed 10 (need 25), rate 0.8; promotion is a manual owner decision",
       "promising_backfill": false,
       "scores": {
         "events": 74,
@@ -411,9 +411,9 @@
             "hit_rate": 0.625
           },
           "h6": {
-            "n_observed": 18,
-            "hits": 13,
-            "hit_rate": 0.722
+            "n_observed": 20,
+            "hits": 15,
+            "hit_rate": 0.75
           },
           "h24": {
             "n_observed": 10,
@@ -444,10 +444,10 @@
         "priced_h1": 8,
         "hits_h1": 5,
         "hit_rate_h1": 0.625,
-        "n_observed_h6": 18,
-        "priced_h6": 18,
-        "hits_h6": 13,
-        "hit_rate_h6": 0.722,
+        "n_observed_h6": 20,
+        "priced_h6": 20,
+        "hits_h6": 15,
+        "hit_rate_h6": 0.75,
         "n_observed_h24": 10,
         "priced_h24": 10,
         "hits_h24": 8,
@@ -589,7 +589,7 @@
       "role": "watch",
       "status": "candidate",
       "eligible_for_active": false,
-      "eligible_reason": "not eligible: live 6h observed 13 (need 25), rate 0.308 (need > 0.55); live 24h observed 0 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
+      "eligible_reason": "not eligible: live 6h observed 16 (need 25), rate 0.438 (need > 0.55); live 24h observed 0 (need 25), rate blank (need > 0.55); promotion is a manual owner decision",
       "promising_backfill": false,
       "scores": {
         "events": 80,
@@ -603,9 +603,9 @@
             "hit_rate": 0.25
           },
           "h6": {
-            "n_observed": 13,
-            "hits": 4,
-            "hit_rate": 0.308
+            "n_observed": 16,
+            "hits": 7,
+            "hit_rate": 0.438
           },
           "h24": {
             "n_observed": 0,
@@ -636,10 +636,10 @@
         "priced_h1": 8,
         "hits_h1": 2,
         "hit_rate_h1": 0.25,
-        "n_observed_h6": 13,
-        "priced_h6": 13,
-        "hits_h6": 4,
-        "hit_rate_h6": 0.308,
+        "n_observed_h6": 16,
+        "priced_h6": 16,
+        "hits_h6": 7,
+        "hit_rate_h6": 0.438,
         "n_observed_h24": 0,
         "priced_h24": 0,
         "hits_h24": 0,
