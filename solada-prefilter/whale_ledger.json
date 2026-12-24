@@ -1,11 +1,11 @@
 {
- "at": "2026-12-24T17:12:58Z",
+ "at": "2026-12-24T19:12:30Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14371262,
+ "height": 14371835,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 6502.403387,
+ "ada_balance": 4128.895356,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 290000859575,
@@ -21868,40 +21868,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-22T00:43:45Z",
-   "tx_short": "b2343cc0a9",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "b2343cc0a9#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-22T00:43:45Z",
-   "tx_short": "e6c81b469d",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 130798740,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "b2343cc0a9#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-22T00:49:36Z",
-   "tx_short": "44d8cdfff5",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 304000000,
-   "ada_leg": 304.0,
-   "counterparty_tag": null,
-   "order_ref_short": "44d8cdfff5#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-22T00:51:22Z",
    "tx_short": "27321d21e8",
@@ -53613,6 +53579,33 @@
    "qty": null,
    "ada_leg": 1000.167349,
    "counterparty_tag": "w-74db2a61"
+  },
+  {
+   "time": "2026-12-24T17:59:11Z",
+   "tx_short": "ef54091d7a",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.167349,
+   "counterparty_tag": "w-353c7b0f"
+  },
+  {
+   "time": "2026-12-24T18:15:18Z",
+   "tx_short": "2d66e4d734",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.170517,
+   "counterparty_tag": "w-c67b9483"
+  },
+  {
+   "time": "2026-12-24T18:46:53Z",
+   "tx_short": "ed1753a4aa",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 373.170165,
+   "counterparty_tag": "w-73a102ec"
   }
  ],
  "capped": false,
