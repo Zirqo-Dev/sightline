@@ -1,5 +1,5 @@
 {
- "at": "2026-12-24T13:12:59Z",
+ "at": "2026-12-24T15:13:11Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,38 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-140066df",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 1002.57,
-   "qty": 742177,
-   "qty_basis": "raw",
-   "tx_short": "398ac9d506",
-   "time": "2026-12-21T13:50:20Z",
-   "window_ada": 1695.13,
-   "pool_pct": 20.1,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-140066df",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 692.57,
-   "qty": 504002,
-   "qty_basis": "raw",
-   "tx_short": "2fc5b37ef8",
-   "time": "2026-12-21T13:51:33Z",
-   "window_ada": 1695.13,
-   "pool_pct": 20.1,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-15e67812",
    "ticker": "QPET",
@@ -2507,41 +2475,36 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 17,
+ "txs_read": 63,
  "capped": [],
  "coverage": {
-  "HIVE": {
-   "read": 0,
-   "complete": true,
-   "pages": 1
-  },
   "GOLFY": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
   "COCK": {
-   "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "read": 23,
+   "complete": true,
+   "pages": 1
   },
   "SHARKY": {
-   "read": 3,
+   "read": 9,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 3,
+   "read": 6,
    "complete": true,
    "pages": 1
   },
   "CLOVE": {
-   "read": 1,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 4,
+   "read": 14,
    "complete": true,
    "pages": 1
   },
@@ -2561,7 +2524,7 @@
    "pages": 1
   },
   "FEED": {
-   "read": 0,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
@@ -2569,7 +2532,12 @@
    "read": 0,
    "complete": true,
    "pages": 1
+  },
+  "HIVE": {
+   "read": 0,
+   "complete": true,
+   "pages": 1
   }
  },
- "koios_calls": 22
+ "koios_calls": 26
 }
