@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T19:12:37Z",
+ "at": "2026-12-25T21:12:40Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,22 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-d545340e",
-   "ticker": "QPET",
-   "direction": "in",
-   "ada": 1639.87,
-   "qty": 37650270.771595,
-   "qty_basis": "whole",
-   "tx_short": "0ae0363bff",
-   "time": "2026-12-22T19:42:01Z",
-   "window_ada": 1639.87,
-   "pool_pct": 19.7,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-5129c21f",
    "ticker": "SOLADA",
@@ -811,21 +795,16 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 32,
+ "txs_read": 18,
  "capped": [],
  "coverage": {
-  "SHARKY": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "BOLT": {
    "read": 4,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 14,
+   "read": 7,
    "complete": true,
    "pages": 1
   },
@@ -870,10 +849,15 @@
    "pages": 1
   },
   "COCK": {
-   "read": 9,
+   "read": 0,
+   "complete": false,
+   "skipped": "koios"
+  },
+  "SHARKY": {
+   "read": 3,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 25
+ "koios_calls": 21
 }
