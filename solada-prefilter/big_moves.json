@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T17:12:35Z",
+ "at": "2026-12-25T19:12:37Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-02a11f49",
-   "ticker": "CLOVE",
-   "direction": "out",
-   "ada": 164.11,
-   "qty": 6500000.0,
-   "qty_basis": "whole",
-   "tx_short": "29f7597641",
-   "time": "2026-12-22T17:47:20Z",
-   "window_ada": 819.15,
-   "pool_pct": 11.0,
-   "lp": false,
-   "unit_short": "c1b89ed48d",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-0a656400",
-   "ticker": "COCK",
-   "direction": "out",
-   "ada": 121382.44,
-   "qty": 40000000.0,
-   "qty_basis": "whole",
-   "tx_short": "ab8dcdb200",
-   "time": "2026-12-22T18:08:49Z",
-   "window_ada": 121382.44,
-   "pool_pct": 87.7,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-7613cbf3",
-   "ticker": "COCK",
-   "direction": "in",
-   "ada": 121382.44,
-   "qty": 40000000.0,
-   "qty_basis": "whole",
-   "tx_short": "ab8dcdb200",
-   "time": "2026-12-22T18:08:49Z",
-   "window_ada": 121382.44,
-   "pool_pct": 87.7,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-d545340e",
    "ticker": "QPET",
@@ -859,26 +811,21 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 33,
+ "txs_read": 32,
  "capped": [],
  "coverage": {
-  "COCK": {
-   "read": 7,
-   "complete": true,
-   "pages": 1
-  },
   "SHARKY": {
-   "read": 3,
-   "complete": true,
-   "pages": 1
-  },
-  "BOLT": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
+  "BOLT": {
+   "read": 4,
+   "complete": true,
+   "pages": 1
+  },
   "SOLADA": {
-   "read": 15,
+   "read": 14,
    "complete": true,
    "pages": 1
   },
@@ -898,14 +845,14 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 4,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "FEED": {
    "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "complete": true,
+   "pages": 1
   },
   "HOWDY": {
    "read": 0,
@@ -919,6 +866,11 @@
   },
   "GOLFY": {
    "read": 0,
+   "complete": true,
+   "pages": 1
+  },
+  "COCK": {
+   "read": 9,
    "complete": true,
    "pages": 1
   }
