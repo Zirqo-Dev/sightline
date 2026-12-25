@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-25T02:37:35Z",
-  "status": "green",
+  "generated_at": "2026-12-25T05:37:27Z",
+  "status": "red",
   "disable_after_days": 60,
   "red_within_days": 10,
   "workflows": [
@@ -25,7 +25,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-25T02:31:29Z",
+        "last_commit_at": "2026-12-25T05:31:24Z",
         "stale": false
       }
     },
@@ -33,7 +33,7 @@
       "name": "desk-data-guard",
       "file": ".github/workflows/desk-data-guard.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:37:03Z",
+      "last_run_at": "2026-12-25T05:37:03Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -73,7 +73,7 @@
       "name": "Pipeline heartbeat",
       "file": ".github/workflows/heartbeat.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:37:02Z",
+      "last_run_at": "2026-12-25T05:37:02Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -115,7 +115,7 @@
       "name": "NFT snapshot",
       "file": ".github/workflows/nft-snapshot.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:27:04Z",
+      "last_run_at": "2026-12-25T05:27:05Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [],
@@ -133,16 +133,16 @@
     {
       "name": "pages",
       "file": ".github/workflows/pages.yml",
-      "status": "green",
-      "last_run_at": "2026-12-25T01:14:52Z",
-      "last_conclusion": "success",
+      "status": "red",
+      "last_run_at": "2026-12-25T05:15:29Z",
+      "last_conclusion": "failure",
       "last_event": "workflow_run",
       "crons": [],
       "interval_minutes": null,
       "grace_minutes": null,
       "missed_slot": false,
       "missed_count": 0,
-      "consecutive_failures": 0,
+      "consecutive_failures": 1,
       "days_until_disable": 57,
       "disable_red": false,
       "state": "active",
@@ -172,7 +172,7 @@
       "name": "wallet races",
       "file": ".github/workflows/races.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:37:09Z",
+      "last_run_at": "2026-12-25T05:37:08Z",
       "last_conclusion": "in_progress",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -189,7 +189,7 @@
       "detail": null,
       "data_branch": {
         "name": "races-data",
-        "last_commit_at": "2026-12-25T01:50:19Z",
+        "last_commit_at": "2026-12-25T02:39:02Z",
         "stale": false
       }
     },
@@ -214,7 +214,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-25T02:31:29Z",
+        "last_commit_at": "2026-12-25T05:31:24Z",
         "stale": false
       }
     },
@@ -279,7 +279,7 @@
       "name": "Solada prefilter",
       "file": ".github/workflows/solada-prefilter.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T01:07:05Z",
+      "last_run_at": "2026-12-25T05:07:06Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [],
@@ -294,7 +294,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-25T02:31:29Z",
+        "last_commit_at": "2026-12-25T05:31:24Z",
         "stale": false
       }
     },
@@ -302,7 +302,7 @@
       "name": "Solana desk slot redispatch",
       "file": ".github/workflows/solana-desk-redispatch.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:31:44Z",
+      "last_run_at": "2026-12-25T05:31:35Z",
       "last_conclusion": "skipped",
       "last_event": "workflow_run",
       "crons": [],
@@ -321,7 +321,7 @@
       "name": "Solana desk scan",
       "file": ".github/workflows/solana-desk-scan.yml",
       "status": "green",
-      "last_run_at": "2026-12-25T02:30:19Z",
+      "last_run_at": "2026-12-25T05:30:21Z",
       "last_conclusion": "success",
       "last_event": "workflow_dispatch",
       "crons": [
@@ -338,7 +338,7 @@
       "detail": null,
       "data_branch": {
         "name": "desk-data",
-        "last_commit_at": "2026-12-25T02:31:29Z",
+        "last_commit_at": "2026-12-25T05:31:24Z",
         "stale": false
       }
     },
