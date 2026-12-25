@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T11:12:38Z",
+ "at": "2026-12-25T13:13:05Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,86 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-391e7b1c",
-   "ticker": "QPET",
-   "direction": "out",
-   "ada": 805.76,
-   "qty": 19449546.403431,
-   "qty_basis": "whole",
-   "tx_short": "75f7dc3d6d",
-   "time": "2026-12-22T11:53:12Z",
-   "window_ada": 805.76,
-   "pool_pct": 10.0,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-8733bb5a",
-   "ticker": "QPET",
-   "direction": "out",
-   "ada": 805.76,
-   "qty": 19449546.403431,
-   "qty_basis": "whole",
-   "tx_short": "dd4401ea17",
-   "time": "2026-12-22T11:53:12Z",
-   "window_ada": 1429.2,
-   "pool_pct": 17.8,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-8733bb5a",
-   "ticker": "QPET",
-   "direction": "in",
-   "ada": 805.76,
-   "qty": 19449546.403431,
-   "qty_basis": "whole",
-   "tx_short": "75f7dc3d6d",
-   "time": "2026-12-22T11:53:12Z",
-   "window_ada": 1429.2,
-   "pool_pct": 17.8,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-8733bb5a",
-   "ticker": "QPET",
-   "direction": "out",
-   "ada": 623.44,
-   "qty": 15048512.073756,
-   "qty_basis": "whole",
-   "tx_short": "704fb0e63a",
-   "time": "2026-12-22T11:53:23Z",
-   "window_ada": 1429.2,
-   "pool_pct": 17.8,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-8733bb5a",
-   "ticker": "QPET",
-   "direction": "in",
-   "ada": 623.44,
-   "qty": 15048512.073756,
-   "qty_basis": "whole",
-   "tx_short": "009814e2e4",
-   "time": "2026-12-22T11:53:23Z",
-   "window_ada": 1429.2,
-   "pool_pct": 17.8,
-   "lp": false,
-   "unit_short": "4bd1fca83c",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-58408164",
    "ticker": "QPET",
@@ -1211,14 +1131,9 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 10,
+ "txs_read": 11,
  "capped": [],
  "coverage": {
-  "HOWDY": {
-   "read": 0,
-   "complete": true,
-   "pages": 1
-  },
   "HIVE": {
    "read": 1,
    "complete": true,
@@ -1240,9 +1155,9 @@
    "pages": 1
   },
   "BOLT": {
-   "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "read": 1,
+   "complete": true,
+   "pages": 1
   },
   "SOLADA": {
    "read": 1,
@@ -1271,6 +1186,11 @@
   },
   "FEED": {
    "read": 1,
+   "complete": true,
+   "pages": 1
+  },
+  "HOWDY": {
+   "read": 0,
    "complete": true,
    "pages": 1
   }
