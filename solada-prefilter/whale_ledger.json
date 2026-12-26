@@ -1,11 +1,11 @@
 {
- "at": "2026-12-26T21:12:16Z",
+ "at": "2026-12-26T23:12:08Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14380775,
+ "height": 14380855,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 1260.089884,
+ "ada_balance": 13052.570366,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -37,7 +37,7 @@
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
-  "NIGHT": 1250089779521,
+  "NIGHT": 1200089779521,
   "NightBringer": 11158478,
   "PAMP": 15227761,
   "PAWS-2": 10000000397542,
@@ -103,7 +103,7 @@
   "JESUS": 27156444,
   "Jolteon": 9589478,
   "MEAT": 2599242717075,
-  "NIGHT": 1250089779521,
+  "NIGHT": 1200089779521,
   "NightBringer": 11158478,
   "PAMP": 15227761,
   "PAWS-2": 10000000397542,
@@ -292,7 +292,7 @@
   {
    "token": "NIGHT",
    "policy": "0691b2fe",
-   "qty": 1250089779521
+   "qty": 1200089779521
   },
   {
    "token": "NightBringer",
@@ -22029,60 +22029,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-22T15:16:20Z",
-   "tx_short": "ede01e223e",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "ede01e223e#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-22T15:16:20Z",
-   "tx_short": "e8bb249f5c",
-   "kind": "order_fill",
-   "token": "SHARKY",
-   "qty": 1018419651657,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "ede01e223e#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-22T15:25:11Z",
-   "tx_short": "fc91ff8eab",
-   "kind": "swap",
-   "token": "SHARKY",
-   "qty": 973393666612,
-   "ada_leg": 71.0,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-22T15:25:11Z",
-   "tx_short": "d9c037f56a",
-   "kind": "swap",
-   "token": "NIGHT",
-   "qty": 597811901,
-   "ada_leg": 201.421176,
-   "counterparty_tag": null,
-   "direction": "buy"
-  },
-  {
-   "time": "2026-11-22T15:25:11Z",
-   "tx_short": "b925316b30",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "b925316b30#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-22T15:37:53Z",
    "tx_short": "1fee303d26",
@@ -53744,6 +53690,55 @@
    "qty": null,
    "ada_leg": 1000.168933,
    "counterparty_tag": "w-d1cd36c5"
+  },
+  {
+   "time": "2026-12-26T21:25:59Z",
+   "tx_short": "1cbe26b8f7",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 23842592543,
+   "ada_leg": 7060.145771,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-26T21:25:59Z",
+   "tx_short": "60d452dde8",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 6481481468,
+   "ada_leg": 1920.007258,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-26T21:25:59Z",
+   "tx_short": "aad4a039bf",
+   "kind": "order_fill",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1784.57358,
+   "counterparty_tag": null,
+   "order_status": "filled_untracked"
+  },
+  {
+   "time": "2026-12-26T21:25:59Z",
+   "tx_short": "c2d936f178",
+   "kind": "swap",
+   "token": "NIGHT",
+   "qty": 19675925989,
+   "ada_leg": 4027.921222,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-26T21:27:29Z",
+   "tx_short": "34d6a7ca2b",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 3000.167349,
+   "counterparty_tag": "w-09c87409"
   }
  ],
  "capped": false,
