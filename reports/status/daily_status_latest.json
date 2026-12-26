@@ -3,7 +3,7 @@
   "as_of": {
     "reason": null,
     "source": "solana-desk/positions.json last_run_ts",
-    "value": "2026-12-25T06:30:43Z"
+    "value": "2026-12-26T06:30:42Z"
   },
   "books": {
     "F": {
@@ -396,7 +396,7 @@
       "days": {
         "reason": null,
         "source": "report date to the UTC date of CUTOFF_DEFAULT",
-        "value": -44
+        "value": -45
       },
       "label": "day-14 verdict"
     },
@@ -414,12 +414,12 @@
       "days": {
         "reason": null,
         "source": "report date to the UTC date of DAY28_AT",
-        "value": -30
+        "value": -31
       },
       "label": "day-28 checkpoint"
     }
   },
-  "date": "2026-12-25",
+  "date": "2026-12-26",
   "date_reason": null,
   "exit_program": {
     "exits_source": "solana-desk/desk/exits.py",
@@ -483,9 +483,8 @@
       }
     ],
     "solada_prefilter": {
-      "at": "2026-12-25T05:15:05Z",
+      "at": "2026-12-26T05:14:03Z",
       "data_failures": {
-        "koios": 2,
         "match": 5
       },
       "source": "solada-prefilter/last-run.json"
@@ -497,18 +496,18 @@
         "checks": 168,
         "data_fail_by_source": {
           "dexscreener": 0,
-          "jupiter": 6,
+          "jupiter": 0,
           "rugcheck": 0
         },
-        "data_failure_rate": 0.0357,
-        "day": "2026-12-25",
+        "data_failure_rate": 0.0774,
+        "day": "2026-12-26",
         "eligibility_skips": 6,
-        "error_rate": 0.0357,
+        "error_rate": 0.0,
         "expected_runs": 48,
-        "last_run_utc": "20261225T0630",
+        "last_run_utc": "20261226T0630",
         "leads_this_run": 12,
         "loop_ran": true,
-        "max_gap_min": 30.4,
+        "max_gap_min": 30.3,
         "mode": "fill",
         "runs": 14,
         "void_day": false
@@ -527,10 +526,10 @@
     }
   },
   "freshness": {
-    "desk_as_of": "2026-12-25T06:30:43Z",
+    "desk_as_of": "2026-12-26T06:30:42Z",
     "desk_as_of_source": "solana-desk/positions.json last_run_ts",
-    "expected_evening": "2026-12-25T00:00:00Z",
-    "expected_evening_local": "2026-12-24T19:00:00-05:00",
+    "expected_evening": "2026-12-26T00:00:00Z",
+    "expected_evening_local": "2026-12-25T19:00:00-05:00",
     "reason": null,
     "rule": "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto on the Toronto date of 00:40 UTC on the report date",
     "source": "scripts/status/daily_status.py expected evening; Solana desk files for the timestamp",
@@ -937,7 +936,7 @@
     {
       "path": "solada-prefilter/last-run.json",
       "root": "data",
-      "sha256": "2bd0884d8aa0db389cd5f54734d0295e1c55bb87c4ff6105ef97e351d0b005ae",
+      "sha256": "df766f4188849a5e644407b402e6c6941fbe409b37a5065a8e49752086c965d6",
       "used": true
     },
     {
@@ -973,19 +972,19 @@
     {
       "path": "solana-desk/health.json",
       "root": "data",
-      "sha256": "fd4bbbc6148de69db399e35b40f3fbd01d4b485b393240ae7a23ad17567acb9c",
+      "sha256": "0f5a906e2180045467e9cf798a0999d25e6fcf8903e97267451715244a0ed335",
       "used": true
     },
     {
       "path": "solana-desk/paper.json",
       "root": "data",
-      "sha256": "7511d9eb370f748084c5e00c56180ea7e0d99d5bbc2a31f99066b8c89610b576",
+      "sha256": "8d73cae3ff625c6682270d79982c2fb06fd0816bd08cda2532802589eacb5345",
       "used": true
     },
     {
       "path": "solana-desk/positions.json",
       "root": "data",
-      "sha256": "fbad858d21268210a9edf911eeda83208186101b4267c18ae61dc5b725e4cd73",
+      "sha256": "cabd73ffac6ae1582ed88ba04fa0630e45708fd49e20f7c6ab34f974f99f9721",
       "used": true
     },
     {
