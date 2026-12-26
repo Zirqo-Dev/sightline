@@ -1,5 +1,5 @@
 {
- "at": "2026-12-25T23:14:43Z",
+ "at": "2026-12-26T01:13:30Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -28,28 +28,6 @@
  },
  "actor_tags": true,
  "moves": [
-  {
-   "time": "2026-12-23T00:47:03Z",
-   "tx_short": "7c9cf15adb",
-   "kind": "swap",
-   "ticker": "STRIKE",
-   "token": "STRIKE",
-   "policy_short": "f13ac4d6",
-   "dex": "minswap_v2",
-   "pool_key": "minswap_v2~b4f379d0",
-   "direction": "buy",
-   "ada": 5933.01,
-   "ada_basis": "ada_leg",
-   "qty": 1741113122,
-   "qty_basis": "raw",
-   "reserve_ada_after": 1272958.24,
-   "lp": false,
-   "actor_tag": null,
-   "ahead_of_dump": false,
-   "dump_tx_short": null,
-   "dump_ada": null,
-   "level": "pool"
-  },
   {
    "time": "2026-12-23T16:53:37Z",
    "tx_short": "fdf186911c",
@@ -357,7 +335,8 @@
    "pool_key": "minswap_v2~76ec391d",
    "reserve_ada": 629033.02,
    "reserve_qty": 2681673700723,
-   "asof": "2026-12-23T04:16:47Z"
+   "asof": "2026-12-23T04:16:47Z",
+   "stale": true
   },
   {
    "ticker": "IAG",
@@ -367,7 +346,8 @@
    "pool_key": "sundaeswap_v3~14ebe3a1",
    "reserve_ada": 79636.24,
    "reserve_qty": 342156604105,
-   "asof": "2026-12-25T21:25:09Z"
+   "asof": "2026-12-25T21:25:09Z",
+   "stale": true
   },
   {
    "ticker": "MIN",
@@ -410,7 +390,8 @@
    "pool_key": "minswap_v1~8237ed8f",
    "reserve_ada": 122324.41,
    "reserve_qty": 47684266,
-   "asof": "2026-12-24T15:24:52Z"
+   "asof": "2026-12-24T15:24:52Z",
+   "stale": true
   },
   {
    "ticker": "SNEK",
@@ -420,7 +401,8 @@
    "pool_key": "minswap_v2~3cd5f064",
    "reserve_ada": 1931293.83,
    "reserve_qty": 741751443,
-   "asof": "2026-12-23T00:21:17Z"
+   "asof": "2026-12-23T00:21:17Z",
+   "stale": true
   },
   {
    "ticker": "SOLADA",
@@ -441,7 +423,8 @@
    "pool_key": "minswap_v2~b4f379d0",
    "reserve_ada": 1308554.72,
    "reserve_qty": 401529772371,
-   "asof": "2026-12-25T20:13:42Z"
+   "asof": "2026-12-25T20:13:42Z",
+   "stale": true
   },
   {
    "ticker": "STRIKE",
@@ -451,7 +434,8 @@
    "pool_key": "sundaeswap_v3~968b2e79",
    "reserve_ada": 825668.34,
    "reserve_qty": 252935091593,
-   "asof": "2026-12-25T20:13:18Z"
+   "asof": "2026-12-25T20:13:18Z",
+   "stale": true
   }
  ],
  "tokens": [
@@ -481,7 +465,7 @@
    "policy_short": "29d222ce",
    "rank": 4,
    "unit_source": "cache",
-   "last_checked": "2026-12-25T19:14:36Z"
+   "last_checked": "2026-12-26T01:13:30Z"
   },
   {
    "ticker": "SNEK",
@@ -526,21 +510,6 @@
   }
  ],
  "coverage": {
-  "IAG": {
-   "read": 19,
-   "complete": false,
-   "pools": 2
-  },
-  "SNEK": {
-   "read": 30,
-   "complete": false,
-   "pools": 2
-  },
-  "STRIKE": {
-   "read": 7,
-   "complete": true,
-   "pools": 2
-  },
   "MIN": {
    "read": 0,
    "complete": false,
@@ -570,19 +539,35 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "STRIKE": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
+  },
+  "SNEK": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
+  },
+  "IAG": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "IAG",
-  "SNEK",
   "MIN",
   "SOLADA",
   "CLOVE",
   "ASCEND",
   "NIGHT",
-  "COCK"
+  "COCK",
+  "STRIKE",
+  "SNEK",
+  "IAG"
  ],
- "koios_calls": 15,
+ "koios_calls": 4,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
