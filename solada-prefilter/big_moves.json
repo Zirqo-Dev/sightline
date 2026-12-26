@@ -1,5 +1,5 @@
 {
- "at": "2026-12-26T01:12:32Z",
+ "at": "2026-12-26T03:13:05Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-02a11f49",
-   "ticker": "CLOVE",
-   "direction": "out",
-   "ada": 390.41,
-   "qty": 16632451.25472,
-   "qty_basis": "whole",
-   "tx_short": "19666be39d",
-   "time": "2026-12-23T01:13:38Z",
-   "window_ada": 819.15,
-   "pool_pct": 11.0,
-   "lp": false,
-   "unit_short": "c1b89ed48d",
-   "ada_basis": "price",
-   "next_hop": null
-  },
-  {
-   "tag": "m-ed98e661",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 502.57,
-   "qty": 403581,
-   "qty_basis": "raw",
-   "tx_short": "c2131a8947",
-   "time": "2026-12-23T01:13:38Z",
-   "window_ada": 805.18,
-   "pool_pct": 10.5,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-5129c21f",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 2777.62,
-   "qty": 2156730,
-   "qty_basis": "raw",
-   "tx_short": "d712b2b40c",
-   "time": "2026-12-23T02:16:02Z",
-   "window_ada": 3145.18,
-   "pool_pct": 41.2,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-f3186187",
    "ticker": "SOLADA",
@@ -651,14 +603,9 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 15,
+ "txs_read": 39,
  "capped": [],
  "coverage": {
-  "CLOVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "BEAST": {
    "read": 0,
    "complete": true,
@@ -669,13 +616,13 @@
    "complete": true,
    "pages": 1
   },
-  "SER": {
+  "VAMP": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
-  "VAMP": {
-   "read": 1,
+  "SER": {
+   "read": 4,
    "complete": true,
    "pages": 1
   },
@@ -700,17 +647,22 @@
    "pages": 1
   },
   "SHARKY": {
-   "read": 1,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 1,
+   "read": 5,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 6,
+   "read": 17,
+   "complete": true,
+   "pages": 1
+  },
+  "CLOVE": {
+   "read": 4,
    "complete": true,
    "pages": 1
   }
