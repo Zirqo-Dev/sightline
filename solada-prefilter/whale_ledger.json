@@ -1,11 +1,11 @@
 {
- "at": "2026-12-27T19:13:25Z",
+ "at": "2026-12-27T21:15:49Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14384642,
+ "height": 14385087,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 4741.481933,
+ "ada_balance": 4741.296324,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -22072,21 +22072,19 @@
    "closed_tx": "218133d0d0",
    "closed_at": "2026-12-27T18:42:26Z",
    "filled_ada": 3014.776078
+  },
+  "aeecb0704b#0": {
+   "ref_short": "aeecb0704b#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "open",
+   "opened_tx": "aeecb0704b",
+   "opened_at": "2026-12-27T21:15:03Z",
+   "own_stake": true
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T03:14:57Z",
-   "tx_short": "d0f834e562",
-   "kind": "order_fill",
-   "token": "SHARKY",
-   "qty": 592160709561,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "049a2dcb03#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
   {
    "time": "2026-11-23T03:15:54Z",
    "tx_short": "bb91011679",
@@ -53772,6 +53770,17 @@
    "counterparty_tag": null,
    "order_ref_short": "34c7032bb0#0",
    "order_status": "filled"
+  },
+  {
+   "time": "2026-12-27T21:15:03Z",
+   "tx_short": "aeecb0704b",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "aeecb0704b#0",
+   "order_status": "open"
   }
  ],
  "capped": false,
