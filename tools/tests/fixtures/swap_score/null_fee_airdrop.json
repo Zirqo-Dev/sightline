@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "airdrop-plus-fee-sized-sol-out",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-airdrop", "raw": "0", "decimals": 0}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "999995000", "decimals": 9},
+        {"mint": "mint-airdrop", "raw": "3", "decimals": 0}
+      ],
+      "parsed": null
+    },
+    {
+      "id": "real-sol-buy-null-parse",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": null
+    }
+  ]
+}

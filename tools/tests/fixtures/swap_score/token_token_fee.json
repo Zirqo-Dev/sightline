@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "id": "token-token-sol-fee",
+      "dex": "pool-b",
+      "owner": "acct-2",
+      "fee_raw": 5000,
+      "pre": [
+        {"mint": "mint-alpha", "raw": "5000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "0", "decimals": 6},
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9}
+      ],
+      "post": [
+        {"mint": "mint-alpha", "raw": "2000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "4000000", "decimals": 6},
+        {"mint": "quote-sol", "raw": "999995000", "decimals": 9}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-beta",
+        "token_amount": "4",
+        "quote_mint": "mint-alpha",
+        "quote_amount": "3"
+      }
+    },
+    {
+      "id": "token-token-hop-remainder",
+      "dex": "pool-b",
+      "owner": "acct-2",
+      "pre": [
+        {"mint": "mint-alpha", "raw": "5000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "0", "decimals": 6},
+        {"mint": "mint-hop", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "mint-alpha", "raw": "2000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "4000000", "decimals": 6},
+        {"mint": "mint-hop", "raw": "12", "decimals": 6}
+      ],
+      "swap_mints": ["mint-beta", "mint-alpha"],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-beta",
+        "token_amount": "4",
+        "quote_mint": "mint-alpha",
+        "quote_amount": "3"
+      }
+    }
+  ]
+}

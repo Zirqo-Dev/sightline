@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "split-fill-buy",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": [
+        {
+          "direction": "buy",
+          "mint": "mint-alpha",
+          "token_amount": "1.0",
+          "quote_mint": "quote-sol",
+          "quote_amount": "0.04"
+        },
+        {
+          "direction": "buy",
+          "mint": "mint-alpha",
+          "token_amount": "1.5",
+          "quote_mint": "quote-sol",
+          "quote_amount": "0.06"
+        }
+      ]
+    },
+    {
+      "id": "failed-tx-unparsed",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "failed": true,
+      "fee_raw": 5000,
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "999995000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "parsed": null
+    }
+  ]
+}

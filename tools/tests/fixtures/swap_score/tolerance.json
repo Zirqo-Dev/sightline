@@ -1,0 +1,113 @@
+{
+  "rel_tol": "0.000001",
+  "dust_raw": 5,
+  "cases": [
+    {
+      "id": "within-rel-tol",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5000001",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "beyond-rel-tol",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.6",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "dust-leg-ignored",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+        {"mint": "mint-dust", "raw": "10", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+        {"mint": "mint-dust", "raw": "13", "decimals": 6}
+      ],
+      "swap_mints": ["mint-alpha", "quote-sol"],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "within-abs-tol",
+      "dex": "pool-b",
+      "owner": "acct-2",
+      "abs_tol": "0.000001",
+      "rel_tol": "0",
+      "pre": [
+        {"mint": "quote-usdc", "raw": "10000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-usdc", "raw": "9000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "1000000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-beta",
+        "token_amount": "1.0000004",
+        "quote_mint": "quote-usdc",
+        "quote_amount": "1"
+      }
+    },
+    {
+      "id": "beyond-abs-tol",
+      "dex": "pool-b",
+      "owner": "acct-2",
+      "abs_tol": "0.0000001",
+      "rel_tol": "0",
+      "pre": [
+        {"mint": "quote-usdc", "raw": "10000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-usdc", "raw": "9000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "1000000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-beta",
+        "token_amount": "1.0000004",
+        "quote_mint": "quote-usdc",
+        "quote_amount": "1"
+      }
+    }
+  ]
+}
