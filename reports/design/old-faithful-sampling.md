@@ -48,6 +48,8 @@ From epoch 1020 (August 2026), the index a sampler uses first is `{E}/epoch-{E}-
 
 A HEAD on 2026-12-28, with no body downloaded, found `epoch-E-slot-ranges.raw` for epochs 1019, 1020, and 1115. Each response had `Content-Length: 5184000` and `Accept-Ranges: bytes`. 432000 slots times 12 bytes is 5,184,000 bytes, so the file is one fixed record per slot and the "~5 MB" size is that exact length. The same HEAD still received `200` for the legacy index names on those three epochs. The announced sunset and the objects the host still serves do not match. The sampler follows the sunset for the primary path: epoch 1020 and later use `slot-ranges.raw`. It does not treat a leftover legacy file as the primary index. If `slot-ranges.raw` returns 404 for an epoch at or after 1020, that epoch is unavailable. The legacy pair is not a silent substitute there.
 
+Those Dec 28 HEAD requests to `files.old-faithful.net` were header-only checks taken outside the approved PR-build-only scope, and they must not be repeated.
+
 Record layout, little-endian, addressed by slot inside the epoch:
 
 - Bytes 0–7: CAR offset, `u64`.
@@ -93,7 +95,7 @@ For slot `S`:
 4. Choose the index. Epoch 1020 and later: `slot-ranges.raw` only. Epoch before 1020: `slot-ranges.raw` if present, otherwise the legacy pair.
 5. Primary path: range-read the 12-byte record at `(S % 432000) * 12`, or read that record from the cached file. A zero length is a skipped slot. Skipped slots are recorded and are not retried as errors. Otherwise the CAR range is `offset` through `offset + length - 1`.
 6. Refuse the CAR range before the request if `length` is greater than the 16 MB per-slot hard stop. Record `span_over_cap`.
-7. Range-read that CAR span. Require `Content-Range` to match the request and the body length to equal the range. Split the span into CAR sections and verify every section CID. Find the block node in the verified sections. On decode, require that node's CID to be the block CID logged for the slot, and require the slot number inside the block node to equal `S`. A missing block node, a CID failure, or a slot mismatch fails the slot. Unverified bytes are not parsed.
+7. Range-read that CAR span. Require `Content-Range` to match the request and the body length to equal the range. Split the span into CAR sections and verify every section CID. On the primary path, the block node is the Block-kind section whose CID is the CID stored in that section (SHA-256 recomputed over its data). Its decoded slot must equal `S`. On the legacy path, its CID must also equal the CID returned by slot-to-cid. A missing block node, a CID failure, or a slot mismatch fails the slot. Unverified bytes are not parsed.
 8. If the backtest asked only for block-node fields, stop after that decode: slot, parent, block time, and height.
 9. If the backtest asked for the block body, walk the verified sections only far enough to emit the counts the backtest named. Instruction data, program logs, and swap labels are not decoded.
 
@@ -101,7 +103,7 @@ Legacy fallback path, only for an epoch before 1020 that has no `slot-ranges.raw
 
 1. Look up `S` in the slot index, then look up that CID in the CID index, then range-read the block-node section and verify it.
 2. If the backtest needs the block body, the candidate span starts at the end of the parent block node and ends at the start of this block node. That contiguous span is a layout assumption. It is not used on the primary path, because `slot-ranges.raw` already names the slot's byte range.
-3. The same CID check and the same slot-number check apply. A span over 16 MB is not fetched.
+3. On the legacy path, the block node's CID must equal the CID returned by slot-to-cid, and its decoded slot must equal `S`. A span over 16 MB is not fetched.
 
 ## Per-chunk hash verification
 
@@ -111,7 +113,7 @@ A CARv1 section is a varint length, then that many bytes of CID followed by node
 
 1. Decode the CID. Require CIDv1 and a sha2-256 multihash. Any other hash function is a hard failure. Verification is not skipped for an unfamiliar codec.
 2. Recompute SHA-256 over the node data only, not over the CID bytes, and compare it with the multihash inside the CID.
-3. Require the block node's CID to be the CID logged for this slot, and require the decoded slot number to equal the requested slot.
+3. On the primary path, the block node is the Block-kind section whose CID is the CID stored in that section (SHA-256 recomputed over its data). Its decoded slot must equal `S`. On the legacy path, its CID must also equal the CID returned by slot-to-cid.
 4. Require `Content-Range` to match the requested range, and the body length to equal that range. A short body, a long body, or a misplaced range is a failed read, not a parse attempt.
 
 A mismatch discards the whole span. The bytes are not parsed. The range is retried once, because a torn read is possible. A second mismatch fails the slot and increments `cid_mismatch`. Unverified bytes never reach a decoder.
@@ -128,7 +130,8 @@ A later run, if one is ever approved, logs these fields for every slot it touche
 | Index format | `slot-ranges.raw`, or the legacy pair when the pre-1020 fallback was used. |
 | HTTP byte range | The URL, the `Range` request, and the `Content-Range` response, for the index read and for the CAR read. |
 | Block CID | The CID of the block node, taken from the verified CAR section. |
-| Slot number | The slot decoded from that block node. It must equal the requested slot. |
+| Requested slot | The slot the caller asked for. |
+| Decoded slot | The slot decoded from that block node. It must equal the requested slot. |
 
 The log does not hold transaction signatures, account ids, or raw transactions.
 
@@ -155,14 +158,14 @@ A future run stops before a request that would pass a cap. There is one per-slot
 Index-file bytes count toward the per-run budget. They do not count toward the per-slot CAR cap.
 
 - Per-slot CAR bytes are the CAR body bytes fetched for that slot, including a retry of the same span. The 8 MB target and the 16 MB hard stop apply to those bytes only.
-- Per-run bytes are every byte the run downloads: CAR spans, `slot-ranges.raw` (5,184,000 bytes if the whole file is fetched, otherwise the 12-byte records actually read), `epoch-E.cid`, the recap, and any legacy index range reads. A whole `slot-ranges.raw` download counts once per epoch, against the 100 MB run budget, not against each slot.
+- Per-run bytes are every byte the run downloads: CAR spans, `slot-ranges.raw` (5,184,000 bytes if the whole file is fetched, otherwise only the 12-byte records actually read), `epoch-E.cid`, the recap, and any legacy index range reads. A whole `slot-ranges.raw` download counts once per epoch, against the 100 MB run budget, not against each slot. A run that spans 2 epochs and fetches both whole index files spends 10,368,000 index bytes before any CAR read, so fewer slots fit than in a one-epoch run.
 - A slot whose indexed `length` is already over 16 MB is not fetched. A slot whose measured CAR bytes exceed 16 MB, or whose request count exceeds 40, stops the run and SPD-160 is re-decided.
 
 | Cap | Default | Reason |
 | --- | --- | --- |
 | CAR bytes per slot | 8 MB target, 16 MB hard stop | The idea card reports about 3 MB per block. 16 MB is also the kill line. |
 | Requests per slot | 40 | The primary path is one index read and one CAR read, plus a retry. 40 still fails a per-transaction crawl. |
-| Bytes per run | 100 MB, index bytes included | About 30 slots at the reported size, plus one 5,184,000-byte index per epoch. |
+| Bytes per run | 100 MB, index bytes included | About 30 slots with one epoch, fewer if two whole index files are fetched. If only the 12-byte records are read, those record bytes count and the whole-file size does not. |
 | Requests per run | 600 | About 30 slots, plus epoch headers. |
 | Epochs touched per run | 2 | A window that crosses one epoch boundary. |
 | Concurrency | 1 | |
@@ -185,7 +188,7 @@ The fields this design can emit without a swap parser are slot, parent, block ti
 
 The owner has to give a separate yes before any of this becomes code, a data pull, a schedule, or an experiment. The Dec 9 plan order parked SPD-160 until a backtest needs old Solana block history. This document does not change that. The archive-terms gate is unmet, which is why the status line says draft. Three gates are required, and all three have to be true:
 
-1. **Archive licence and terms.** Confirm, in writing, that sampled HTTP range reads of the public CAR for a named research question are allowed, that no account is required, and what attribution or rate the host asks for. The software licence of the Old Faithful tooling (AGPL-3.0) is not a licence to copy the dataset and is not a statement of the host's terms. This revision confirmed index object sizes with HEAD requests. It did not download a CAR body or a block, and it did not find a separate terms page. If the terms forbid sampled reads or require an account, drop SPD-160.
+1. **Archive licence and terms.** Confirm, in writing, that sampled HTTP range reads of the public CAR for a named research question are allowed, that no account is required, and what attribution or rate the host asks for. The software licence of the Old Faithful tooling (AGPL-3.0) is not a licence to copy the dataset and is not a statement of the host's terms. The Dec 28 HEAD requests named above were outside the approved scope and must not be repeated. This draft did not download a CAR body or a block, and it did not find a separate terms page. If the terms forbid sampled reads or require an account, drop SPD-160.
 2. **Swap-parser selection, or an explicit scope-out.** Either the named backtest needs only the fields listed above, and swap labelling is written down as out of scope, or a parser is selected in a later owner-approved step. If a parser is selected, SPD-161's balance-diff check is the candidate quality gate for that parser: per venue, no secrets, and still no schedule unless the owner asks for one. A block sampler is not built so that a parser will have something to read.
 3. **A concrete backtest need for historical blocks.** A written note has to name the decision the backtest would change, the slots or the epoch window, why pool snapshots, quotes, and the v2 manifests are not enough, the sample size, and the byte budget. It also has to say that the backtest will not refit frozen v6.5 thresholds. Today's replay answers what the frozen exit did on logged reserve mids. That question does not need this reader.
 
@@ -200,6 +203,7 @@ Drop SPD-160 if any of these hold:
 - The hosted CAR sections do not carry a sha2-256 CID over the section data, so the hash check in this note cannot be run.
 - `slot-ranges.raw` is missing for an epoch at or after 1020.
 - A decoded block node's slot does not match the requested slot, or the range named by `slot-ranges.raw` does not contain that block node.
+- On the legacy fallback, the contiguous span does not contain the block's linked nodes, and a node-by-node read cannot stay inside the request cap.
 - No swap-labelling path exists and the backtest has no other use for the block fields this design can emit.
 
 ## Open checks, after a separate yes
