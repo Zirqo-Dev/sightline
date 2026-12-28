@@ -21,9 +21,12 @@ SPEC.loader.exec_module(tear)
 STDLIB = {
     "__future__",
     "argparse",
+    "collections",
+    "csv",
     "json",
     "math",
     "os",
+    "re",
     "statistics",
     "sys",
     "datetime",
@@ -245,6 +248,7 @@ class MixedMetricTests(unittest.TestCase):
             book="F",
         )
         result = tear.build_tearsheet(payload)
+        self.assertEqual(result["book"], "F")
         self.assertEqual(result["trades"]["count"], 2)
         self.assertEqual(result["trades"]["wins"], 2)
         self.assertAlmostEqual(result["equity"]["end"], 10.5)
@@ -326,12 +330,153 @@ class CliAndSafetyTests(unittest.TestCase):
             "## Risk",
             "## Trades",
             "Win rate:",
-            "Sharpe:",
-            "Sortino:",
+            "Sharpe (mark-spaced):",
+            "Sortino (mark-spaced):",
             "CAGR:",
+            "Calmar:",
+            "Expectancy:",
             "Max drawdown:",
+            "not time-spaced daily bars",
         ):
             self.assertIn(heading, md)
+
+
+class ChallengerRevisionTests(unittest.TestCase):
+    def test_writer_book_needs_start_equity_and_book(self):
+        payload = tear.load_payload(fixture("writer_book.json"))
+        self.assertIsNone(payload["start_equity"])
+        self.assertEqual(payload["equity"], [])
+        bare = tear.build_tearsheet(payload)
+        self.assertIsNone(bare["returns"]["total"])
+        self.assertEqual(bare["trades"]["count"], 5)
+
+        with self.assertRaises(ValueError):
+            tear.merge_inputs(fixture("writer_book.json"), start_equity=10.0)
+
+        scoped = tear.merge_inputs(
+            fixture("writer_book.json"), book="F", start_equity=10.0
+        )
+        result = tear.build_tearsheet(scoped)
+        self.assertEqual(result["book"], "F")
+        self.assertEqual(result["trades"]["count"], 3)
+        self.assertTrue(result["equity"]["reconstructed"])
+        self.assertAlmostEqual(result["equity"]["end"], 10.2)
+        self.assertAlmostEqual(result["returns"]["total"], 0.02)
+        self.assertEqual(result["risk"]["spacing"], "trade")
+        self.assertEqual(result["risk"]["spacing_label"], "trade-spaced")
+        self.assertIsNotNone(result["returns"]["cagr"])
+        md = tear.render_markdown(result)
+        self.assertIn("# Tear sheet: F", md)
+        self.assertNotIn("F,R,S", md)
+        self.assertIn("Sharpe (trade-spaced):", md)
+        self.assertIn("Expectancy:", md)
+
+    def test_trades_csv_builds_closed_lots_for_one_book(self):
+        payload = tear.merge_inputs(
+            fixture("trades.csv"), book="F", start_equity=10.0
+        )
+        result = tear.build_tearsheet(payload)
+        self.assertEqual(result["book"], "F")
+        self.assertEqual(result["trades"]["count"], 3)
+        self.assertAlmostEqual(result["trades"]["net_pnl"], 0.20)
+        self.assertAlmostEqual(result["equity"]["end"], 10.2)
+        self.assertEqual(result["risk"]["spacing"], "trade")
+
+        with self.assertRaises(ValueError):
+            tear.merge_inputs(fixture("trades.csv"), start_equity=10.0)
+
+    def test_cli_book_f_labels_output_f(self):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                PATH,
+                fixture("writer_book.json"),
+                "--book",
+                "F",
+                "--start-equity",
+                "10",
+                "--format",
+                "json",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload["book"], "F")
+        self.assertEqual(payload["trades"]["count"], 3)
+
+        pooled = subprocess.run(
+            [
+                sys.executable,
+                PATH,
+                fixture("writer_book.json"),
+                "--pool",
+                "--start-equity",
+                "10",
+                "--format",
+                "json",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(pooled.returncode, 0, pooled.stderr)
+        pooled_payload = json.loads(pooled.stdout)
+        self.assertEqual(pooled_payload["book"], "pooled")
+        self.assertEqual(pooled_payload["trades"]["count"], 5)
+
+        missing = subprocess.run(
+            [sys.executable, PATH, fixture("writer_book.json"), "--start-equity", "10"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("multiple books", missing.stderr)
+
+    def test_duplicate_timestamps_keep_the_peak(self):
+        payload = tear.load_payload(fixture("duplicate_timestamps.json"))
+        self.assertEqual(len(payload["equity"]), 4)
+        self.assertEqual([p["equity"] for p in payload["equity"]], [10.0, 12.0, 9.0, 11.0])
+        result = tear.build_tearsheet(payload)
+        self.assertAlmostEqual(result["drawdown"]["max_drawdown"], 9.0 / 12.0 - 1.0)
+        self.assertEqual(result["equity"]["points"], 4)
+
+    def test_negative_equity_marks_returns_invalid(self):
+        result = load("negative_equity.json")
+        self.assertTrue(result["equity"]["invalid"])
+        self.assertIsNone(result["returns"]["total"])
+        self.assertIsNone(result["returns"]["cagr"])
+        self.assertIsNone(result["drawdown"]["max_drawdown"])
+        self.assertIsNone(result["risk"]["sharpe"])
+        self.assertIsNone(result["risk"]["sortino"])
+        self.assertIsNone(result["risk"]["calmar"])
+        self.assertIn("negative", result["equity"]["invalid_reason"])
+        md = tear.render_markdown(result)
+        self.assertIn("Total return: n/a", md)
+
+    def test_empty_trades_list_does_not_hide_closed(self):
+        payload = tear.load_payload(fixture("empty_trades_with_closed.json"))
+        self.assertEqual([t["id"] for t in payload["trades"]], ["c1", "c2"])
+        result = tear.build_tearsheet(payload)
+        self.assertEqual(result["trades"]["count"], 2)
+        self.assertAlmostEqual(result["equity"]["end"], 10.3)
+        self.assertAlmostEqual(result["trades"]["expectancy"], 0.15)
+
+    def test_mismatched_start_equity_fails_closed(self):
+        with self.assertRaises(ValueError):
+            tear.merge_inputs(fixture("mismatched_start.json"))
+        with self.assertRaises(ValueError):
+            tear.merge_inputs(fixture("mixed.json"), start_equity=12.0)
+
+    def test_markdown_escapes_book_and_unit(self):
+        md = tear.render_markdown(load("markdown_escape.json"))
+        self.assertIn("# Tear sheet: F\\*\\[x\\]", md)
+        self.assertNotIn("# Tear sheet: F*[x]", md)
+        self.assertIn("SO\\_L", md)
+        self.assertEqual(tear.escape_md("a_b"), "a\\_b")
 
 
 if __name__ == "__main__":
