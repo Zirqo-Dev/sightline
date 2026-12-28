@@ -155,10 +155,26 @@ class DexscreenerChecks(unittest.TestCase):
             self.assertEqual(report["pair_count"], 1)
             self.assertNotIn(MINT, json.dumps(report))
 
-    def test_empty_pairs_is_ok(self):
-        self.assertTrue(check_dexscreener({"pairs": []})["ok"])
-        self.assertTrue(check_dexscreener({"pairs": None})["ok"])
-        self.assertEqual(check_dexscreener({"pairs": None})["pair_count"], 0)
+    def test_empty_list_and_null_pairs_are_flagged(self):
+        empty_list = check_dexscreener([])
+        self.assertFalse(empty_list["ok"])
+        self.assertIn(("empty", "$"), _codes(empty_list))
+        null_pairs = check_dexscreener({"pairs": None})
+        self.assertFalse(null_pairs["ok"])
+        self.assertIn(("empty", "pairs"), _codes(null_pairs))
+        self.assertEqual(null_pairs["pair_count"], 0)
+
+    def test_empty_pairs_list_is_a_shaped_page(self):
+        report = check_dexscreener({"pairs": []})
+        self.assertTrue(report["ok"])
+        self.assertEqual(report["pair_count"], 0)
+
+    def test_unknown_txn_key_is_not_echoed(self):
+        marker = "windowSECRET99"
+        report = check_dexscreener(_pair(txns={marker: {"buys": 1, "sells": 1}, "h1": {"buys": 3, "sells": 2}}))
+        self.assertFalse(report["ok"])
+        self.assertIn(("unknown_key", "pairs[0].txns"), _codes(report))
+        self.assertNotIn(marker, json.dumps(report))
 
     def test_missing_pair_fields(self):
         pair = _pair()
@@ -222,6 +238,8 @@ class JupiterChecks(unittest.TestCase):
         self.assertIn(("bad_type", "outAmount"), _codes(check_jupiter(_quote(outAmount="nope"))))
         self.assertIn(("out_of_range", "outAmount"), _codes(check_jupiter(_quote(outAmount="0"))))
         self.assertIn(("empty", "routePlan"), _codes(check_jupiter(_quote(routePlan=[]))))
+        self.assertIn(("bad_type", "routePlan[0]"), _codes(check_jupiter(_quote(routePlan=[None]))))
+        self.assertIn(("bad_type", "routePlan[0]"), _codes(check_jupiter(_quote(routePlan=["step"]))))
 
     def test_impact_and_slippage_ranges(self):
         self.assertIn(("out_of_range", "priceImpactPct"), _codes(check_jupiter(_quote(priceImpactPct="1.5"))))
@@ -236,9 +254,11 @@ class JupiterChecks(unittest.TestCase):
 
 class DispatchAndCli(unittest.TestCase):
     def test_unknown_source(self):
-        report = check_payload("other", {})
+        report = check_payload("otherSECRET", {})
         self.assertFalse(report["ok"])
+        self.assertIsNone(report["source"])
         self.assertIn(("unknown_source", "source"), _codes(report))
+        self.assertNotIn("otherSECRET", json.dumps(report))
 
     def test_bundle_requires_a_known_source(self):
         empty = check_bundle({})
@@ -249,6 +269,26 @@ class DispatchAndCli(unittest.TestCase):
         self.assertFalse(mixed["reports"]["jupiter"]["ok"])
         good = check_bundle({"dexscreener": {"pairs": [_pair()]}})
         self.assertTrue(good["ok"])
+
+    def test_bundle_rejects_unknown_keys(self):
+        report = check_bundle({"jupiter": {}, "rugCheck": {}})
+        self.assertFalse(report["ok"])
+        self.assertIn(("unknown_key", "bundle"), _codes(report))
+        blob = json.dumps(report)
+        self.assertNotIn("rugCheck", blob)
+        self.assertTrue(report["reports"]["jupiter"]["ok"])
+
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "bundle.json"
+        path.write_text(json.dumps({"jupiter": {}, "rugCheck": {}}), encoding="utf-8")
+        out, err = StringIO(), StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(["--bundle", "--file", str(path)])
+        self.assertNotEqual(code, 0)
+        self.assertEqual(code, 1)
+        self.assertNotIn("rugCheck", out.getvalue())
 
     def test_cli_reads_a_file_and_hides_ids(self):
         import tempfile
@@ -271,6 +311,93 @@ class DispatchAndCli(unittest.TestCase):
             code = main(["--source", "jupiter", "--file", str(bad)])
         self.assertEqual(code, 1)
         self.assertFalse(json.loads(out.getvalue())["ok"])
+
+    def _cli(self, argv, stdin_text=None):
+        out, err = StringIO(), StringIO()
+        stdin = StringIO(stdin_text) if stdin_text is not None else None
+        with redirect_stdout(out), redirect_stderr(err):
+            if stdin is None:
+                code = main(argv)
+            else:
+                old = __import__("sys").stdin
+                __import__("sys").stdin = stdin
+                try:
+                    code = main(argv)
+                finally:
+                    __import__("sys").stdin = old
+        return code, out.getvalue(), err.getvalue()
+
+    def test_malformed_inputs_exit_2(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+
+        bad_json = root / "bad.json"
+        bad_json.write_text("{not json", encoding="utf-8")
+        code, _out, err = self._cli(["--source", "jupiter", "--file", str(bad_json)])
+        self.assertEqual(code, 2)
+        self.assertIn("could not be read", err)
+
+        raw = root / "latin1.json"
+        raw.write_bytes(b"\xff\xfe not utf-8")
+        code, _out, err = self._cli(["--source", "jupiter", "--file", str(raw)])
+        self.assertEqual(code, 2)
+        self.assertNotIn("\xff", err)
+
+        huge = root / "huge.json"
+        huge.write_text('{"n": ' + ("1" * 5000) + "}", encoding="utf-8")
+        code, _out, err = self._cli(["--source", "rugcheck", "--file", str(huge)])
+        self.assertEqual(code, 2)
+
+        deep = root / "deep.json"
+        deep.write_text("[" * 20000 + "]" * 20000, encoding="utf-8")
+        code, _out, err = self._cli(["--source", "dexscreener", "--file", str(deep)])
+        self.assertEqual(code, 2)
+
+        code, _out, err = self._cli(["--source", "jupiter"], stdin_text="{")
+        self.assertEqual(code, 2)
+
+    def test_refuses_book_desk_data_and_lst_paths_before_open(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        secret = json.dumps({"onset": 12.5, "d_bps": 77.7, "mint": MINT})
+
+        for name in ("positions.json", "paper.json", "trades.csv", "captures.jsonl"):
+            missing = root / "absent" / name
+            code, out, err = self._cli(["--source", "rugcheck", "--file", str(missing)])
+            self.assertEqual(code, 2, name)
+            self.assertIn("refused", err)
+            self.assertNotIn("12.5", err)
+            self.assertNotIn(MINT, out)
+
+        book = root / "positions.json"
+        book.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--source", "rugcheck", "--file", str(book)])
+        self.assertEqual(code, 2)
+        self.assertNotIn("12.5", err)
+        self.assertNotIn("77.7", err)
+        self.assertNotIn(MINT, err)
+
+        nested = root / "lst-count-data"
+        nested.mkdir()
+        lst = nested / "payload.json"
+        lst.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--source", "jupiter", "--file", str(lst)])
+        self.assertEqual(code, 2)
+        self.assertIn("lst-count-data", err)
+        self.assertNotIn("12.5", err)
+
+        desk = root / "desk-data" / "payload.json"
+        desk.parent.mkdir()
+        desk.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--bundle", "--file", str(desk)])
+        self.assertEqual(code, 2)
+        self.assertIn("desk-data", err)
+        self.assertNotIn("77.7", err)
+        self.assertNotIn(MINT, out)
 
     def test_sources_have_no_network(self):
         text = (ROOT / "tools" / "collector_checks.py").read_text(encoding="utf-8")

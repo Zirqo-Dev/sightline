@@ -1,17 +1,24 @@
 """Read-only schema, required-field, type, and range checks for collector payloads.
 
-Validates in-memory RugCheck, DexScreener, and Jupiter bodies. No network, no
-writes, and no schedule. Does not score a skip, price a book, or count coverage.
-Coverage counts stay in tools.collector_audit.
+Validates parsed RugCheck, DexScreener, and Jupiter response bodies. No network,
+no writes, and no schedule. Does not score a skip, price a book, or count
+coverage. Coverage counts stay in tools.collector_audit.
 
-A report is counts and issue codes. Payload values, mint ids, and addresses are
-not copied out. An empty Jupiter object is a no-route body and is accepted.
-A DexScreener body may be a pair, a list of pairs, or an object with a pairs
-list. pairs null or [] is an empty page, not a schema failure.
+This checks parsed bodies only. It does not read HTTP status codes (a RugCheck
+HTTP 400 is outside this module) and it does not validate derived desk-data
+rows.
+
+A report is counts and issue codes. Payload values, mint ids, addresses, unknown
+keys, and raw source strings are not copied out. An empty Jupiter object is a
+no-route body and is accepted. A DexScreener body may be a pair, a list of
+pairs, or an object with a pairs list. An empty list or pairs null is an issue.
 
 Trading floors (pool SOL, risk score cut, impact cap) are not applied here.
 Those stay on the desk. This module only asks whether the payload is usable
 as collector data.
+
+The CLI refuses book names, desk-data paths, and lst-count-data paths before
+the file is opened.
 """
 
 from __future__ import annotations
@@ -19,10 +26,16 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
+from tools.replay.load import BANNED_NAMES
+
 SOURCES = ("rugcheck", "dexscreener", "jupiter")
+_SOURCE_SET = frozenset(SOURCES)
+_TXN_WINDOWS = frozenset({"m5", "h1", "h6", "h24"})
+_BOOK_NAMES = BANNED_NAMES
 
 # RugCheck score_normalised is a 0..100 figure. Raw score is a different field.
 _SCORE_NORM_MIN = 0.0
@@ -36,6 +49,12 @@ _SLIPPAGE_BPS_MAX = 10_000
 # Jupiter priceImpactPct is a fraction (0.049 = 4.9%). Values above 1 are out of range.
 _IMPACT_MIN = 0.0
 _IMPACT_MAX = 1.0
+
+_READ_ERRORS = (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError)
+
+
+class ChecksRefused(ValueError):
+    """The path is not a collector payload file."""
 
 
 def _finite(value) -> bool:
@@ -75,11 +94,14 @@ def _as_int(value):
     if not isinstance(value, str):
         return None
     text = value.strip()
-    if text[:1] == "-" and text[1:].isdigit():
+    try:
+        if text[:1] == "-" and text[1:].isdigit():
+            return int(text)
+        if not text or not text.isdigit():
+            return None
         return int(text)
-    if not text or not text.isdigit():
+    except ValueError:
         return None
-    return int(text)
 
 
 def _nonneg_int(value):
@@ -282,6 +304,28 @@ def _token_side(obj, path: str, issues: list) -> None:
     _require_str(obj, "address", path + ".address", issues)
 
 
+def _check_txns(txns, path: str, issues: list) -> None:
+    if not isinstance(txns, dict):
+        issues.append(_issue("bad_type", path + ".txns"))
+        return
+    unknown = False
+    for window, block in txns.items():
+        if window not in _TXN_WINDOWS:
+            unknown = True
+            continue
+        wpath = path + ".txns." + window
+        if not isinstance(block, dict):
+            issues.append(_issue("bad_type", wpath))
+            continue
+        for side in ("buys", "sells"):
+            if side in block and block[side] is not None:
+                if _nonneg_int(block[side]) is None:
+                    code = "bad_type" if _as_int(block[side]) is None else "out_of_range"
+                    issues.append(_issue(code, wpath + "." + side))
+    if unknown:
+        issues.append(_issue("unknown_key", path + ".txns"))
+
+
 def _check_pair(pair, path: str, issues: list) -> None:
     if not isinstance(pair, dict):
         issues.append(_issue("not_object", path))
@@ -311,35 +355,24 @@ def _check_pair(pair, path: str, issues: list) -> None:
                 if key in liq and liq[key] is not None:
                     _check_nonneg_number(liq[key], path + ".liquidity." + key, issues, as_string=True)
     if "txns" in pair and pair["txns"] is not None:
-        txns = pair["txns"]
-        if not isinstance(txns, dict):
-            issues.append(_issue("bad_type", path + ".txns"))
-        else:
-            for window, block in txns.items():
-                wpath = path + ".txns." + str(window)
-                if not isinstance(block, dict):
-                    issues.append(_issue("bad_type", wpath))
-                    continue
-                for side in ("buys", "sells"):
-                    if side in block and block[side] is not None:
-                        if _nonneg_int(block[side]) is None:
-                            code = "bad_type" if _as_int(block[side]) is None else "out_of_range"
-                            issues.append(_issue(code, wpath + "." + side))
+        _check_txns(pair["txns"], path, issues)
     for key in ("fdv", "marketCap"):
         if key in pair and pair[key] is not None:
             _check_nonneg_number(pair[key], path + "." + key, issues, as_string=True)
 
 
 def _dex_pairs(payload):
-    """(pairs, envelope_issues). pairs is a list, possibly empty."""
+    """(pairs, envelope_issues). pairs is a list when the envelope is usable."""
     if isinstance(payload, list):
+        if not payload:
+            return None, [_issue("empty", "$")]
         return payload, []
     if not isinstance(payload, dict):
         return None, [_issue("not_object", "$")]
     if "pairs" in payload:
         pairs = payload["pairs"]
         if pairs is None:
-            return [], []
+            return None, [_issue("empty", "pairs")]
         if not isinstance(pairs, list):
             return None, [_issue("bad_type", "pairs")]
         return pairs, []
@@ -384,14 +417,16 @@ def check_jupiter(payload) -> dict:
     _require_str(payload, "outputMint", "outputMint", issues)
     _require_amount(payload, "inAmount", "inAmount", issues)
     _require_amount(payload, "outAmount", "outAmount", issues)
-    route = None
     if _require_key(payload, "routePlan", "routePlan", issues):
         route = payload["routePlan"]
         if not isinstance(route, list):
             issues.append(_issue("bad_type", "routePlan"))
-            route = None
         elif not route:
             issues.append(_issue("empty", "routePlan"))
+        else:
+            for i, step in enumerate(route):
+                if not isinstance(step, dict):
+                    issues.append(_issue("bad_type", f"routePlan[{i}]"))
     if "priceImpactPct" in payload and payload["priceImpactPct"] is not None:
         _check_number_range(
             payload["priceImpactPct"],
@@ -428,7 +463,7 @@ def check_payload(source: str, payload) -> dict:
     """Run the checker named by source. Unknown source is not ok."""
     if not isinstance(source, str) or source not in _CHECKERS:
         return {
-            "source": source if isinstance(source, str) else None,
+            "source": None,
             "ok": False,
             "issue_count": 1,
             "issues": [_issue("unknown_source", "source")],
@@ -437,7 +472,7 @@ def check_payload(source: str, payload) -> dict:
 
 
 def check_bundle(bundle) -> dict:
-    """Check any of rugcheck, dexscreener, and jupiter keys on one object."""
+    """Check rugcheck, dexscreener, and jupiter keys. Unknown keys fail."""
     if not isinstance(bundle, dict):
         return {
             "ok": False,
@@ -447,13 +482,17 @@ def check_bundle(bundle) -> dict:
         }
     reports = {}
     issues = []
-    for source in SOURCES:
-        if source not in bundle:
+    unknown = False
+    for key in bundle:
+        if key not in _SOURCE_SET:
+            unknown = True
             continue
-        reports[source] = check_payload(source, bundle[source])
-        if not reports[source]["ok"]:
-            issues.append(_issue("source_failed", source))
-    if not reports:
+        reports[key] = check_payload(key, bundle[key])
+        if not reports[key]["ok"]:
+            issues.append(_issue("source_failed", key))
+    if unknown:
+        issues.append(_issue("unknown_key", "bundle"))
+    if not reports and not unknown:
         issues.append(_issue("missing_field", "rugcheck|dexscreener|jupiter"))
     return {
         "ok": not issues,
@@ -463,7 +502,28 @@ def check_bundle(bundle) -> dict:
     }
 
 
+def _resolved_path(path: Path) -> Path:
+    try:
+        return Path(os.path.realpath(path))
+    except OSError as exc:
+        raise ChecksRefused("refused: path cannot be resolved") from exc
+
+
+def _refuse_path(path: Path) -> None:
+    """Book names, desk-data, and lst-count-data, before the file is opened."""
+    given = Path(path)
+    resolved = _resolved_path(given)
+    for item in (given, resolved):
+        if item.name in _BOOK_NAMES or item.name == "captures.jsonl":
+            raise ChecksRefused("refused: book path is not a payload source")
+        if "lst-count-data" in item.parts:
+            raise ChecksRefused("refused: lst-count-data is not a payload source")
+        if "desk-data" in item.parts:
+            raise ChecksRefused("refused: desk-data is not a payload source")
+
+
 def _read_json(path: Path):
+    _refuse_path(path)
     text = path.read_text(encoding="utf-8")
     return json.loads(text)
 
@@ -482,19 +542,22 @@ def main(argv=None) -> int:
             payload = _read_json(Path(args.file))
         else:
             payload = json.loads(sys.stdin.read())
-    except (OSError, json.JSONDecodeError) as exc:
+        if args.bundle:
+            report = check_bundle(payload)
+        else:
+            if not args.source:
+                print("checks: pass --source or --bundle", file=sys.stderr)
+                return 2
+            report = check_payload(args.source, payload)
+        json.dump(report, sys.stdout, indent=1, sort_keys=True)
+        sys.stdout.write("\n")
+        return 0 if report.get("ok") else 1
+    except ChecksRefused as exc:
         print(f"checks: {exc}", file=sys.stderr)
         return 2
-    if args.bundle:
-        report = check_bundle(payload)
-    else:
-        if not args.source:
-            print("checks: pass --source or --bundle", file=sys.stderr)
-            return 2
-        report = check_payload(args.source, payload)
-    json.dump(report, sys.stdout, indent=1, sort_keys=True)
-    sys.stdout.write("\n")
-    return 0 if report.get("ok") else 1
+    except _READ_ERRORS:
+        print("checks: input could not be read", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":
