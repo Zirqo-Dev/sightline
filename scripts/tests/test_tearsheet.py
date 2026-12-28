@@ -241,17 +241,27 @@ class MixedMetricTests(unittest.TestCase):
         self.assertIn("## Risk", md)
 
     def test_book_filter_on_split_files(self):
+        with self.assertRaises(ValueError):
+            tear.merge_inputs(
+                None,
+                equity_path=fixture("equity.jsonl"),
+                trades_path=fixture("trades.json"),
+                book="F",
+            )
         payload = tear.merge_inputs(
             None,
             equity_path=fixture("equity.jsonl"),
             trades_path=fixture("trades.json"),
             book="F",
+            start_equity=10.0,
         )
         result = tear.build_tearsheet(payload)
         self.assertEqual(result["book"], "F")
         self.assertEqual(result["trades"]["count"], 2)
         self.assertEqual(result["trades"]["wins"], 2)
-        self.assertAlmostEqual(result["equity"]["end"], 10.5)
+        self.assertTrue(result["equity"]["reconstructed"])
+        self.assertAlmostEqual(result["equity"]["end"], 10.8)
+        self.assertIn("Ignored the combined equity series", " ".join(result["notes"]))
 
 
 class CliAndSafetyTests(unittest.TestCase):
@@ -381,6 +391,12 @@ class ChallengerRevisionTests(unittest.TestCase):
         self.assertAlmostEqual(result["trades"]["net_pnl"], 0.20)
         self.assertAlmostEqual(result["equity"]["end"], 10.2)
         self.assertEqual(result["risk"]["spacing"], "trade")
+        self.assertEqual(result["csv_skipped_refill"], 1)
+        self.assertEqual(result["csv_open_partial_lots"], 1)
+        self.assertEqual(result["source"], "trades.csv")
+        md = tear.render_markdown(result)
+        self.assertIn("Skipped 1 cash refill row\\(s\\) in trades.csv.", md)
+        self.assertIn("partial sells and never reached a full close", md)
 
         with self.assertRaises(ValueError):
             tear.merge_inputs(fixture("trades.csv"), start_equity=10.0)
@@ -426,6 +442,14 @@ class ChallengerRevisionTests(unittest.TestCase):
         pooled_payload = json.loads(pooled.stdout)
         self.assertEqual(pooled_payload["book"], "pooled")
         self.assertEqual(pooled_payload["trades"]["count"], 5)
+        self.assertEqual(pooled_payload["pooled_books"], ["F", "R", "S"])
+        self.assertAlmostEqual(pooled_payload["per_book_start_equity"], 10.0)
+        self.assertAlmostEqual(pooled_payload["pooled_start_equity"], 30.0)
+        self.assertAlmostEqual(pooled_payload["equity"]["start"], 30.0)
+        self.assertAlmostEqual(pooled_payload["equity"]["end"], 29.4)
+        # F +0.20, R -0.40, S -0.40 = -0.60 on 30 SOL = -2.0%, not -6.0% on 10 SOL.
+        self.assertAlmostEqual(pooled_payload["returns"]["total"], -0.02)
+        self.assertEqual(pooled_payload["source"], "writer_book.json")
 
         missing = subprocess.run(
             [sys.executable, PATH, fixture("writer_book.json"), "--start-equity", "10"],
@@ -477,6 +501,41 @@ class ChallengerRevisionTests(unittest.TestCase):
         self.assertNotIn("# Tear sheet: F*[x]", md)
         self.assertIn("SO\\_L", md)
         self.assertEqual(tear.escape_md("a_b"), "a\\_b")
+
+
+class RoundTwoRevisionTests(unittest.TestCase):
+    def test_open_only_trades_falls_through_to_closed(self):
+        payload = tear.load_payload(fixture("open_trades_with_closed.json"))
+        self.assertEqual([t["id"] for t in payload["trades"]], ["c1", "c2"])
+        result = tear.build_tearsheet(payload)
+        self.assertEqual(result["trades"]["count"], 2)
+        self.assertAlmostEqual(result["equity"]["end"], 10.3)
+
+    def test_book_drops_unlabeled_stale_and_cancelled(self):
+        payload = tear.merge_inputs(
+            fixture("unlabeled_and_stale.json"), book="F", start_equity=10.0
+        )
+        result = tear.build_tearsheet(payload)
+        self.assertEqual(result["trades"]["count"], 1)
+        self.assertAlmostEqual(result["trades"]["net_pnl"], 0.2)
+        self.assertEqual(result["book"], "F")
+
+    def test_unrecognized_books_wrapper_fails_closed(self):
+        with self.assertRaises(ValueError):
+            tear.load_payload(fixture("books_wrapper.json"))
+        proc = subprocess.run(
+            [sys.executable, PATH, fixture("books_wrapper.json")],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("unrecognized books wrapper", proc.stderr)
+
+    def test_source_is_basename_only(self):
+        result = load("mixed.json")
+        self.assertEqual(result["source"], "mixed.json")
+        self.assertNotIn(os.sep, result["source"])
 
 
 if __name__ == "__main__":

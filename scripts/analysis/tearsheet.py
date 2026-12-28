@@ -173,16 +173,21 @@ def normalize_equity_points(rows):
     return out
 
 
+def _closed_status(row):
+    """Keep unlabeled rows and explicit closed rows. Drop open/stale/cancelled."""
+    status = str(row.get("status") or "").strip().lower()
+    return status in ("", "closed")
+
+
 def normalize_trades(rows, book=None):
     """Closed trades with pnl and/or pct. Optional book filter."""
     trades = []
     for index, row in enumerate(rows or []):
         if not isinstance(row, dict):
             continue
-        if book is not None and row.get("book") not in (None, book):
+        if book is not None and row.get("book") != book:
             continue
-        status = str(row.get("status") or "").lower()
-        if status == "open":
+        if not _closed_status(row):
             continue
         pnl = _first_number(row, PNL_KEYS)
         pct = _first_number(row, PCT_KEYS)
@@ -217,15 +222,24 @@ def _csv_looks_like_fills(rows):
 
 
 def lots_from_fills(rows, book=None, ticket_size=None):
-    """Closed lots from append-only trades.csv. Partial sells stay one lot."""
+    """Closed lots from append-only trades.csv. Partial sells stay one lot.
+
+    Returns (trades, info) where info counts skipped refill rows and lots
+    that never reached a full close.
+    """
     lots = defaultdict(list)
     built = []
     ticket = _finite(ticket_size)
+    skipped_refill = 0
     for index, row in enumerate(rows or []):
         action = str(row.get("action") or "").strip().lower()
+        row_book = (row.get("book") or "").strip()
+        if action == "refill":
+            if book is None or row_book == book:
+                skipped_refill += 1
+            continue
         if action not in ("buy", "sell"):
             continue
-        row_book = row.get("book") or ""
         if book is not None and row_book != book:
             continue
         mint = row.get("mint") or row.get("symbol") or ""
@@ -277,7 +291,19 @@ def lots_from_fills(rows, book=None, ticket_size=None):
                 }
             )
     built.sort(key=lambda t: (t["stamp"] or datetime.min.replace(tzinfo=timezone.utc), t["index"]))
-    return built
+    open_partial = 0
+    open_lots = 0
+    for pending in lots.values():
+        for lot in pending:
+            open_lots += 1
+            if lot.get("frac", 0) > 0:
+                open_partial += 1
+    info = {
+        "skipped_refill": skipped_refill,
+        "open_lots": open_lots,
+        "open_partial_lots": open_partial,
+    }
+    return built, info
 
 
 def reconstruct_equity(start_equity, trades, start_at=None):
@@ -339,39 +365,67 @@ def load_equity_file(path):
     raise ValueError(f"{path}: expected an equity list, JSON object, or JSONL")
 
 
-def load_trades_file(path, book=None, ticket_size=None):
-    if path.endswith(".csv"):
-        rows = _read_csv(path)
-        if _csv_looks_like_fills(rows):
-            return lots_from_fills(rows, book=book, ticket_size=ticket_size)
-        return normalize_trades(rows, book=book)
-    if path.endswith(".jsonl"):
-        return normalize_trades(_read_jsonl(path), book=book)
-    data = _read_json(path)
-    if isinstance(data, list):
-        return normalize_trades(data, book=book)
-    if isinstance(data, dict):
-        trades_rows = data.get("trades")
-        closed_rows = data.get("closed")
-        if isinstance(trades_rows, list) and trades_rows:
-            return normalize_trades(trades_rows, book=book)
-        if isinstance(closed_rows, list):
-            return normalize_trades(closed_rows, book=book)
-        if isinstance(trades_rows, list):
-            return []
-    raise ValueError(f"{path}: expected a trade list, paper book, CSV, or JSONL")
-
-
-def _trades_from_book(data, book=None):
-    trades_rows = data.get("trades")
-    closed_rows = data.get("closed")
+def _select_closed_trades(trades_rows, closed_rows, book=None):
+    """Prefer closed trades. Fall through when trades[] yields no closed rows."""
     if isinstance(trades_rows, list) and trades_rows:
-        return normalize_trades(trades_rows, book=book)
+        trades = normalize_trades(trades_rows, book=book)
+        if trades:
+            return trades
+        if isinstance(closed_rows, list) and closed_rows:
+            return normalize_trades(closed_rows, book=book)
+        return []
     if isinstance(closed_rows, list):
         return normalize_trades(closed_rows, book=book)
     if isinstance(trades_rows, list):
         return []
     return []
+
+
+def load_trades_file(path, book=None, ticket_size=None):
+    trades, _info = load_trades_file_with_info(path, book=book, ticket_size=ticket_size)
+    return trades
+
+
+def load_trades_file_with_info(path, book=None, ticket_size=None):
+    info = {"skipped_refill": 0, "open_lots": 0, "open_partial_lots": 0}
+    if path.endswith(".csv"):
+        rows = _read_csv(path)
+        if _csv_looks_like_fills(rows):
+            return lots_from_fills(rows, book=book, ticket_size=ticket_size)
+        return normalize_trades(rows, book=book), info
+    if path.endswith(".jsonl"):
+        return normalize_trades(_read_jsonl(path), book=book), info
+    data = _read_json(path)
+    if isinstance(data, list):
+        return normalize_trades(data, book=book), info
+    if isinstance(data, dict):
+        _reject_unrecognized_books_wrapper(data, path)
+        return _select_closed_trades(data.get("trades"), data.get("closed"), book=book), info
+    raise ValueError(f"{path}: expected a trade list, paper book, CSV, or JSONL")
+
+
+def _trades_from_book(data, book=None):
+    return _select_closed_trades(data.get("trades"), data.get("closed"), book=book)
+
+
+def _reject_unrecognized_books_wrapper(data, path):
+    if not isinstance(data.get("books"), dict):
+        return
+    usable = False
+    if isinstance(data.get("closed"), list) or isinstance(data.get("trades"), list):
+        usable = True
+    if isinstance(data.get("equity"), list) or isinstance(data.get("open"), list):
+        usable = True
+    if data.get("schema_version") is not None:
+        usable = True
+    if not usable:
+        raise ValueError(f"{path}: unrecognized books wrapper")
+
+
+def source_basename(path):
+    if not path:
+        return None
+    return os.path.basename(path)
 
 
 def _start_at_for(data, trades):
@@ -402,17 +456,20 @@ def distinct_books(trades):
 def load_payload(path, book=None):
     """Load a combined fixture, paper book, equity file, trades.csv, or JSONL."""
     if path.endswith(".csv"):
-        trades = load_trades_file(path, book=book)
+        trades, csv_info = load_trades_file_with_info(path, book=book)
         return {
             "book": book,
             "unit": None,
             "start_equity": None,
             "equity": [],
             "trades": trades,
-            "source": path,
+            "source": source_basename(path),
             "reconstructed_equity": False,
             "ticket_size": None,
             "spacing": "trade",
+            "csv_skipped_refill": csv_info.get("skipped_refill", 0),
+            "csv_open_lots": csv_info.get("open_lots", 0),
+            "csv_open_partial_lots": csv_info.get("open_partial_lots", 0),
         }
 
     if path.endswith(".jsonl"):
@@ -424,10 +481,11 @@ def load_payload(path, book=None):
                 "start_equity": None,
                 "equity": normalize_equity_points(rows),
                 "trades": [],
-                "source": path,
+                "source": source_basename(path),
                 "reconstructed_equity": False,
                 "ticket_size": None,
                 "spacing": "mark",
+                "supplied_equity": True,
             }
         return {
             "book": book,
@@ -435,7 +493,7 @@ def load_payload(path, book=None):
             "start_equity": None,
             "equity": [],
             "trades": normalize_trades(rows, book=book),
-            "source": path,
+            "source": source_basename(path),
             "reconstructed_equity": False,
             "ticket_size": None,
             "spacing": "trade",
@@ -450,7 +508,7 @@ def load_payload(path, book=None):
                 "start_equity": None,
                 "equity": normalize_equity_points(data),
                 "trades": [],
-                "source": path,
+                "source": source_basename(path),
                 "reconstructed_equity": False,
                 "ticket_size": None,
                 "spacing": "mark",
@@ -461,13 +519,14 @@ def load_payload(path, book=None):
             "start_equity": None,
             "equity": [],
             "trades": normalize_trades(data, book=book),
-            "source": path,
+            "source": source_basename(path),
             "reconstructed_equity": False,
             "ticket_size": None,
             "spacing": "trade",
         }
     if not isinstance(data, dict):
         raise ValueError(f"{path}: expected a JSON object or list")
+    _reject_unrecognized_books_wrapper(data, path)
 
     trades = _trades_from_book(data, book=book)
     equity_rows = data.get("equity")
@@ -492,13 +551,15 @@ def load_payload(path, book=None):
         "start_equity": start_equity,
         "equity": equity,
         "trades": trades,
-        "source": path,
+        "source": source_basename(path),
         "reconstructed_equity": reconstructed,
         "desk": data.get("desk"),
         "ticket_size": ticket_size,
         "spacing": spacing,
         "generated_at": data.get("generated_at"),
         "start_at": data.get("start_at"),
+        "books_wrapper": data.get("books") if isinstance(data.get("books"), dict) else None,
+        "supplied_equity": bool(equity) and not reconstructed,
     }
 
 
@@ -513,6 +574,16 @@ def apply_start_equity(payload, start_equity=None):
     ):
         raise ValueError("start_equity mismatch between input and --start-equity")
     start = cli_start if cli_start is not None else json_start
+    if payload.get("pool") and start is not None:
+        n_books = len(payload.get("pooled_books") or [])
+        if n_books < 1:
+            n_books = 1
+        payload["per_book_start_equity"] = start
+        payload["start_equity_scope"] = "per-book"
+        start = start * n_books
+        payload["pooled_start_equity"] = start
+    elif start is not None:
+        payload["start_equity_scope"] = "single-book"
     points = list(payload.get("equity") or [])
     if points and start is not None:
         first = points[0]["equity"]
@@ -535,29 +606,52 @@ def apply_start_equity(payload, start_equity=None):
     return payload
 
 
+def _wrapper_book_names(payload):
+    wrapper = payload.get("books_wrapper")
+    if isinstance(wrapper, dict):
+        return [name for name in wrapper.keys() if name]
+    label = payload.get("book")
+    if isinstance(label, str) and "," in label:
+        return [part.strip() for part in label.split(",") if part.strip()]
+    return []
+
+
 def resolve_book_scope(payload, book=None, pool=False):
     """Require --book or --pool when more than one book is present."""
     if book and pool:
         raise ValueError("pass --book or --pool, not both")
     names = distinct_books(payload.get("trades") or [])
+    wrapper_names = _wrapper_book_names(payload)
     source_label = payload.get("book")
     multi_label = isinstance(source_label, str) and "," in source_label
+    multi = len(names) > 1 or multi_label or len(wrapper_names) > 1
+    supplied_equity = bool(payload.get("supplied_equity")) and not payload.get(
+        "reconstructed_equity"
+    )
     if book:
         payload["trades"] = [
             trade
             for trade in (payload.get("trades") or [])
-            if trade.get("book") in (None, book)
+            if trade.get("book") == book
         ]
         payload["book"] = book
-        if payload.get("reconstructed_equity") or not payload.get("equity"):
+        if supplied_equity and multi:
+            payload["ignored_combined_equity"] = True
+            payload["equity"] = []
+            payload["reconstructed_equity"] = False
+            payload["supplied_equity"] = False
+            payload["start_equity"] = None
+        elif payload.get("reconstructed_equity") or not payload.get("equity"):
             payload["equity"] = []
             payload["reconstructed_equity"] = False
         return payload
     if pool:
+        pooled = names or wrapper_names
         payload["book"] = "pooled"
-        payload["pooled_books"] = names
+        payload["pooled_books"] = pooled
+        payload["pool"] = True
         return payload
-    if len(names) > 1 or multi_label:
+    if multi:
         raise ValueError("multiple books present; pass --book or --pool")
     if names and not payload.get("book"):
         payload["book"] = names[0]
@@ -1004,9 +1098,34 @@ def build_tearsheet(payload, periods_per_year=None, rf=0.0):
             "Equity reconstructed from closed-trade PnL. Open marks are excluded."
         )
     if payload.get("pooled_books"):
+        names = ", ".join(payload.get("pooled_books") or [])
+        per_book = payload.get("per_book_start_equity")
+        pooled_start = payload.get("pooled_start_equity") or start_equity
         notes.append(
-            "Pooled books: " + ", ".join(payload.get("pooled_books") or []) + "."
+            "Pooled books: "
+            + names
+            + ". --start-equity is per-book"
+            + (
+                f" ({per_book}); pooled total start equity {pooled_start}."
+                if per_book is not None
+                else "."
+            )
         )
+    if payload.get("ignored_combined_equity"):
+        notes.append(
+            "Ignored the combined equity series for --book and reconstructed from that book's closed trades."
+        )
+    skipped_refill = int(payload.get("csv_skipped_refill") or 0)
+    if skipped_refill:
+        notes.append(f"Skipped {skipped_refill} cash refill row(s) in trades.csv.")
+    open_partial = int(payload.get("csv_open_partial_lots") or 0)
+    open_lots = int(payload.get("csv_open_lots") or 0)
+    if open_partial:
+        notes.append(
+            f"{open_partial} trades.csv lot(s) have partial sells and never reached a full close."
+        )
+    elif open_lots:
+        notes.append(f"{open_lots} trades.csv lot(s) are still open and were excluded.")
     if not points:
         notes.append("No equity series. Return, drawdown, Sharpe, and Sortino are unavailable.")
         if start_equity is None and trades:
@@ -1091,8 +1210,15 @@ def build_tearsheet(payload, periods_per_year=None, rf=0.0):
         "book": payload.get("book"),
         "desk": payload.get("desk"),
         "unit": payload.get("unit"),
-        "source": payload.get("source"),
+        "source": source_basename(payload.get("source")),
         "read_only": True,
+        "start_equity_scope": payload.get("start_equity_scope"),
+        "per_book_start_equity": payload.get("per_book_start_equity"),
+        "pooled_start_equity": payload.get("pooled_start_equity"),
+        "pooled_books": payload.get("pooled_books"),
+        "csv_skipped_refill": int(payload.get("csv_skipped_refill") or 0),
+        "csv_open_lots": int(payload.get("csv_open_lots") or 0),
+        "csv_open_partial_lots": int(payload.get("csv_open_partial_lots") or 0),
         "window": window,
         "equity": {
             "points": len(points),
@@ -1181,6 +1307,7 @@ def render_markdown(result):
         f"- Window length: {_fmt_num(window.get('days'), 2)} days",
         f"- Equity points: {equity.get('points', 0)}",
         f"- Start equity: {_fmt_num(equity.get('start'))} {unit}",
+        f"- Start equity scope: {escape_md(result.get('start_equity_scope') or 'n/a')}",
         f"- End equity: {_fmt_num(equity.get('end'))} {unit}",
         f"- Closed trades: {trades.get('count', 0)}",
         "",
@@ -1247,10 +1374,11 @@ def merge_inputs(
         "start_equity": None,
         "equity": [],
         "trades": [],
-        "source": primary,
+        "source": source_basename(primary),
         "reconstructed_equity": False,
         "ticket_size": None,
         "spacing": "mark",
+        "supplied_equity": False,
     }
     if primary:
         payload = load_payload(primary, book=None)
@@ -1258,16 +1386,43 @@ def merge_inputs(
     if equity_path:
         payload["equity"] = load_equity_file(equity_path)
         payload["reconstructed_equity"] = False
+        payload["supplied_equity"] = True
         payload["spacing"] = "mark"
         if payload["equity"] and payload.get("start_equity") is None:
             payload["start_equity"] = payload["equity"][0]["equity"]
+        if not payload.get("source"):
+            payload["source"] = source_basename(equity_path)
     if trades_path:
-        payload["trades"] = load_trades_file(
+        trades, csv_info = load_trades_file_with_info(
             trades_path, book=None, ticket_size=ticket_size
         )
+        payload["trades"] = trades
+        payload["csv_skipped_refill"] = csv_info.get("skipped_refill", 0)
+        payload["csv_open_lots"] = csv_info.get("open_lots", 0)
+        payload["csv_open_partial_lots"] = csv_info.get("open_partial_lots", 0)
         if not payload.get("equity"):
             payload["spacing"] = "trade"
+        if not payload.get("source"):
+            payload["source"] = source_basename(trades_path)
     payload = resolve_book_scope(payload, book=book, pool=pool)
+    csv_path = None
+    if primary and str(primary).endswith(".csv"):
+        csv_path = primary
+    elif trades_path and str(trades_path).endswith(".csv"):
+        csv_path = trades_path
+    if csv_path:
+        trades, csv_info = load_trades_file_with_info(
+            csv_path, book=book, ticket_size=payload.get("ticket_size")
+        )
+        if book:
+            payload["trades"] = trades
+        payload["csv_skipped_refill"] = csv_info.get("skipped_refill", 0)
+        payload["csv_open_lots"] = csv_info.get("open_lots", 0)
+        payload["csv_open_partial_lots"] = csv_info.get("open_partial_lots", 0)
+    if payload.get("ignored_combined_equity") and start_equity is None:
+        raise ValueError(
+            "--book cannot use a combined equity series; pass --start-equity to reconstruct that book's trades"
+        )
     payload = apply_start_equity(payload, start_equity=start_equity)
     if book:
         payload["book"] = book
@@ -1297,13 +1452,15 @@ def main(argv=None):
     parser.add_argument(
         "--pool",
         action="store_true",
-        help="Explicitly pool every book in a multi-book input",
+        help="Explicitly pool every book. --start-equity stays per-book and is multiplied by the pooled book count.",
     )
     parser.add_argument(
         "--start-equity",
+        "--per-book-start-equity",
+        dest="start_equity",
         type=float,
         default=None,
-        help="Starting equity for a writer-shaped book or trades.csv",
+        help="Per-book starting equity. With --pool this is multiplied by the number of pooled books.",
     )
     parser.add_argument("--periods-per-year", type=float, default=None)
     parser.add_argument("--rf", type=float, default=0.0, help="Annual risk-free rate")
