@@ -1,0 +1,658 @@
+"""Offline swap-parser quality scorer. No network, no writes, no schedule.
+
+Compares parsed swap records with raw pre/post token balance deltas and
+prints a per-DEX summary: match, missed, wrong_amount, wrong_direction.
+A match is a parse whose signed legs agree with the balance deltas within
+tolerance. Direction is judged from those signed legs, so an equivalent
+description of the same flows still matches.
+
+  python3 tools/swap_score.py FIXTURE [FIXTURE ...]
+      [--rel-tol DECIMAL] [--abs-tol DECIMAL] [--dust-raw N]
+      [--json | --table]
+
+Fixtures are JSON or JSONL of synthetic cases. Exit status is 0 when every
+scored case matches, 1 when any scored case is missed, wrong, or spurious,
+and 2 when a fixture cannot be read.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
+
+OUTCOMES = (
+    "match",
+    "missed",
+    "wrong_amount",
+    "wrong_direction",
+    "spurious",
+    "unscored",
+)
+_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious"})
+_CASE_KEYS = frozenset(
+    {"id", "dex", "owner", "pre", "post", "parsed", "rel_tol", "abs_tol", "dust_raw"}
+)
+_FILE_KEYS = frozenset({"cases", "rel_tol", "abs_tol", "dust_raw"})
+_BALANCE_KEYS = frozenset({"mint", "raw", "decimals", "owner"})
+_PARSED_KEYS = frozenset(
+    {"direction", "mint", "token_amount", "quote_mint", "quote_amount"}
+)
+_BUY = frozenset({"buy", "b"})
+_SELL = frozenset({"sell", "s"})
+
+
+class ScoreError(ValueError):
+    """A fixture or flag the scorer cannot use."""
+
+
+@dataclass(frozen=True)
+class CaseScore:
+    id: str
+    dex: str
+    outcome: str
+    reason: str
+
+
+@dataclass
+class DexTotals:
+    dex: str
+    match: int = 0
+    missed: int = 0
+    wrong_amount: int = 0
+    wrong_direction: int = 0
+    spurious: int = 0
+    unscored: int = 0
+
+    @property
+    def scored(self) -> int:
+        return (
+            self.match
+            + self.missed
+            + self.wrong_amount
+            + self.wrong_direction
+            + self.spurious
+        )
+
+    def add(self, outcome: str) -> None:
+        if outcome not in OUTCOMES:
+            raise ScoreError(f"unknown outcome {outcome}")
+        setattr(self, outcome, getattr(self, outcome) + 1)
+
+    def as_dict(self) -> dict:
+        return {
+            "dex": self.dex,
+            "scored": self.scored,
+            "match": self.match,
+            "missed": self.missed,
+            "wrong_amount": self.wrong_amount,
+            "wrong_direction": self.wrong_direction,
+            "spurious": self.spurious,
+            "unscored": self.unscored,
+        }
+
+
+@dataclass
+class ScoreReport:
+    cases: list[CaseScore] = field(default_factory=list)
+    dexes: list[DexTotals] = field(default_factory=list)
+    total: DexTotals = field(default_factory=lambda: DexTotals("TOTAL"))
+    rel_tol: str = "0"
+    abs_tol: str = "0"
+    dust_raw: int = 0
+
+    def failing(self) -> bool:
+        return any(case.outcome in _FAILING for case in self.cases)
+
+    def as_dict(self) -> dict:
+        return {
+            "rel_tol": self.rel_tol,
+            "abs_tol": self.abs_tol,
+            "dust_raw": self.dust_raw,
+            "dexes": [row.as_dict() for row in self.dexes],
+            "total": self.total.as_dict(),
+            "cases": [
+                {
+                    "id": case.id,
+                    "dex": case.dex,
+                    "outcome": case.outcome,
+                    "reason": case.reason,
+                }
+                for case in self.cases
+            ],
+        }
+
+
+@dataclass(frozen=True)
+class LoadedCase:
+    record: dict
+    rel_tol: Decimal
+    abs_tol: Decimal
+    dust_raw: int
+
+
+def _decimal(value, field: str) -> Decimal:
+    if isinstance(value, bool) or value is None:
+        raise ScoreError(f"{field} is not a decimal")
+    if isinstance(value, int):
+        return Decimal(value)
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ScoreError(f"{field} is not a decimal")
+        return value
+    if isinstance(value, float):
+        return Decimal(str(value))
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            raise ScoreError(f"{field} is not a decimal")
+        try:
+            out = Decimal(text)
+        except InvalidOperation as exc:
+            raise ScoreError(f"{field} is not a decimal") from exc
+        if not out.is_finite():
+            raise ScoreError(f"{field} is not a decimal")
+        return out
+    raise ScoreError(f"{field} is not a decimal")
+
+
+def _nonneg_decimal(value, field: str) -> Decimal:
+    out = _decimal(value, field)
+    if out < 0:
+        raise ScoreError(f"{field} must be >= 0")
+    return out
+
+
+def _raw_int(value, field: str) -> int:
+    if isinstance(value, bool) or value is None:
+        raise ScoreError(f"{field} is not an integer")
+    if isinstance(value, int):
+        if value < 0:
+            raise ScoreError(f"{field} must be >= 0")
+        return value
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    raise ScoreError(f"{field} is not an integer")
+
+
+def _decimals(value, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ScoreError(f"{field} must be a non-negative integer")
+    return value
+
+
+def _dust(value, field: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ScoreError(f"{field} must be a non-negative integer")
+    return value
+
+
+def _text(value, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ScoreError(f"{field} must be a non-empty string")
+    return value.strip()
+
+
+def _direction(value) -> str:
+    if not isinstance(value, str):
+        raise ScoreError("parsed.direction must be buy or sell")
+    key = value.strip().lower()
+    if key in _BUY:
+        return "buy"
+    if key in _SELL:
+        return "sell"
+    raise ScoreError("parsed.direction must be buy or sell")
+
+
+def _human(raw: int, decimals: int) -> Decimal:
+    return Decimal(raw).scaleb(-decimals)
+
+
+def _close(got: Decimal, expected: Decimal, rel_tol: Decimal, abs_tol: Decimal) -> bool:
+    diff = abs(got - expected)
+    limit = abs_tol
+    if rel_tol:
+        limit = max(limit, rel_tol * abs(expected))
+    return diff <= limit
+
+
+def _check_keys(row: dict, allowed: frozenset[str], label: str) -> None:
+    extra = set(row) - allowed
+    if extra:
+        names = ", ".join(sorted(extra))
+        raise ScoreError(f"{label}: unknown field {names}")
+
+
+def _validate_balances(rows, label: str) -> list[dict]:
+    if not isinstance(rows, list):
+        raise ScoreError(f"{label} must be a list")
+    out = []
+    for index, row in enumerate(rows):
+        where = f"{label}[{index}]"
+        if not isinstance(row, dict):
+            raise ScoreError(f"{where} must be an object")
+        _check_keys(row, _BALANCE_KEYS, where)
+        mint = _text(row.get("mint"), f"{where}.mint")
+        raw = _raw_int(row.get("raw"), f"{where}.raw")
+        decimals = _decimals(row.get("decimals"), f"{where}.decimals")
+        owner = row.get("owner")
+        if owner is not None:
+            owner = _text(owner, f"{where}.owner")
+        out.append({"mint": mint, "raw": raw, "decimals": decimals, "owner": owner})
+    return out
+
+
+def _validate_parsed(parsed, label: str):
+    if parsed is None:
+        return None
+    if not isinstance(parsed, dict):
+        raise ScoreError(f"{label}.parsed must be an object or null")
+    _check_keys(parsed, _PARSED_KEYS, f"{label}.parsed")
+    missing = [key for key in _PARSED_KEYS if key not in parsed]
+    if missing:
+        raise ScoreError(f"{label}.parsed missing {', '.join(missing)}")
+    mint = _text(parsed.get("mint"), f"{label}.parsed.mint")
+    quote_mint = _text(parsed.get("quote_mint"), f"{label}.parsed.quote_mint")
+    if mint == quote_mint:
+        raise ScoreError(f"{label}.parsed mint and quote_mint must differ")
+    token_amount = _nonneg_decimal(parsed.get("token_amount"), f"{label}.parsed.token_amount")
+    quote_amount = _nonneg_decimal(parsed.get("quote_amount"), f"{label}.parsed.quote_amount")
+    return {
+        "direction": _direction(parsed.get("direction")),
+        "mint": mint,
+        "token_amount": token_amount,
+        "quote_mint": quote_mint,
+        "quote_amount": quote_amount,
+    }
+
+
+def validate_case(record: dict) -> dict:
+    if not isinstance(record, dict):
+        raise ScoreError("case must be an object")
+    _check_keys(record, _CASE_KEYS, "case")
+    case_id = _text(record.get("id"), "case.id")
+    dex = _text(record.get("dex"), f"{case_id}.dex")
+    if dex.upper() == "TOTAL":
+        raise ScoreError(f"{case_id}.dex cannot be TOTAL")
+    owner = _text(record.get("owner"), f"{case_id}.owner")
+    if "pre" not in record or "post" not in record:
+        raise ScoreError(f"{case_id} needs pre and post balances")
+    if "parsed" not in record:
+        raise ScoreError(f"{case_id} needs parsed (object or null)")
+    out = {
+        "id": case_id,
+        "dex": dex,
+        "owner": owner,
+        "pre": _validate_balances(record.get("pre"), f"{case_id}.pre"),
+        "post": _validate_balances(record.get("post"), f"{case_id}.post"),
+        "parsed": _validate_parsed(record.get("parsed"), case_id),
+    }
+    if "rel_tol" in record:
+        out["rel_tol"] = _nonneg_decimal(record.get("rel_tol"), f"{case_id}.rel_tol")
+    if "abs_tol" in record:
+        out["abs_tol"] = _nonneg_decimal(record.get("abs_tol"), f"{case_id}.abs_tol")
+    if "dust_raw" in record:
+        out["dust_raw"] = _dust(record.get("dust_raw"), f"{case_id}.dust_raw")
+    return out
+
+
+def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
+    """Signed raw deltas for the case owner, after dust is dropped."""
+    pre: dict[str, int] = {}
+    post: dict[str, int] = {}
+    decimals: dict[str, int] = {}
+    for side, bucket in (("pre", pre), ("post", post)):
+        for row in case[side]:
+            owner = row["owner"] if row["owner"] is not None else case["owner"]
+            if owner != case["owner"]:
+                continue
+            mint = row["mint"]
+            if mint in decimals and decimals[mint] != row["decimals"]:
+                raise ScoreError(f"{case['id']}: decimals disagree for {mint}")
+            decimals[mint] = row["decimals"]
+            bucket[mint] = bucket.get(mint, 0) + row["raw"]
+    legs: dict[str, tuple[int, int]] = {}
+    for mint in set(pre) | set(post):
+        delta = post.get(mint, 0) - pre.get(mint, 0)
+        if delta == 0 or abs(delta) <= dust_raw:
+            continue
+        legs[mint] = (delta, decimals[mint])
+    return legs
+
+
+def expected_flows(case: dict, dust_raw: int) -> dict[str, Decimal] | None:
+    """Human signed deltas when the owner has exactly one asset in and one out."""
+    legs = _balance_legs(case, dust_raw)
+    if len(legs) != 2:
+        return None
+    signs = [delta > 0 for delta, _decimals in legs.values()]
+    if signs.count(True) != 1:
+        return None
+    return {mint: _human(delta, decimals) for mint, (delta, decimals) in legs.items()}
+
+
+def parsed_flows(parsed: dict) -> dict[str, Decimal]:
+    token = parsed["token_amount"]
+    quote = parsed["quote_amount"]
+    if parsed["direction"] == "buy":
+        return {parsed["mint"]: token, parsed["quote_mint"]: -quote}
+    return {parsed["mint"]: -token, parsed["quote_mint"]: quote}
+
+
+def score_case(
+    record: dict,
+    *,
+    rel_tol: Decimal = Decimal(0),
+    abs_tol: Decimal = Decimal(0),
+    dust_raw: int = 0,
+) -> CaseScore:
+    case = validate_case(record)
+    case_rel = case.get("rel_tol", rel_tol)
+    case_abs = case.get("abs_tol", abs_tol)
+    case_dust = case.get("dust_raw", dust_raw)
+    expected = expected_flows(case, case_dust)
+    parsed = case["parsed"]
+    if expected is None:
+        if parsed is None:
+            return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
+        return CaseScore(case["id"], case["dex"], "spurious", "not_a_swap")
+    if parsed is None:
+        return CaseScore(case["id"], case["dex"], "missed", "no_parse")
+    flows = parsed_flows(parsed)
+    if set(flows) != set(expected):
+        return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
+    for mint, exp in expected.items():
+        got = flows[mint]
+        if exp != 0 and got != 0 and (exp > 0) != (got > 0):
+            return CaseScore(case["id"], case["dex"], "wrong_direction", "sign")
+    failed = [
+        mint
+        for mint, exp in expected.items()
+        if not _close(flows[mint], exp, case_rel, case_abs)
+    ]
+    if failed:
+        token_failed = parsed["mint"] in failed
+        quote_failed = parsed["quote_mint"] in failed
+        if token_failed and quote_failed:
+            reason = "both"
+        elif token_failed:
+            reason = "token"
+        elif quote_failed:
+            reason = "quote"
+        else:
+            reason = "amount"
+        return CaseScore(case["id"], case["dex"], "wrong_amount", reason)
+    return CaseScore(case["id"], case["dex"], "match", "")
+
+
+def _parse_json_text(text: str, name: str):
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ScoreError(f"{name}: fixture is not valid JSON") from exc
+
+
+def _cases_from_payload(payload, name: str) -> tuple[list, dict]:
+    defaults: dict = {}
+    if isinstance(payload, list):
+        return payload, defaults
+    if not isinstance(payload, dict):
+        raise ScoreError(f"{name}: fixture must be an object or a list")
+    _check_keys(payload, _FILE_KEYS, name)
+    if "cases" not in payload:
+        raise ScoreError(f"{name}: fixture object needs cases")
+    if not isinstance(payload["cases"], list):
+        raise ScoreError(f"{name}: cases must be a list")
+    if "rel_tol" in payload:
+        defaults["rel_tol"] = _nonneg_decimal(payload["rel_tol"], f"{name}.rel_tol")
+    if "abs_tol" in payload:
+        defaults["abs_tol"] = _nonneg_decimal(payload["abs_tol"], f"{name}.abs_tol")
+    if "dust_raw" in payload:
+        defaults["dust_raw"] = _dust(payload["dust_raw"], f"{name}.dust_raw")
+    return payload["cases"], defaults
+
+
+def load_fixture(
+    path: Path,
+    *,
+    rel_tol: Decimal | None = None,
+    abs_tol: Decimal | None = None,
+    dust_raw: int | None = None,
+) -> list[LoadedCase]:
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ScoreError(f"{path.name}: cannot read fixture") from exc
+    name = path.name
+    if path.suffix == ".jsonl":
+        rows = []
+        for index, line in enumerate(text.splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise ScoreError(f"{name}: line {index} is not valid JSON") from exc
+        payload, file_defaults = rows, {}
+    else:
+        payload, file_defaults = _cases_from_payload(_parse_json_text(text, name), name)
+
+    run_rel = Decimal(0) if rel_tol is None else rel_tol
+    run_abs = Decimal(0) if abs_tol is None else abs_tol
+    run_dust = 0 if dust_raw is None else dust_raw
+    if rel_tol is None and "rel_tol" in file_defaults:
+        run_rel = file_defaults["rel_tol"]
+    if abs_tol is None and "abs_tol" in file_defaults:
+        run_abs = file_defaults["abs_tol"]
+    if dust_raw is None and "dust_raw" in file_defaults:
+        run_dust = file_defaults["dust_raw"]
+
+    loaded: list[LoadedCase] = []
+    for raw in payload:
+        case = validate_case(raw)
+        loaded.append(
+            LoadedCase(
+                record=case,
+                rel_tol=case.get("rel_tol", run_rel),
+                abs_tol=case.get("abs_tol", run_abs),
+                dust_raw=case.get("dust_raw", run_dust),
+            )
+        )
+    return loaded
+
+
+def score_loaded(cases: list[LoadedCase]) -> ScoreReport:
+    seen: set[str] = set()
+    scored: list[CaseScore] = []
+    by_dex: dict[str, DexTotals] = {}
+    total = DexTotals("TOTAL")
+    for item in cases:
+        case_id = item.record["id"]
+        if case_id in seen:
+            raise ScoreError(f"duplicate case id {case_id}")
+        seen.add(case_id)
+        verdict = score_case(
+            item.record,
+            rel_tol=item.rel_tol,
+            abs_tol=item.abs_tol,
+            dust_raw=item.dust_raw,
+        )
+        scored.append(verdict)
+        bucket = by_dex.setdefault(verdict.dex, DexTotals(verdict.dex))
+        bucket.add(verdict.outcome)
+        total.add(verdict.outcome)
+    dexes = [by_dex[name] for name in sorted(by_dex)]
+    return ScoreReport(cases=scored, dexes=dexes, total=total)
+
+
+def score_records(
+    records: list[dict],
+    *,
+    rel_tol: Decimal = Decimal(0),
+    abs_tol: Decimal = Decimal(0),
+    dust_raw: int = 0,
+) -> ScoreReport:
+    loaded = [
+        LoadedCase(
+            record=validate_case(record),
+            rel_tol=_nonneg_decimal(record["rel_tol"], "rel_tol") if "rel_tol" in record else rel_tol,
+            abs_tol=_nonneg_decimal(record["abs_tol"], "abs_tol") if "abs_tol" in record else abs_tol,
+            dust_raw=_dust(record["dust_raw"], "dust_raw") if "dust_raw" in record else dust_raw,
+        )
+        for record in records
+    ]
+    report = score_loaded(loaded)
+    report.rel_tol = format(rel_tol, "f")
+    report.abs_tol = format(abs_tol, "f")
+    report.dust_raw = dust_raw
+    return report
+
+
+def _shared_tol(values: list[Decimal], override: Decimal | None) -> str:
+    if override is not None:
+        return format(override, "f")
+    uniq = set(values)
+    if not uniq:
+        return "0"
+    if len(uniq) == 1:
+        return format(next(iter(uniq)), "f")
+    return "mixed"
+
+
+def score_paths(
+    paths: list[Path],
+    *,
+    rel_tol: Decimal | None = None,
+    abs_tol: Decimal | None = None,
+    dust_raw: int | None = None,
+) -> ScoreReport:
+    loaded: list[LoadedCase] = []
+    for path in paths:
+        loaded.extend(
+            load_fixture(path, rel_tol=rel_tol, abs_tol=abs_tol, dust_raw=dust_raw)
+        )
+    report = score_loaded(loaded)
+    report.rel_tol = _shared_tol([item.rel_tol for item in loaded], rel_tol)
+    report.abs_tol = _shared_tol([item.abs_tol for item in loaded], abs_tol)
+    dust_values = {item.dust_raw for item in loaded}
+    if dust_raw is not None:
+        report.dust_raw = dust_raw
+    elif len(dust_values) == 1:
+        report.dust_raw = next(iter(dust_values))
+    else:
+        report.dust_raw = 0
+    return report
+
+
+def format_table(report: ScoreReport) -> str:
+    headers = [
+        "dex",
+        "scored",
+        "match",
+        "missed",
+        "wrong_amount",
+        "wrong_direction",
+        "spurious",
+    ]
+    rows = []
+    for item in report.dexes:
+        rows.append(
+            [
+                item.dex,
+                str(item.scored),
+                str(item.match),
+                str(item.missed),
+                str(item.wrong_amount),
+                str(item.wrong_direction),
+                str(item.spurious),
+            ]
+        )
+    total = report.total
+    rows.append(
+        [
+            "TOTAL",
+            str(total.scored),
+            str(total.match),
+            str(total.missed),
+            str(total.wrong_amount),
+            str(total.wrong_direction),
+            str(total.spurious),
+        ]
+    )
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(cell))
+
+    def _line(cells: list[str]) -> str:
+        parts = [cells[0].ljust(widths[0])]
+        for index in range(1, len(cells)):
+            parts.append(cells[index].rjust(widths[index]))
+        return "  ".join(parts)
+
+    lines = [_line(headers)]
+    lines.extend(_line(row) for row in rows)
+    return "\n".join(lines)
+
+
+def format_json(report: ScoreReport) -> str:
+    return json.dumps(report.as_dict(), indent=2, sort_keys=False)
+
+
+def render(report: ScoreReport, *, table: bool = True, as_json: bool = True) -> str:
+    parts = []
+    if table:
+        parts.append(format_table(report))
+    if as_json:
+        parts.append(format_json(report))
+    if not parts:
+        return ""
+    return "\n\n".join(parts) + "\n"
+
+
+def _flag_decimal(value: str | None, field: str) -> Decimal | None:
+    if value is None:
+        return None
+    return _nonneg_decimal(value, field)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Score parsed swaps against raw balance deltas. Offline."
+    )
+    parser.add_argument("fixtures", nargs="+", type=Path)
+    parser.add_argument("--rel-tol", default=None, help="relative amount tolerance; default 0")
+    parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0")
+    parser.add_argument("--dust-raw", type=int, default=None, help="drop legs at or below this raw size")
+    parser.add_argument("--json", action="store_true", help="print JSON")
+    parser.add_argument("--table", action="store_true", help="print the human-readable table")
+    args = parser.parse_args(argv)
+    try:
+        rel_tol = _flag_decimal(args.rel_tol, "--rel-tol")
+        abs_tol = _flag_decimal(args.abs_tol, "--abs-tol")
+        if args.dust_raw is not None and args.dust_raw < 0:
+            raise ScoreError("--dust-raw must be >= 0")
+        report = score_paths(
+            args.fixtures,
+            rel_tol=rel_tol,
+            abs_tol=abs_tol,
+            dust_raw=args.dust_raw,
+        )
+    except ScoreError as exc:
+        print(f"swap-score: {exc}", file=sys.stderr)
+        return 2
+    table = True
+    as_json = True
+    if args.json and not args.table:
+        table = False
+    if args.table and not args.json:
+        as_json = False
+    sys.stdout.write(render(report, table=table, as_json=as_json))
+    return 1 if report.failing() else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

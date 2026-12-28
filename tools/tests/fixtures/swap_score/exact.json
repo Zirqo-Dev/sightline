@@ -1,0 +1,90 @@
+{
+  "cases": [
+    {
+      "id": "exact-buy",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "exact-sell",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "SELL",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "exact-summed-accounts",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "500000000", "decimals": 9, "owner": "acct-1"},
+        {"mint": "mint-alpha", "raw": "1000000", "decimals": 6, "owner": "acct-1"},
+        {"mint": "mint-alpha", "raw": "500000", "decimals": 6, "owner": "acct-1"},
+        {"mint": "quote-sol", "raw": "8000000000", "decimals": 9, "owner": "pool-vault"},
+        {"mint": "mint-alpha", "raw": "9000000", "decimals": 6, "owner": "pool-vault"}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "400000000", "decimals": 9, "owner": "acct-1"},
+        {"mint": "mint-alpha", "raw": "2000000", "decimals": 6, "owner": "acct-1"},
+        {"mint": "mint-alpha", "raw": "1500000", "decimals": 6, "owner": "acct-1"},
+        {"mint": "quote-sol", "raw": "8100000000", "decimals": 9, "owner": "pool-vault"},
+        {"mint": "mint-alpha", "raw": "7000000", "decimals": 6, "owner": "pool-vault"}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "exact-equivalent-sell-label",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "sell",
+        "mint": "quote-sol",
+        "token_amount": "0.1",
+        "quote_mint": "mint-alpha",
+        "quote_amount": "2.5"
+      }
+    }
+  ]
+}

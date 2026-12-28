@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "missed-buy",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "750000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "4000000", "decimals": 6}
+      ],
+      "parsed": null
+    },
+    {
+      "id": "missed-sell",
+      "dex": "pool-b",
+      "owner": "acct-2",
+      "pre": [
+        {"mint": "quote-usdc", "raw": "20000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "8000000", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-usdc", "raw": "23000000", "decimals": 6},
+        {"mint": "mint-beta", "raw": "5000000", "decimals": 6}
+      ],
+      "parsed": null
+    }
+  ]
+}

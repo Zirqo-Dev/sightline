@@ -1,0 +1,38 @@
+{
+  "cases": [
+    {
+      "id": "liquidity-not-scored",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "1000000", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "1500000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2000000", "decimals": 6}
+      ],
+      "parsed": null
+    },
+    {
+      "id": "liquidity-parsed-as-swap",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "1000000", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "1500000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2000000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "sell",
+        "mint": "mint-alpha",
+        "token_amount": "1",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.5"
+      }
+    }
+  ]
+}
