@@ -1,11 +1,11 @@
 {
- "at": "2026-12-28T07:12:31Z",
+ "at": "2026-12-28T09:12:57Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14386164,
+ "height": 14387151,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 8826.410127,
+ "ada_balance": 5826.075429,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -22266,28 +22266,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T13:00:53Z",
-   "tx_short": "a0ff4d1c37",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "a0ff4d1c37#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T13:00:53Z",
-   "tx_short": "79b25f394c",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 71690000,
-   "ada_leg": 71.69,
-   "counterparty_tag": null,
-   "order_ref_short": "79b25f394c#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-23T13:00:53Z",
    "tx_short": "56fb148050",
@@ -53971,6 +53949,24 @@
    "qty": null,
    "ada_leg": 500.167349,
    "counterparty_tag": "w-68022115"
+  },
+  {
+   "time": "2026-12-28T08:36:58Z",
+   "tx_short": "fa0252c5a1",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 2000.167349,
+   "counterparty_tag": "w-bedecd95"
+  },
+  {
+   "time": "2026-12-28T09:09:12Z",
+   "tx_short": "4964bd5f40",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.167349,
+   "counterparty_tag": "w-5ab96256"
   }
  ],
  "capped": false,
@@ -53981,7 +53977,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
