@@ -7,6 +7,10 @@ These modules reimplement published methods. They do not install or import
 or otherwise approved research series. Do not point this package at live or
 embargoed desk data, and do not open LST files.
 
+SPD-150 methods are implemented here. Published-example reference checks for
+DSR, PSR, PBO/CSCV, and purged K-fold are verified in the unit tests. The
+`ml4t/diagnostic` comparison has not been run. SPD-153 is not complete.
+
 ## What is here
 
 | Function | Role |
@@ -22,17 +26,28 @@ Published worked examples used as reference checks:
 * DSR paper numerical example: SR0 ≈ 0.1132, DSR ≈ 0.9004 at N=100
 * PSR paper MinTRL example: 59.895 observations at 95% confidence
 
+## Conventions
+
+* `psr_from_returns` computes the Sharpe ratio with sample standard deviation (`ddof=1`). Skewness and kurtosis use population moments (divide by n).
+* `dsr_from_trials` uses the raw trial count: one trial per supplied return series. It does not estimate an effective trial count from cross-trial correlation.
+* `probability_of_backtest_overfitting` drops trailing rows when T is not divisible by the CSCV block count S, keeping the leading `T - (T % S)` rows.
+
+Bad inputs fail closed. Non-finite scalars, a constant return series, `SR <= benchmark` in MinTRL, and Pearson kurtosis below `1 + skew**2` raise `ValueError`.
+
 ## Manual comparison with ml4t/diagnostic
 
-`ml4t_compare_manual.py` is **manual only**. CI does not import it or run it.
-A developer who has installed `ml4t/diagnostic` locally can run:
+`ml4t_compare_manual.py` is **manual only**. CI does not import it as a library
+dependency. A developer who has installed `ml4t/diagnostic` locally can run,
+from the repository root:
 
 ```bash
-python3 tools/overfit/ml4t_compare_manual.py
+python3 -m tools.overfit.ml4t_compare_manual
 ```
 
 The script compares DSR and PBO on the synthetic fixture under
-`tools/tests/fixtures/overfit/`. It does not read desk data.
+`tools/tests/fixtures/overfit/`. It does not read desk data. If
+`ml4t/diagnostic` is not installed, the command prints a skip message and
+exits 0. That skip is not an SPD-153 completion.
 
 ## Tests
 

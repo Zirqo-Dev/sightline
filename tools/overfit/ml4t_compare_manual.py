@@ -9,12 +9,16 @@ This script:
 * does not open LST files
 * is not a CI dependency
 
-Usage (local, optional):
+Usage (local, optional), from the repository root:
+
+    python3 -m tools.overfit.ml4t_compare_manual
+
+Direct file invocation also works:
 
     python3 tools/overfit/ml4t_compare_manual.py
 
 If ml4t/diagnostic is not installed, the script prints a skip message and
-exits 0. CI installs only jsonschema and must not run this file.
+exits 0. A skip is not an SPD-153 completion. CI installs only jsonschema.
 """
 
 from __future__ import annotations
@@ -25,6 +29,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "tools" / "tests" / "fixtures" / "overfit" / "ml4t_compare_synth.json"
+
+
+def _ensure_repo_root_on_path() -> None:
+    root = str(ROOT)
+    if root not in sys.path:
+        sys.path.insert(0, root)
 
 
 def _load_fixture() -> dict:
@@ -95,7 +105,9 @@ def _ml4t_pbo(module, trials, n_splits: int):
 
 
 def main() -> int:
+    _ensure_repo_root_on_path()
     print("MANUAL ONLY: ml4t/diagnostic comparison. Not a CI job.")
+    print("SPD-153 ml4t/diagnostic comparison is not complete until that library is installed and compared.")
     payload = _load_fixture()
     ours = _sightline_outputs(payload)
     print(f"Sightline DSR: {ours['dsr']:.6f}")

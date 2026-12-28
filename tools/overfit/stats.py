@@ -18,6 +18,18 @@ Formulas
 Sharpe ratios used here are per observation (not annualized). Skewness is the
 third standardized moment. Kurtosis is Pearson kurtosis (Normal = 3), not
 excess kurtosis.
+
+Conventions
+-----------
+* ``psr_from_returns`` computes the Sharpe ratio with sample standard
+  deviation (``ddof=1``). Skewness and kurtosis use population moments
+  (divide by n).
+* ``dsr_from_trials`` uses the raw trial count: one trial per supplied
+  return series. It does not estimate an effective trial count from
+  cross-trial correlation.
+* ``probability_of_backtest_overfitting`` drops trailing rows when T is
+  not divisible by the CSCV block count S, keeping the leading
+  ``T - (T % S)`` rows.
 """
 
 from __future__ import annotations
@@ -41,6 +53,31 @@ def _as_floats(values: Sequence[float]) -> list[float]:
     return out
 
 
+def _finite_float(value: float, name: str) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
+
+
+def _finite_int(value: int, name: str) -> int:
+    number = _finite_float(value, name)
+    if number != int(number):
+        raise ValueError(f"{name} must be an integer")
+    return int(number)
+
+
+def _validate_pearson_moments(skew: float, kurtosis: float) -> tuple[float, float]:
+    skew = _finite_float(skew, "skew")
+    kurtosis = _finite_float(kurtosis, "kurtosis")
+    if kurtosis < 1.0 + skew * skew:
+        raise ValueError("kurtosis must be Pearson kurtosis and satisfy kurtosis >= 1 + skew**2")
+    return skew, kurtosis
+
+
 def mean(values: Sequence[float]) -> float:
     xs = _as_floats(values)
     return sum(xs) / len(xs)
@@ -55,7 +92,12 @@ def sample_stdev(values: Sequence[float]) -> float:
 
 
 def sharpe_ratio(returns: Sequence[float], *, ddof: int = 1) -> float:
-    """Per-observation Sharpe ratio: mean / stdev. Risk-free rate is 0."""
+    """Per-observation Sharpe ratio: mean / stdev. Risk-free rate is 0.
+
+    Default ``ddof=1`` uses the sample standard deviation. A constant series
+    has zero variance, so the Sharpe ratio is undefined and this raises
+    ``ValueError``.
+    """
     xs = _as_floats(returns)
     if len(xs) < 2:
         raise ValueError("Sharpe ratio needs at least 2 observations")
@@ -65,9 +107,7 @@ def sharpe_ratio(returns: Sequence[float], *, ddof: int = 1) -> float:
     denom = len(xs) - ddof
     var = sum((x - mu) ** 2 for x in xs) / denom
     if var == 0.0:
-        if mu == 0.0:
-            return 0.0
-        return math.copysign(math.inf, mu)
+        raise ValueError("Sharpe ratio is undefined for a constant return series")
     return mu / math.sqrt(var)
 
 
@@ -85,7 +125,7 @@ def standardized_moments(returns: Sequence[float]) -> tuple[float, float, float,
     centered = [x - mu for x in xs]
     m2 = sum(c * c for c in centered) / n
     if m2 == 0.0:
-        return mu, 0.0, 0.0, 3.0
+        raise ValueError("moments are undefined for a constant return series")
     m3 = sum(c ** 3 for c in centered) / n
     m4 = sum(c ** 4 for c in centered) / n
     sigma = math.sqrt(m2)
@@ -113,17 +153,30 @@ def probabilistic_sharpe_ratio(
     ``sr`` and ``sr_benchmark`` are per observation. ``n_obs`` may be fractional
     when checking a published MinTRL figure.
     """
+    sr = _finite_float(sr, "sr")
+    sr_benchmark = _finite_float(sr_benchmark, "sr_benchmark")
+    n_obs = _finite_float(n_obs, "n_obs")
+    skew, kurtosis = _validate_pearson_moments(skew, kurtosis)
     if n_obs <= 1:
         raise ValueError("PSR needs more than 1 observation")
     denom = _psr_denominator(sr, skew, kurtosis)
     z = (sr - sr_benchmark) * math.sqrt(n_obs - 1.0) / denom
-    return _NORM.cdf(z)
+    result = _NORM.cdf(z)
+    if not math.isfinite(result):
+        raise ValueError("PSR result is not finite")
+    return result
 
 
 def psr_from_returns(returns: Sequence[float], sr_benchmark: float = 0.0) -> float:
-    """PSR of a return series against ``sr_benchmark`` (per observation)."""
+    """PSR of a return series against ``sr_benchmark`` (per observation).
+
+    The Sharpe ratio uses sample standard deviation (``ddof=1``). Skewness
+    and Pearson kurtosis use population moments (divide by n). A constant
+    series raises ``ValueError``.
+    """
     xs = _as_floats(returns)
-    sr = sharpe_ratio(xs)
+    sr_benchmark = _finite_float(sr_benchmark, "sr_benchmark")
+    sr = sharpe_ratio(xs, ddof=1)
     _mu, _sigma, skew, kurt = standardized_moments(xs)
     return probabilistic_sharpe_ratio(sr, sr_benchmark, len(xs), skew, kurt)
 
@@ -135,16 +188,27 @@ def min_track_record_length(
     kurtosis: float,
     confidence: float = 0.95,
 ) -> float:
-    """Minimum observations needed for PSR(SR*) to reach ``confidence``."""
+    """Minimum observations needed for PSR(SR*) to reach ``confidence``.
+
+    ``sr`` must be strictly greater than ``sr_benchmark``. A non-finite input,
+    or Pearson kurtosis below ``1 + skew**2``, raises ``ValueError``.
+    """
+    sr = _finite_float(sr, "sr")
+    sr_benchmark = _finite_float(sr_benchmark, "sr_benchmark")
+    skew, kurtosis = _validate_pearson_moments(skew, kurtosis)
+    confidence = _finite_float(confidence, "confidence")
     if not 0.0 < confidence < 1.0:
         raise ValueError("confidence must be in (0, 1)")
-    if sr == sr_benchmark:
-        raise ValueError("MinTRL is undefined when SR equals the benchmark")
+    if sr <= sr_benchmark:
+        raise ValueError("MinTRL requires SR strictly above the benchmark")
     z = _NORM.inv_cdf(confidence)
     factor = 1.0 - skew * sr + ((kurtosis - 1.0) / 4.0) * sr * sr
     if factor <= 0.0:
         raise ValueError("MinTRL variance term is not positive")
-    return 1.0 + factor * (z / (sr - sr_benchmark)) ** 2
+    result = 1.0 + factor * (z / (sr - sr_benchmark)) ** 2
+    if not math.isfinite(result):
+        raise ValueError("MinTRL result is not finite")
+    return result
 
 
 def expected_max_sharpe(
@@ -157,6 +221,9 @@ def expected_max_sharpe(
     Under the no-skill null, ``mean_sr`` is 0. ``variance_sr`` is the variance of
     the trials' per-observation Sharpe ratios.
     """
+    n_trials = _finite_int(n_trials, "n_trials")
+    variance_sr = _finite_float(variance_sr, "variance_sr")
+    mean_sr = _finite_float(mean_sr, "mean_sr")
     if n_trials < 2:
         raise ValueError("expected maximum Sharpe needs at least 2 trials")
     if variance_sr < 0.0:
@@ -165,7 +232,10 @@ def expected_max_sharpe(
     max_z = (1.0 - gamma) * _NORM.inv_cdf(1.0 - 1.0 / n_trials) + gamma * _NORM.inv_cdf(
         1.0 - 1.0 / (n_trials * math.e)
     )
-    return mean_sr + math.sqrt(variance_sr) * max_z
+    result = mean_sr + math.sqrt(variance_sr) * max_z
+    if not math.isfinite(result):
+        raise ValueError("expected maximum Sharpe is not finite")
+    return result
 
 
 def deflated_sharpe_ratio(
@@ -178,6 +248,8 @@ def deflated_sharpe_ratio(
     mean_sr: float = 0.0,
 ) -> float:
     """DSR: PSR evaluated at the expected maximum Sharpe under multiple testing."""
+    sr = _finite_float(sr, "sr")
+    n_obs = _finite_float(n_obs, "n_obs")
     sr0 = expected_max_sharpe(n_trials, variance_sr, mean_sr=mean_sr)
     return probabilistic_sharpe_ratio(sr, sr0, n_obs, skew, kurtosis)
 
@@ -190,6 +262,9 @@ def dsr_from_trials(
 
     ``trial_returns`` is a sequence of per-trial return series of equal length.
     The variance of Sharpe ratios is the sample variance across trials.
+    The trial count is the raw number of supplied series. This function does
+    not replace N with an effective trial count based on correlation.
+    Sharpe ratios use sample standard deviation (``ddof=1``).
     """
     if len(trial_returns) < 2:
         raise ValueError("DSR from trials needs at least 2 trials")
@@ -275,7 +350,11 @@ def probability_of_backtest_overfitting(
     Rank 1 is the worst OOS Sharpe and rank N is the best. Relative rank is
     rank / (N + 1). PBO is the share of combinations whose logit is <= 0,
     matching phi = integral of f(lambda) from -inf to 0.
+
+    If T is not divisible by S, the trailing ``T % S`` rows are dropped and
+    CSCV runs on the leading ``T - (T % S)`` rows.
     """
+    n_splits = _finite_int(n_splits, "n_splits")
     if n_splits < 2 or n_splits % 2 != 0:
         raise ValueError("n_splits must be an even integer >= 2")
     if not returns_matrix:
@@ -326,6 +405,8 @@ def probability_of_backtest_overfitting(
 
 
 def _fold_bounds(n_samples: int, n_splits: int) -> list[tuple[int, int]]:
+    n_samples = _finite_int(n_samples, "n_samples")
+    n_splits = _finite_int(n_splits, "n_splits")
     if n_splits < 2:
         raise ValueError("n_splits must be >= 2")
     if n_samples < n_splits:
@@ -356,21 +437,29 @@ class PurgedKFold:
         embargo: int | None = None,
         embargo_fraction: float = 0.0,
     ) -> None:
+        n_splits = _finite_int(n_splits, "n_splits")
+        embargo_fraction = _finite_float(embargo_fraction, "embargo_fraction")
         if n_splits < 2:
             raise ValueError("n_splits must be >= 2")
         if embargo_fraction < 0.0 or embargo_fraction >= 1.0:
             raise ValueError("embargo_fraction must be in [0, 1)")
-        if embargo is not None and embargo < 0:
-            raise ValueError("embargo cannot be negative")
+        if embargo is not None:
+            embargo = _finite_int(embargo, "embargo")
+            if embargo < 0:
+                raise ValueError("embargo cannot be negative")
+        cleaned_ends = None
+        if label_end is not None:
+            cleaned_ends = [_finite_int(v, "label_end") for v in label_end]
         self.n_splits = n_splits
-        self.label_end = None if label_end is None else [int(v) for v in label_end]
+        self.label_end = cleaned_ends
         self.embargo = embargo
-        self.embargo_fraction = float(embargo_fraction)
+        self.embargo_fraction = embargo_fraction
 
     def get_n_splits(self) -> int:
         return self.n_splits
 
     def split(self, n_samples: int) -> list[tuple[list[int], list[int]]]:
+        n_samples = _finite_int(n_samples, "n_samples")
         if self.label_end is None:
             label_end = list(range(n_samples))
         else:

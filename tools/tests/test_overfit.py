@@ -7,6 +7,8 @@ script is not imported or executed here.
 import ast
 import json
 import math
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -107,9 +109,15 @@ class PublishedReferences(unittest.TestCase):
         self.assertAlmostEqual(edge.pbo, fx["expected_edge_pbo"], delta=fx["tolerance"])
         self.assertTrue(all(logit > 0.0 for logit in edge.logits))
 
-        rows = [[0.01 if t % 2 == 0 else -0.005, 0.0] for t in range(32)]
+        rows = [[0.01 if t % 2 == 0 else -0.005, 0.002 if t % 3 == 0 else -0.001] for t in range(32)]
         wide = probability_of_backtest_overfitting(rows, n_splits=16)
         self.assertEqual(wide.n_combinations, fx["combination_count_s16"])
+
+        # Trailing rows that do not fill a block are dropped.
+        padded = fx["tiny_matrix"] + [[0.5, -0.5]]
+        dropped = probability_of_backtest_overfitting(padded, n_splits=fx["n_splits"])
+        self.assertEqual(dropped.n_obs, len(fx["tiny_matrix"]))
+        self.assertAlmostEqual(dropped.pbo, fx["expected_tiny_pbo"], delta=fx["tolerance"])
 
     def test_purged_kfold_worked_example(self):
         fx = _load("purged_kfold.json")
@@ -204,6 +212,66 @@ class SyntheticDiagnostics(unittest.TestCase):
         with self.assertRaises(ValueError):
             PurgedKFold(n_splits=1)
 
+    def test_nonfinite_scalars_raise(self):
+        nan = float("nan")
+        inf = float("inf")
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(nan, 0.0, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(0.1, inf, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(0.1, 0.0, nan, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.2, 0.1, nan, 3.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.2, 0.1, 0.0, inf)
+        with self.assertRaises(ValueError):
+            deflated_sharpe_ratio(0.1, 10, 0.0, 3.0, 10, nan)
+        with self.assertRaises(ValueError):
+            deflated_sharpe_ratio(inf, 10, 0.0, 3.0, 10, 0.01)
+        with self.assertRaises(ValueError):
+            probability_of_backtest_overfitting(
+                [[0.1, 0.0], [0.2, nan], [0.0, 0.1], [0.1, -0.1]],
+                n_splits=2,
+            )
+        with self.assertRaises(ValueError):
+            probability_of_backtest_overfitting(
+                [[0.1, 0.0], [0.2, 0.1], [0.0, 0.1], [0.1, -0.1]],
+                n_splits=inf,
+            )
+        with self.assertRaises(ValueError):
+            PurgedKFold(n_splits=2, embargo_fraction=nan)
+        with self.assertRaises(ValueError):
+            PurgedKFold(n_splits=2, embargo=inf)
+        with self.assertRaises(ValueError):
+            PurgedKFold(n_splits=2, label_end=[0, 1, nan, 3]).split(4)
+        with self.assertRaises(ValueError):
+            purged_kfold_splits(nan, 2)
+
+    def test_constant_nonzero_series_raises_for_psr_and_dsr(self):
+        constant = [0.01, 0.01, 0.01, 0.01, 0.01, 0.01]
+        with self.assertRaises(ValueError):
+            sharpe_ratio(constant)
+        with self.assertRaises(ValueError):
+            psr_from_returns(constant)
+        with self.assertRaises(ValueError):
+            dsr_from_trials([constant, [0.0, 0.01, -0.01, 0.02, -0.02, 0.005]])
+
+    def test_min_trl_requires_sr_above_benchmark(self):
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.1, 0.1, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.1, 0.2, 0.0, 3.0)
+
+    def test_rejects_kurtosis_below_pearson_bound(self):
+        # Excess kurtosis 0 is not Pearson kurtosis. Pearson Normal kurtosis is 3.
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(0.1, 0.0, 20, 0.0, 0.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.2, 0.0, 0.5, 1.0)
+        with self.assertRaises(ValueError):
+            deflated_sharpe_ratio(0.1, 20, -1.0, 1.5, 10, 0.01)
+
 
 class PackageBoundaries(unittest.TestCase):
     def test_package_does_not_import_manual_compare_or_third_party(self):
@@ -222,8 +290,29 @@ class PackageBoundaries(unittest.TestCase):
 
     def test_manual_script_is_documented_and_not_a_test_import(self):
         text = MANUAL_SCRIPT.read_text(encoding="utf-8")
+        readme = (ROOT / "tools" / "overfit" / "README.md").read_text(encoding="utf-8")
         self.assertIn("MANUAL ONLY", text)
-        self.assertIn("not run in CI", text)
+        self.assertIn("python3 -m tools.overfit.ml4t_compare_manual", text)
+        self.assertIn("python3 -m tools.overfit.ml4t_compare_manual", readme)
+        self.assertIn("SPD-153 is not complete", readme)
         self.assertTrue(MANUAL_SCRIPT.is_file())
-        # This test module must not import or execute the manual script.
         self.assertNotIn("ml4t_compare_manual", globals())
+
+    def test_documented_cli_invocation_exits_zero(self):
+        proc = subprocess.run(
+            [sys.executable, "-m", "tools.overfit.ml4t_compare_manual"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertIn("MANUAL ONLY", proc.stdout)
+        direct = subprocess.run(
+            [sys.executable, str(MANUAL_SCRIPT)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(direct.returncode, 0, msg=direct.stderr)
