@@ -356,6 +356,8 @@ class SwapScore(unittest.TestCase):
         self.assertEqual(report.total.wrong_direction, 0)
         self.assertEqual(report.total.extra_leg, 2)
         self.assertEqual(report.total.match, 0)
+        self.assertFalse(report.failing())
+        self.assertEqual(main([str(FIXTURES / "extra_legs.json"), "--json"]), 0)
 
     def test_fee_and_rent_bounds(self):
         case = {
@@ -385,7 +387,7 @@ class SwapScore(unittest.TestCase):
         case["fee_raw"] = -1
         with self.assertRaises(ScoreError):
             score_case(case)
-        case["fee_raw"] = 1_000_000_001
+        case["fee_raw"] = 10_000_001
         with self.assertRaises(ScoreError):
             score_case(case)
 
@@ -395,7 +397,8 @@ class SwapScore(unittest.TestCase):
 
     def test_abs_tol_cap(self):
         self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "1000000"]), 2)
-        self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "1"]), 0)
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "1"]), 2)
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "0.001"]), 0)
 
     def test_malformed_inputs_exit_2(self):
         import tempfile
@@ -441,6 +444,113 @@ class SwapScore(unittest.TestCase):
         dup = _run("dup.json", b'{"cases":[], "cases":[]}')
         self.assertEqual(dup.returncode, 2, dup.stderr)
         self.assertIn("duplicate", dup.stderr)
+
+        overflow = _run(
+            "overflow.json",
+            b"""{"cases":[{
+              "id":"overflow-amount","dex":"pool-a","owner":"acct-1",
+              "pre":[{"mint":"quote-sol","raw":"2","decimals":0},{"mint":"mint-alpha","raw":"0","decimals":0}],
+              "post":[{"mint":"quote-sol","raw":"1","decimals":0},{"mint":"mint-alpha","raw":"1","decimals":0}],
+              "parsed":{"direction":"buy","mint":"mint-alpha","token_amount":"1e999999999","quote_mint":"quote-sol","quote_amount":"1"}
+            }]}""",
+        )
+        self.assertEqual(overflow.returncode, 2, overflow.stderr)
+        self.assertNotIn("Traceback", overflow.stderr)
+        self.assertNotIn("Traceback", overflow.stdout)
+
+    def test_null_parse_with_extra_legs_is_missed(self):
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        mixed = root / "missed-plus-match.json"
+        mixed.write_text(
+            json.dumps(
+                {
+                    "cases": [
+                        {
+                            "id": "matched-buy",
+                            "dex": "pool-a",
+                            "owner": "acct-1",
+                            "pre": [
+                                {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                                {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+                            ],
+                            "post": [
+                                {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+                                {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+                            ],
+                            "parsed": {
+                                "direction": "buy",
+                                "mint": "mint-alpha",
+                                "token_amount": "2.5",
+                                "quote_mint": "quote-sol",
+                                "quote_amount": "0.1",
+                            },
+                        },
+                        {
+                            "id": "missed-buy-plus-airdrop",
+                            "dex": "pool-a",
+                            "owner": "acct-1",
+                            "pre": [
+                                {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                                {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+                                {"mint": "mint-airdrop", "raw": "0", "decimals": 0},
+                            ],
+                            "post": [
+                                {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+                                {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+                                {"mint": "mint-airdrop", "raw": "3", "decimals": 0},
+                            ],
+                            "parsed": None,
+                        },
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        report = score_paths([mixed])
+        self.assertEqual(_outcomes(report)["matched-buy"], ("match", ""))
+        self.assertEqual(_outcomes(report)["missed-buy-plus-airdrop"], ("missed", "no_parse"))
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "swap_score.py"), str(mixed), "--json"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+
+        token_fee = root / "token-token-fee-null.json"
+        token_fee.write_text(
+            json.dumps(
+                {
+                    "cases": [
+                        {
+                            "id": "missed-token-token-fee",
+                            "dex": "pool-b",
+                            "owner": "acct-2",
+                            "pre": [
+                                {"mint": "mint-alpha", "raw": "5000000", "decimals": 6},
+                                {"mint": "mint-beta", "raw": "0", "decimals": 6},
+                                {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                            ],
+                            "post": [
+                                {"mint": "mint-alpha", "raw": "2000000", "decimals": 6},
+                                {"mint": "mint-beta", "raw": "4000000", "decimals": 6},
+                                {"mint": "quote-sol", "raw": "999995000", "decimals": 9},
+                            ],
+                            "parsed": None,
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        fee_report = score_paths([token_fee])
+        self.assertEqual(_outcomes(fee_report)["missed-token-token-fee"], ("missed", "no_parse"))
+        self.assertTrue(fee_report.failing())
 
     def test_module_stays_offline(self):
         source = (ROOT / "tools" / "swap_score.py").read_text(encoding="utf-8")

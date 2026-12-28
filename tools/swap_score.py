@@ -17,27 +17,32 @@ Edge rules:
   When `parsed` is present, the swap legs are the two mints named in that
   parse, after fee, rent, and WSOL adjustment. Any other moving mint is
   `extra_leg`, never `wrong_direction`. Human units are not compared across
-  mints. When `parsed` is null, a miss requires exactly one inflow and one
-  outflow.
-  `fee_raw`, `rent_raw`, `wsol_mint`, and `failed` come from transaction
-  metadata. Omitting `fee_raw` or `rent_raw` treats them as 0, so a fee or
+  mints. When `parsed` is null and the moving legs include at least one inflow
+  and one outflow, the case is `missed`, even if extra legs are present.
+  `extra_leg` is a fixture-shape flag: the named swap legs matched, and
+  another unrelated leg also moved. It stays in the summary table and does
+  not fail the parser run.
+  `fee_raw`, `rent_raw`, `wsol_mint`, and `failed` are trusted
+  transaction-metadata fields. The scorer does not re-verify them against
+  the chain. Omitting `fee_raw` or `rent_raw` treats them as 0, so a fee or
   rent movement stays inside the SOL delta. Omitting `wsol_mint` uses
   `quote-wsol`. Omitting `failed` treats the transaction as successful.
   `fee_payer` must be set when a sponsor paid; if it is omitted, the owner
   is assumed to have paid and `fee_raw` plus `rent_raw` are added back.
-  `fee_raw` is an integer from 0 through 1000000000 lamports.
+  `fee_raw` is an integer from 0 through 10000000 lamports.
   `rent_raw` is an integer from -6117840 through 6117840 lamports, and its
   absolute value cannot exceed the raw SOL movement plus `fee_raw`.
   `rel_tol` must be between 0 and 0.01 inclusive.
-  `abs_tol` must be between 0 and 1 inclusive.
+  `abs_tol` must be between 0 and 0.001 inclusive.
 
   python3 tools/swap_score.py FIXTURE [FIXTURE ...]
       [--rel-tol DECIMAL] [--abs-tol DECIMAL] [--dust-raw N]
       [--json | --table]
 
 Fixtures are JSON or JSONL of synthetic cases. Exit status is 0 when every
-scored case matches, 1 when any scored case is missed, wrong, or spurious,
-or when the input scores zero cases, and 2 when a fixture cannot be read.
+scored case matches or is only an extra_leg fixture-shape flag, 1 when any
+scored case is missed, wrong, or spurious, or when the input scores zero
+cases, and 2 when a fixture cannot be read.
 """
 
 from __future__ import annotations
@@ -46,7 +51,7 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, DecimalException, InvalidOperation
 from pathlib import Path
 
 OUTCOMES = (
@@ -58,7 +63,7 @@ OUTCOMES = (
     "extra_leg",
     "unscored",
 )
-_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious", "extra_leg"})
+_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious"})
 _CASE_KEYS = frozenset(
     {
         "id",
@@ -86,8 +91,8 @@ _PARSED_KEYS = frozenset(
 _BUY = frozenset({"buy", "b"})
 _SELL = frozenset({"sell", "s"})
 MAX_REL_TOL = Decimal("0.01")
-MAX_ABS_TOL = Decimal("1")
-MAX_FEE_RAW = 1_000_000_000
+MAX_ABS_TOL = Decimal("0.001")
+MAX_FEE_RAW = 10_000_000
 # Three token-account rent deposits of 2_039_280 lamports.
 MAX_RENT_RAW = 6_117_840
 DEFAULT_SOL_MINT = "quote-sol"
@@ -206,7 +211,7 @@ def _decimal(value, field: str) -> Decimal:
             raise ScoreError(f"{field} is not a decimal")
         try:
             out = Decimal(text)
-        except InvalidOperation as exc:
+        except (InvalidOperation, DecimalException) as exc:
             raise ScoreError(f"{field} is not a decimal") from exc
         if not out.is_finite():
             raise ScoreError(f"{field} is not a decimal")
@@ -574,7 +579,7 @@ def score_case(
             incoming = [mint for mint, amount in human.items() if amount > 0]
             outgoing = [mint for mint, amount in human.items() if amount < 0]
             if incoming and outgoing:
-                return CaseScore(case["id"], case["dex"], "unscored", "ambiguous_legs")
+                return CaseScore(case["id"], case["dex"], "missed", "no_parse")
             return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
         return CaseScore(case["id"], case["dex"], "missed", "no_parse")
     try:
@@ -913,7 +918,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("fixtures", nargs="+", type=Path)
     parser.add_argument("--rel-tol", default=None, help="relative amount tolerance; default 0, max 0.01")
-    parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0, max 1")
+    parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0, max 0.001")
     parser.add_argument("--dust-raw", type=int, default=None, help="drop legs at or below this raw size")
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--table", action="store_true", help="print the human-readable table")
@@ -932,7 +937,7 @@ def main(argv: list[str] | None = None) -> int:
     except ScoreError as exc:
         print(f"swap-score: {exc}", file=sys.stderr)
         return 2
-    except (UnicodeDecodeError, RecursionError, ValueError, json.JSONDecodeError) as exc:
+    except (UnicodeDecodeError, RecursionError, ValueError, json.JSONDecodeError, DecimalException) as exc:
         print(f"swap-score: fixture cannot be read ({type(exc).__name__})", file=sys.stderr)
         return 2
     table = True
