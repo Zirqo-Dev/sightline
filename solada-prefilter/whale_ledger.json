@@ -1,11 +1,11 @@
 {
- "at": "2026-12-28T13:12:38Z",
+ "at": "2026-12-28T15:12:13Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14387235,
+ "height": 14388177,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 8257.258799,
+ "ada_balance": 7256.924101,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -22289,29 +22289,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T13:01:32Z",
-   "tx_short": "e17916d0fa",
-   "kind": "order_fill",
-   "token": "WJB",
-   "qty": 5179709,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "aa58c0ab92#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-23T13:01:32Z",
-   "tx_short": "dfe8cf6617",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "dfe8cf6617#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-23T13:01:52Z",
    "tx_short": "26f9d666b3",
@@ -53986,6 +53963,24 @@
    "ada_leg": 370.940845,
    "counterparty_tag": null,
    "order_status": "filled_untracked"
+  },
+  {
+   "time": "2026-12-28T13:38:10Z",
+   "tx_short": "cf30976329",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 500.167349,
+   "counterparty_tag": "w-033f72dc"
+  },
+  {
+   "time": "2026-12-28T15:00:34Z",
+   "tx_short": "79dfc9dd03",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 500.167349,
+   "counterparty_tag": "w-91522796"
   }
  ],
  "capped": false,
@@ -53996,7 +53991,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
