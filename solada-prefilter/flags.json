@@ -1,148 +1,9 @@
 {
- "at": "2026-12-28T09:11:49Z",
+ "at": "2026-12-28T11:11:41Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [
-  {
-   "kind": "coordinated_buys",
-   "ticker": "TAPP",
-   "wallets": [
-    "w-391e7b1c",
-    "w-3fb1ce12",
-    "w-4bb8fb3e",
-    "w-79620ea4",
-    "w-8e93e725",
-    "w-c467d74a",
-    "w-d10e8aa2",
-    "w-e25bdf9b",
-    "w-eaba9ff6",
-    "w-f1af2243"
-   ],
-   "window_s": 120,
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "fresh_wallet_swarm",
-   "ticker": "TAPP",
-   "wallets": [
-    "w-4bb8fb3e",
-    "w-8e93e725",
-    "w-c467d74a",
-    "w-e25bdf9b"
-   ],
-   "max_age_blocks": 4320,
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-391e7b1c",
-   "launches": [
-    "MOOOOOON",
-    "NYX",
-    "QPET",
-    "QUAD",
-    "RACCONI",
-    "SCAT",
-    "SHHH",
-    "STAR",
-    "SYROP",
-    "TAPP"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-3fb1ce12",
-   "launches": [
-    "ADALEG",
-    "ANT",
-    "CHAODANO",
-    "GIBSON",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-79620ea4",
-   "launches": [
-    "MOOOOOON",
-    "NYX",
-    "OLLIE",
-    "QPET",
-    "QUAD",
-    "SCAT",
-    "SHHH",
-    "STAR",
-    "SYROP",
-    "TAPP"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-a4d32739",
-   "launches": [
-    "CHEERS",
-    "NYX"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-eaba9ff6",
-   "launches": [
-    "ADALEG",
-    "ANT",
-    "CHAODANO",
-    "GIBSON",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-f1af2243",
-   "launches": [
-    "ANT",
-    "CHAODANO",
-    "DEBO",
-    "GIBSON",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "CHEERS",
-   "wallet": "w-a4d32739",
-   "tags": [],
-   "at": "2026-12-28T09:11:49Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "TAPP",
-   "wallet": "w-4bb8fb3e",
-   "tags": [],
-   "at": "2026-12-28T09:11:49Z"
-  }
- ],
+ "new": [],
  "recent": [
   {
    "kind": "sniper_full_exit",
@@ -3580,8 +3441,7 @@
   }
  ],
  "api_calls": {
-  "blockfrost": 2,
-  "koios": 9
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
