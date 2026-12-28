@@ -1,5 +1,5 @@
 {
- "at": "2026-12-27T23:12:22Z",
+ "at": "2026-12-28T01:12:35Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,22 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-5129c21f",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 662.57,
-   "qty": 558155,
-   "qty_basis": "raw",
-   "tx_short": "a766366b41",
-   "time": "2026-12-25T00:05:31Z",
-   "window_ada": 2775.18,
-   "pool_pct": 34.6,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-5129c21f",
    "ticker": "SOLADA",
@@ -88,24 +72,35 @@
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
    "next_hop": null
+  },
+  {
+   "tag": "m-5129c21f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 982.57,
+   "qty": 786350,
+   "qty_basis": "raw",
+   "tx_short": "b4588ea49e",
+   "time": "2026-12-27T23:40:08Z",
+   "window_ada": 982.57,
+   "pool_pct": 12.3,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
   }
  ],
  "units_scanned": 12,
- "txs_read": 33,
+ "txs_read": 29,
  "capped": [],
  "coverage": {
-  "CLOVE": {
-   "read": 3,
-   "complete": true,
-   "pages": 1
-  },
   "SOLADA": {
-   "read": 5,
+   "read": 12,
    "complete": true,
    "pages": 1
   },
   "BEAST": {
-   "read": 1,
+   "read": 0,
    "complete": true,
    "pages": 1
   },
@@ -130,7 +125,7 @@
    "pages": 1
   },
   "HIVE": {
-   "read": 1,
+   "read": 0,
    "complete": true,
    "pages": 1
   },
@@ -140,7 +135,7 @@
    "pages": 1
   },
   "COCK": {
-   "read": 15,
+   "read": 7,
    "complete": true,
    "pages": 1
   },
@@ -150,10 +145,15 @@
    "pages": 1
   },
   "BOLT": {
-   "read": 2,
+   "read": 3,
+   "complete": true,
+   "pages": 1
+  },
+  "CLOVE": {
+   "read": 1,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 25
+ "koios_calls": 22
 }
