@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "id": "buy-plus-zero-decimal-airdrop",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+        {"mint": "mint-airdrop", "raw": "0", "decimals": 0}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+        {"mint": "mint-airdrop", "raw": "3", "decimals": 0}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    },
+    {
+      "id": "buy-plus-outgoing-transfer",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "pre": [
+        {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+        {"mint": "mint-transfer", "raw": "80000000", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+        {"mint": "mint-transfer", "raw": "30000000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-sol",
+        "quote_amount": "0.1"
+      }
+    }
+  ]
+}

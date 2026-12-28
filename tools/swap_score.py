@@ -14,10 +14,22 @@ Edge rules:
   The owner SOL delta is restored by `fee_raw` and signed `rent_raw`
   (positive rent paid, negative rent refunded on account close) when the
   owner paid the fee. WSOL balances count toward the SOL leg.
-  After that adjustment, the swap is the largest absolute inflow and the
-  largest absolute outflow. Smaller leftover legs are remainders, including
-  a SOL fee movement on a token-to-token swap, and are not spurious.
+  When `parsed` is present, the swap legs are the two mints named in that
+  parse, after fee, rent, and WSOL adjustment. Any other moving mint is
+  `extra_leg`, never `wrong_direction`. Human units are not compared across
+  mints. When `parsed` is null, a miss requires exactly one inflow and one
+  outflow.
+  `fee_raw`, `rent_raw`, `wsol_mint`, and `failed` come from transaction
+  metadata. Omitting `fee_raw` or `rent_raw` treats them as 0, so a fee or
+  rent movement stays inside the SOL delta. Omitting `wsol_mint` uses
+  `quote-wsol`. Omitting `failed` treats the transaction as successful.
+  `fee_payer` must be set when a sponsor paid; if it is omitted, the owner
+  is assumed to have paid and `fee_raw` plus `rent_raw` are added back.
+  `fee_raw` is an integer from 0 through 1000000000 lamports.
+  `rent_raw` is an integer from -6117840 through 6117840 lamports, and its
+  absolute value cannot exceed the raw SOL movement plus `fee_raw`.
   `rel_tol` must be between 0 and 0.01 inclusive.
+  `abs_tol` must be between 0 and 1 inclusive.
 
   python3 tools/swap_score.py FIXTURE [FIXTURE ...]
       [--rel-tol DECIMAL] [--abs-tol DECIMAL] [--dust-raw N]
@@ -43,9 +55,10 @@ OUTCOMES = (
     "wrong_amount",
     "wrong_direction",
     "spurious",
+    "extra_leg",
     "unscored",
 )
-_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious"})
+_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious", "extra_leg"})
 _CASE_KEYS = frozenset(
     {
         "id",
@@ -73,6 +86,10 @@ _PARSED_KEYS = frozenset(
 _BUY = frozenset({"buy", "b"})
 _SELL = frozenset({"sell", "s"})
 MAX_REL_TOL = Decimal("0.01")
+MAX_ABS_TOL = Decimal("1")
+MAX_FEE_RAW = 1_000_000_000
+# Three token-account rent deposits of 2_039_280 lamports.
+MAX_RENT_RAW = 6_117_840
 DEFAULT_SOL_MINT = "quote-sol"
 DEFAULT_WSOL_MINT = "quote-wsol"
 _MAX_JSON_DEPTH = 64
@@ -98,6 +115,7 @@ class DexTotals:
     wrong_amount: int = 0
     wrong_direction: int = 0
     spurious: int = 0
+    extra_leg: int = 0
     unscored: int = 0
 
     @property
@@ -108,6 +126,7 @@ class DexTotals:
             + self.wrong_amount
             + self.wrong_direction
             + self.spurious
+            + self.extra_leg
         )
 
     def add(self, outcome: str) -> None:
@@ -124,6 +143,7 @@ class DexTotals:
             "wrong_amount": self.wrong_amount,
             "wrong_direction": self.wrong_direction,
             "spurious": self.spurious,
+            "extra_leg": self.extra_leg,
             "unscored": self.unscored,
         }
 
@@ -205,6 +225,27 @@ def _rel_tol(value, field: str) -> Decimal:
     out = _nonneg_decimal(value, field)
     if out > MAX_REL_TOL:
         raise ScoreError(f"{field} must be <= {MAX_REL_TOL}")
+    return out
+
+
+def _abs_tol(value, field: str) -> Decimal:
+    out = _nonneg_decimal(value, field)
+    if out > MAX_ABS_TOL:
+        raise ScoreError(f"{field} must be <= {MAX_ABS_TOL}")
+    return out
+
+
+def _fee_raw(value, field: str) -> int:
+    out = _raw_int(value, field)
+    if out > MAX_FEE_RAW:
+        raise ScoreError(f"{field} must be <= {MAX_FEE_RAW}")
+    return out
+
+
+def _rent_raw(value, field: str) -> int:
+    out = _signed_int(value, field)
+    if abs(out) > MAX_RENT_RAW:
+        raise ScoreError(f"{field} must be between -{MAX_RENT_RAW} and {MAX_RENT_RAW}")
     return out
 
 
@@ -386,8 +427,8 @@ def validate_case(record: dict) -> dict:
         "post": _validate_balances(record.get("post"), f"{case_id}.post"),
         "parsed": _validate_parsed(record.get("parsed"), case_id),
         "failed": failed,
-        "fee_raw": _raw_int(record.get("fee_raw", 0), f"{case_id}.fee_raw"),
-        "rent_raw": _signed_int(record.get("rent_raw", 0), f"{case_id}.rent_raw"),
+        "fee_raw": _fee_raw(record.get("fee_raw", 0), f"{case_id}.fee_raw"),
+        "rent_raw": _rent_raw(record.get("rent_raw", 0), f"{case_id}.rent_raw"),
         "sol_mint": _text(record.get("sol_mint", DEFAULT_SOL_MINT), f"{case_id}.sol_mint"),
         "wsol_mint": _text(record.get("wsol_mint", DEFAULT_WSOL_MINT), f"{case_id}.wsol_mint"),
     }
@@ -398,7 +439,7 @@ def validate_case(record: dict) -> dict:
     if "rel_tol" in record:
         out["rel_tol"] = _rel_tol(record.get("rel_tol"), f"{case_id}.rel_tol")
     if "abs_tol" in record:
-        out["abs_tol"] = _nonneg_decimal(record.get("abs_tol"), f"{case_id}.abs_tol")
+        out["abs_tol"] = _abs_tol(record.get("abs_tol"), f"{case_id}.abs_tol")
     if "dust_raw" in record:
         out["dust_raw"] = _dust(record.get("dust_raw"), f"{case_id}.dust_raw")
     return out
@@ -441,7 +482,12 @@ def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
         pre.pop(wsol, None)
         post.pop(wsol, None)
         decimals.pop(wsol, None)
+    raw_sol_delta = post.get(sol, 0) - pre.get(sol, 0)
     if case["fee_payer"] == case["owner"] and (case["fee_raw"] or case["rent_raw"]):
+        if sol not in decimals and wsol not in decimals:
+            raise ScoreError(f"{case['id']}: fee_raw or rent_raw needs a SOL or WSOL balance")
+        if abs(case["rent_raw"]) > abs(raw_sol_delta) + case["fee_raw"]:
+            raise ScoreError(f"{case['id']}: rent_raw is inconsistent with the SOL delta")
         if sol not in decimals:
             decimals[sol] = 9
         # Fee and rent paid by the owner made the SOL delta more negative.
@@ -460,19 +506,32 @@ def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
     return legs
 
 
-def expected_flows(case: dict, dust_raw: int) -> dict[str, Decimal] | None:
-    """Primary swap legs: largest absolute inflow and largest absolute outflow."""
+def _human_legs(case: dict, dust_raw: int) -> dict[str, Decimal]:
     legs = _balance_legs(case, dust_raw)
-    if len(legs) < 2:
-        return None
-    human = {mint: _human(delta, decimals) for mint, (delta, decimals) in legs.items()}
+    return {mint: _human(delta, decimals) for mint, (delta, decimals) in legs.items()}
+
+
+def expected_flows(case: dict, dust_raw: int) -> dict[str, Decimal] | None:
+    """Exactly one inflow and one outflow. Used when there is no parse to name the legs."""
+    human = _human_legs(case, dust_raw)
     incoming = [mint for mint, amount in human.items() if amount > 0]
     outgoing = [mint for mint, amount in human.items() if amount < 0]
-    if not incoming or not outgoing:
+    if len(incoming) != 1 or len(outgoing) != 1:
         return None
-    got = max(incoming, key=lambda mint: (abs(human[mint]), mint))
-    spent = max(outgoing, key=lambda mint: (abs(human[mint]), mint))
-    return {got: human[got], spent: human[spent]}
+    return {incoming[0]: human[incoming[0]], outgoing[0]: human[outgoing[0]]}
+
+
+def parsed_leg_flows(case: dict, parsed: dict, dust_raw: int) -> tuple[dict[str, Decimal], list[str]]:
+    """Deltas for the two mints named in the parse, plus any other moving mints."""
+    human = _human_legs(case, dust_raw)
+    mint = _canonical_mint(case, parsed["mint"])
+    quote_mint = _canonical_mint(case, parsed["quote_mint"])
+    named = {
+        mint: human.get(mint, Decimal(0)),
+        quote_mint: human.get(quote_mint, Decimal(0)),
+    }
+    extra = sorted(other for other in human if other not in named)
+    return named, extra
 
 
 def parsed_flows(parsed: dict, case: dict | None = None) -> dict[str, Decimal]:
@@ -499,7 +558,7 @@ def score_case(
 ) -> CaseScore:
     case = validate_case(record)
     case_rel = case.get("rel_tol", rel_tol)
-    case_abs = case.get("abs_tol", abs_tol)
+    case_abs = _abs_tol(case.get("abs_tol", abs_tol), "abs_tol")
     case_dust = case.get("dust_raw", dust_raw)
     if case_rel > MAX_REL_TOL:
         raise ScoreError("rel_tol must be <= 0.01")
@@ -508,33 +567,43 @@ def score_case(
         if parsed is None:
             return CaseScore(case["id"], case["dex"], "unscored", "failed_tx")
         return CaseScore(case["id"], case["dex"], "spurious", "failed_tx")
-    expected = expected_flows(case, case_dust)
-    if expected is None:
-        if parsed is None:
-            return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
-        return CaseScore(case["id"], case["dex"], "spurious", "not_a_swap")
     if parsed is None:
+        expected = expected_flows(case, case_dust)
+        if expected is None:
+            human = _human_legs(case, case_dust)
+            incoming = [mint for mint, amount in human.items() if amount > 0]
+            outgoing = [mint for mint, amount in human.items() if amount < 0]
+            if incoming and outgoing:
+                return CaseScore(case["id"], case["dex"], "unscored", "ambiguous_legs")
+            return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
         return CaseScore(case["id"], case["dex"], "missed", "no_parse")
     try:
         flows = parsed_flows(parsed, case)
     except ScoreError:
         return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
-    if set(flows) != set(expected):
+    expected, extra = parsed_leg_flows(case, parsed, case_dust)
+    named_in = [mint for mint, amount in expected.items() if amount > 0]
+    named_out = [mint for mint, amount in expected.items() if amount < 0]
+    if not named_in and not named_out:
+        return CaseScore(case["id"], case["dex"], "spurious", "not_a_swap")
+    if any(amount == 0 for amount in expected.values()):
         return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
+    if len(named_in) != 1 or len(named_out) != 1:
+        return CaseScore(case["id"], case["dex"], "spurious", "not_a_swap")
     for mint, exp in expected.items():
         got = flows[mint]
         if exp != 0 and got != 0 and (exp > 0) != (got > 0):
             return CaseScore(case["id"], case["dex"], "wrong_direction", "sign")
-    failed = [
+    failed_legs = [
         mint
         for mint, exp in expected.items()
         if not _close(flows[mint], exp, case_rel, case_abs)
     ]
-    if failed:
+    if failed_legs:
         canon_mint = _canonical_mint(case, parsed["mint"])
         canon_quote = _canonical_mint(case, parsed["quote_mint"])
-        token_failed = canon_mint in failed
-        quote_failed = canon_quote in failed
+        token_failed = canon_mint in failed_legs
+        quote_failed = canon_quote in failed_legs
         if token_failed and quote_failed:
             reason = "both"
         elif token_failed:
@@ -544,6 +613,8 @@ def score_case(
         else:
             reason = "amount"
         return CaseScore(case["id"], case["dex"], "wrong_amount", reason)
+    if extra:
+        return CaseScore(case["id"], case["dex"], "extra_leg", "extra_leg")
     return CaseScore(case["id"], case["dex"], "match", "")
 
 
@@ -606,7 +677,7 @@ def _cases_from_payload(payload, name: str) -> tuple[list, dict]:
     if "rel_tol" in payload:
         defaults["rel_tol"] = _rel_tol(payload["rel_tol"], f"{name}.rel_tol")
     if "abs_tol" in payload:
-        defaults["abs_tol"] = _nonneg_decimal(payload["abs_tol"], f"{name}.abs_tol")
+        defaults["abs_tol"] = _abs_tol(payload["abs_tol"], f"{name}.abs_tol")
     if "dust_raw" in payload:
         defaults["dust_raw"] = _dust(payload["dust_raw"], f"{name}.dust_raw")
     return payload["cases"], defaults
@@ -637,7 +708,7 @@ def load_fixture(
         payload, file_defaults = _cases_from_payload(_parse_json_text(text, name), name)
 
     run_rel = Decimal(0) if rel_tol is None else _rel_tol(rel_tol, "rel_tol")
-    run_abs = Decimal(0) if abs_tol is None else abs_tol
+    run_abs = Decimal(0) if abs_tol is None else _abs_tol(abs_tol, "abs_tol")
     run_dust = 0 if dust_raw is None else dust_raw
     if rel_tol is None and "rel_tol" in file_defaults:
         run_rel = file_defaults["rel_tol"]
@@ -696,7 +767,7 @@ def score_records(
         LoadedCase(
             record=validate_case(record),
             rel_tol=_rel_tol(record["rel_tol"], "rel_tol") if "rel_tol" in record else rel_tol,
-            abs_tol=_nonneg_decimal(record["abs_tol"], "abs_tol") if "abs_tol" in record else abs_tol,
+            abs_tol=_abs_tol(record["abs_tol"], "abs_tol") if "abs_tol" in record else _abs_tol(abs_tol, "abs_tol"),
             dust_raw=_dust(record["dust_raw"], "dust_raw") if "dust_raw" in record else dust_raw,
         )
         for record in records
@@ -728,6 +799,8 @@ def score_paths(
 ) -> ScoreReport:
     if rel_tol is not None:
         rel_tol = _rel_tol(rel_tol, "rel_tol")
+    if abs_tol is not None:
+        abs_tol = _abs_tol(abs_tol, "abs_tol")
     loaded: list[LoadedCase] = []
     for path in paths:
         loaded.extend(
@@ -755,6 +828,8 @@ def format_table(report: ScoreReport) -> str:
         "wrong_amount",
         "wrong_direction",
         "spurious",
+        "extra_leg",
+        "unscored",
     ]
     rows = []
     for item in report.dexes:
@@ -767,6 +842,8 @@ def format_table(report: ScoreReport) -> str:
                 str(item.wrong_amount),
                 str(item.wrong_direction),
                 str(item.spurious),
+                str(item.extra_leg),
+                str(item.unscored),
             ]
         )
     total = report.total
@@ -779,6 +856,8 @@ def format_table(report: ScoreReport) -> str:
             str(total.wrong_amount),
             str(total.wrong_direction),
             str(total.spurious),
+            str(total.extra_leg),
+            str(total.unscored),
         ]
     )
     widths = [len(header) for header in headers]
@@ -817,6 +896,8 @@ def _flag_decimal(value: str | None, field: str) -> Decimal | None:
         return None
     if field == "--rel-tol":
         return _rel_tol(value, field)
+    if field == "--abs-tol":
+        return _abs_tol(value, field)
     return _nonneg_decimal(value, field)
 
 
@@ -832,7 +913,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("fixtures", nargs="+", type=Path)
     parser.add_argument("--rel-tol", default=None, help="relative amount tolerance; default 0, max 0.01")
-    parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0")
+    parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0, max 1")
     parser.add_argument("--dust-raw", type=int, default=None, help="drop legs at or below this raw size")
     parser.add_argument("--json", action="store_true", help="print JSON")
     parser.add_argument("--table", action="store_true", help="print the human-readable table")
@@ -851,11 +932,8 @@ def main(argv: list[str] | None = None) -> int:
     except ScoreError as exc:
         print(f"swap-score: {exc}", file=sys.stderr)
         return 2
-    except (UnicodeDecodeError, RecursionError, ValueError, json.JSONDecodeError):
-        print("swap-score: fixture cannot be read", file=sys.stderr)
-        return 2
-    except Exception:
-        print("swap-score: fixture cannot be read", file=sys.stderr)
+    except (UnicodeDecodeError, RecursionError, ValueError, json.JSONDecodeError) as exc:
+        print(f"swap-score: fixture cannot be read ({type(exc).__name__})", file=sys.stderr)
         return 2
     table = True
     as_json = True

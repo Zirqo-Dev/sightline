@@ -114,6 +114,8 @@ class SwapScore(unittest.TestCase):
         table = format_table(report)
         self.assertIn("wrong_amount", table)
         self.assertIn("wrong_direction", table)
+        self.assertIn("unscored", table)
+        self.assertIn("extra_leg", table)
         self.assertIn("TOTAL", table)
         payload = json.loads(format_json(report))
         self.assertEqual(payload["total"]["match"], 2)
@@ -137,7 +139,7 @@ class SwapScore(unittest.TestCase):
         strict = score_paths([FIXTURES / "tolerance.json"], rel_tol=Decimal(0), dust_raw=0)
         strict_outcomes = _outcomes(strict)
         self.assertEqual(strict_outcomes["within-rel-tol"][0], "wrong_amount")
-        self.assertEqual(strict_outcomes["dust-leg-ignored"][0], "match")
+        self.assertEqual(strict_outcomes["dust-leg-ignored"][0], "extra_leg")
 
     def test_not_a_swap_is_unscored_or_spurious(self):
         report = score_paths([FIXTURES / "not_swap.json"])
@@ -274,11 +276,13 @@ class SwapScore(unittest.TestCase):
             _outcomes(report),
             {
                 "token-token-sol-fee": ("match", ""),
-                "token-token-hop-remainder": ("match", ""),
+                "token-token-hop-remainder": ("extra_leg", "extra_leg"),
             },
         )
         self.assertEqual(report.total.spurious, 0)
-        self.assertEqual(report.total.match, 2)
+        self.assertEqual(report.total.match, 1)
+        self.assertEqual(report.total.extra_leg, 1)
+        self.assertEqual(report.total.wrong_direction, 0)
 
     def test_wsol_unwrap_close_matches(self):
         report = score_paths([FIXTURES / "wsol_unwrap.json"])
@@ -340,9 +344,58 @@ class SwapScore(unittest.TestCase):
         self.assertEqual(report.total.unscored, 1)
         self.assertTrue(report.failing())
 
+    def test_extra_legs_are_not_wrong_direction(self):
+        report = score_paths([FIXTURES / "extra_legs.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "buy-plus-zero-decimal-airdrop": ("extra_leg", "extra_leg"),
+                "buy-plus-outgoing-transfer": ("extra_leg", "extra_leg"),
+            },
+        )
+        self.assertEqual(report.total.wrong_direction, 0)
+        self.assertEqual(report.total.extra_leg, 2)
+        self.assertEqual(report.total.match, 0)
+
+    def test_fee_and_rent_bounds(self):
+        case = {
+            "id": "rent-hide",
+            "dex": "pool-a",
+            "owner": "acct-1",
+            "rent_raw": -10000000,
+            "pre": [
+                {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+            ],
+            "post": [
+                {"mint": "quote-sol", "raw": "910000000", "decimals": 9},
+                {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+            ],
+            "parsed": {
+                "direction": "buy",
+                "mint": "mint-alpha",
+                "token_amount": "2.5",
+                "quote_mint": "quote-sol",
+                "quote_amount": "0.1",
+            },
+        }
+        with self.assertRaises(ScoreError):
+            score_case(case)
+        case["rent_raw"] = 0
+        case["fee_raw"] = -1
+        with self.assertRaises(ScoreError):
+            score_case(case)
+        case["fee_raw"] = 1_000_000_001
+        with self.assertRaises(ScoreError):
+            score_case(case)
+
     def test_rel_tol_cap(self):
         self.assertEqual(main([str(FIXTURES / "exact.json"), "--rel-tol", "0.02"]), 2)
         self.assertEqual(main([str(FIXTURES / "exact.json"), "--rel-tol", "0.01"]), 0)
+
+    def test_abs_tol_cap(self):
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "1000000"]), 2)
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--abs-tol", "1"]), 0)
 
     def test_malformed_inputs_exit_2(self):
         import tempfile
