@@ -16,12 +16,24 @@ Edge rules:
   owner paid the fee. WSOL balances count toward the SOL leg.
   When `parsed` is present, the swap legs are the two mints named in that
   parse, after fee, rent, and WSOL adjustment. Any other moving mint is
-  `extra_leg`, never `wrong_direction`. Human units are not compared across
-  mints. When `parsed` is null and the moving legs include at least one inflow
-  and one outflow, the case is `missed`, even if extra legs are present.
+  never `wrong_direction` by itself. Human units are not compared across
+  mints. When `parsed` is null, a SOL or WSOL outflow of at most 10000000
+  lamports is ignored if it is the only outflow, so an airdrop plus a
+  transaction fee with no `fee_raw` is `unscored`. After that adjustment, a
+  null parse with at least one inflow and one outflow is `missed`, even if
+  extra legs are present. A real swap whose SOL outflow is larger than
+  10000000 lamports and whose token comes in is still `missed`.
   `extra_leg` is a fixture-shape flag: the named swap legs matched, and
-  another unrelated leg also moved. It stays in the summary table and does
-  not fail the parser run.
+  another unrelated leg also moved. It stays in the summary table. A case
+  scores non-failing `extra_leg` only when the parsed legs match the true
+  swap legs and the extra mints are distinct from the named mints. If any
+  extra mint moved in the same direction as a named leg, the choice of swap
+  mint is ambiguous. An ambiguous case must declare the expected swap mints
+  in `swap_mints` (two mint names). If the parse names those mints, the case
+  is non-failing `extra_leg`. If the parse names a different mint, the case
+  is `wrong_direction`. If an ambiguous case does not declare `swap_mints`,
+  the case is failing `ambiguous_extra_leg`. An extra mint that moves in a
+  direction no named leg uses stays non-failing `extra_leg`.
   `fee_raw`, `rent_raw`, `wsol_mint`, and `failed` are trusted
   transaction-metadata fields. The scorer does not re-verify them against
   the chain. Omitting `fee_raw` or `rent_raw` treats them as 0, so a fee or
@@ -40,9 +52,9 @@ Edge rules:
       [--json | --table]
 
 Fixtures are JSON or JSONL of synthetic cases. Exit status is 0 when every
-scored case matches or is only an extra_leg fixture-shape flag, 1 when any
-scored case is missed, wrong, or spurious, or when the input scores zero
-cases, and 2 when a fixture cannot be read.
+scored case matches or is only a non-failing extra_leg fixture-shape flag,
+1 when any scored case is missed, wrong, spurious, or ambiguous_extra_leg,
+or when the input scores zero cases, and 2 when a fixture cannot be read.
 """
 
 from __future__ import annotations
@@ -61,9 +73,12 @@ OUTCOMES = (
     "wrong_direction",
     "spurious",
     "extra_leg",
+    "ambiguous_extra_leg",
     "unscored",
 )
-_FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious"})
+_FAILING = frozenset(
+    {"missed", "wrong_amount", "wrong_direction", "spurious", "ambiguous_extra_leg"}
+)
 _CASE_KEYS = frozenset(
     {
         "id",
@@ -81,6 +96,7 @@ _CASE_KEYS = frozenset(
         "sol_mint",
         "wsol_mint",
         "failed",
+        "swap_mints",
     }
 )
 _FILE_KEYS = frozenset({"cases", "rel_tol", "abs_tol", "dust_raw"})
@@ -121,6 +137,7 @@ class DexTotals:
     wrong_direction: int = 0
     spurious: int = 0
     extra_leg: int = 0
+    ambiguous_extra_leg: int = 0
     unscored: int = 0
 
     @property
@@ -132,6 +149,7 @@ class DexTotals:
             + self.wrong_direction
             + self.spurious
             + self.extra_leg
+            + self.ambiguous_extra_leg
         )
 
     def add(self, outcome: str) -> None:
@@ -149,6 +167,7 @@ class DexTotals:
             "wrong_direction": self.wrong_direction,
             "spurious": self.spurious,
             "extra_leg": self.extra_leg,
+            "ambiguous_extra_leg": self.ambiguous_extra_leg,
             "unscored": self.unscored,
         }
 
@@ -447,7 +466,18 @@ def validate_case(record: dict) -> dict:
         out["abs_tol"] = _abs_tol(record.get("abs_tol"), f"{case_id}.abs_tol")
     if "dust_raw" in record:
         out["dust_raw"] = _dust(record.get("dust_raw"), f"{case_id}.dust_raw")
+    if "swap_mints" in record:
+        out["swap_mints"] = _swap_mints(record.get("swap_mints"), f"{case_id}.swap_mints")
     return out
+
+
+def _swap_mints(value, field: str) -> list[str]:
+    if not isinstance(value, list) or len(value) != 2:
+        raise ScoreError(f"{field} must be two mint names")
+    mints = [_text(item, field) for item in value]
+    if mints[0] == mints[1]:
+        raise ScoreError(f"{field} mints must differ")
+    return mints
 
 
 def _owner_totals(case: dict) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
@@ -526,6 +556,50 @@ def expected_flows(case: dict, dust_raw: int) -> dict[str, Decimal] | None:
     return {incoming[0]: human[incoming[0]], outgoing[0]: human[outgoing[0]]}
 
 
+def _null_parse_directions(case: dict, dust_raw: int) -> tuple[list[str], list[str]]:
+    """Inflows and outflows for a null parse, ignoring a fee-sized sole SOL outflow."""
+    legs = _balance_legs(case, dust_raw)
+    incoming: list[str] = []
+    outgoing: list[str] = []
+    for mint, (delta, decimals) in legs.items():
+        amount = _human(delta, decimals)
+        if amount > 0:
+            incoming.append(mint)
+        elif amount < 0:
+            outgoing.append(mint)
+    sol = case["sol_mint"]
+    if outgoing == [sol]:
+        raw_delta, _decimals = legs[sol]
+        if abs(raw_delta) <= MAX_FEE_RAW:
+            outgoing = []
+    return incoming, outgoing
+
+
+def _extra_shares_named_direction(
+    case: dict, parsed: dict, dust_raw: int, extra: list[str]
+) -> bool:
+    """True when an extra mint moved the same way as a named swap leg."""
+    human = _human_legs(case, dust_raw)
+    named = (
+        _canonical_mint(case, parsed["mint"]),
+        _canonical_mint(case, parsed["quote_mint"]),
+    )
+    named_signs = set()
+    for mint in named:
+        amount = human.get(mint, Decimal(0))
+        if amount > 0:
+            named_signs.add(1)
+        elif amount < 0:
+            named_signs.add(-1)
+    for mint in extra:
+        amount = human.get(mint, Decimal(0))
+        if amount > 0 and 1 in named_signs:
+            return True
+        if amount < 0 and -1 in named_signs:
+            return True
+    return False
+
+
 def parsed_leg_flows(case: dict, parsed: dict, dust_raw: int) -> tuple[dict[str, Decimal], list[str]]:
     """Deltas for the two mints named in the parse, plus any other moving mints."""
     human = _human_legs(case, dust_raw)
@@ -573,19 +647,23 @@ def score_case(
             return CaseScore(case["id"], case["dex"], "unscored", "failed_tx")
         return CaseScore(case["id"], case["dex"], "spurious", "failed_tx")
     if parsed is None:
-        expected = expected_flows(case, case_dust)
-        if expected is None:
-            human = _human_legs(case, case_dust)
-            incoming = [mint for mint, amount in human.items() if amount > 0]
-            outgoing = [mint for mint, amount in human.items() if amount < 0]
-            if incoming and outgoing:
-                return CaseScore(case["id"], case["dex"], "missed", "no_parse")
-            return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
-        return CaseScore(case["id"], case["dex"], "missed", "no_parse")
+        incoming, outgoing = _null_parse_directions(case, case_dust)
+        if incoming and outgoing:
+            return CaseScore(case["id"], case["dex"], "missed", "no_parse")
+        return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
     try:
         flows = parsed_flows(parsed, case)
     except ScoreError:
         return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
+    declared = case.get("swap_mints")
+    if declared is not None:
+        parsed_mints = {
+            _canonical_mint(case, parsed["mint"]),
+            _canonical_mint(case, parsed["quote_mint"]),
+        }
+        declared_mints = {_canonical_mint(case, mint) for mint in declared}
+        if parsed_mints != declared_mints:
+            return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
     expected, extra = parsed_leg_flows(case, parsed, case_dust)
     named_in = [mint for mint, amount in expected.items() if amount > 0]
     named_out = [mint for mint, amount in expected.items() if amount < 0]
@@ -619,6 +697,12 @@ def score_case(
             reason = "amount"
         return CaseScore(case["id"], case["dex"], "wrong_amount", reason)
     if extra:
+        if declared is not None:
+            return CaseScore(case["id"], case["dex"], "extra_leg", "extra_leg")
+        if _extra_shares_named_direction(case, parsed, case_dust, extra):
+            return CaseScore(
+                case["id"], case["dex"], "ambiguous_extra_leg", "ambiguous_extra_leg"
+            )
         return CaseScore(case["id"], case["dex"], "extra_leg", "extra_leg")
     return CaseScore(case["id"], case["dex"], "match", "")
 
@@ -834,6 +918,7 @@ def format_table(report: ScoreReport) -> str:
         "wrong_direction",
         "spurious",
         "extra_leg",
+        "ambiguous_extra_leg",
         "unscored",
     ]
     rows = []
@@ -848,6 +933,7 @@ def format_table(report: ScoreReport) -> str:
                 str(item.wrong_direction),
                 str(item.spurious),
                 str(item.extra_leg),
+                str(item.ambiguous_extra_leg),
                 str(item.unscored),
             ]
         )
@@ -862,6 +948,7 @@ def format_table(report: ScoreReport) -> str:
             str(total.wrong_direction),
             str(total.spurious),
             str(total.extra_leg),
+            str(total.ambiguous_extra_leg),
             str(total.unscored),
         ]
     )

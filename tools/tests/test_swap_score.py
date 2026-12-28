@@ -116,6 +116,7 @@ class SwapScore(unittest.TestCase):
         self.assertIn("wrong_direction", table)
         self.assertIn("unscored", table)
         self.assertIn("extra_leg", table)
+        self.assertIn("ambiguous_extra_leg", table)
         self.assertIn("TOTAL", table)
         payload = json.loads(format_json(report))
         self.assertEqual(payload["total"]["match"], 2)
@@ -358,6 +359,109 @@ class SwapScore(unittest.TestCase):
         self.assertEqual(report.total.match, 0)
         self.assertFalse(report.failing())
         self.assertEqual(main([str(FIXTURES / "extra_legs.json"), "--json"]), 0)
+
+    def test_wrong_named_extra_mint_fails(self):
+        report = score_paths([FIXTURES / "wrong_named_extra.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "parse-names-airdrop-mint": ("ambiguous_extra_leg", "ambiguous_extra_leg"),
+                "parse-names-transferred-mint-as-quote": (
+                    "ambiguous_extra_leg",
+                    "ambiguous_extra_leg",
+                ),
+            },
+        )
+        self.assertEqual(report.total.ambiguous_extra_leg, 2)
+        self.assertEqual(report.total.extra_leg, 0)
+        self.assertTrue(report.failing())
+        self.assertEqual(main([str(FIXTURES / "wrong_named_extra.json"), "--json"]), 1)
+        airdrop = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools" / "swap_score.py"),
+                str(FIXTURES / "wrong_named_extra.json"),
+                "--json",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(airdrop.returncode, 1, airdrop.stderr)
+
+        declared_wrong = {
+            "id": "declared-parse-names-airdrop",
+            "dex": "pool-a",
+            "owner": "acct-1",
+            "swap_mints": ["mint-alpha", "quote-sol"],
+            "pre": [
+                {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+                {"mint": "mint-airdrop", "raw": "0", "decimals": 0},
+            ],
+            "post": [
+                {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+                {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+                {"mint": "mint-airdrop", "raw": "3", "decimals": 0},
+            ],
+            "parsed": {
+                "direction": "buy",
+                "mint": "mint-airdrop",
+                "token_amount": "3",
+                "quote_mint": "quote-sol",
+                "quote_amount": "0.1",
+            },
+        }
+        scored = score_case(declared_wrong)
+        self.assertEqual((scored.outcome, scored.reason), ("wrong_direction", "mints"))
+
+    def test_null_parse_ignores_fee_sized_sol_outflow(self):
+        report = score_paths([FIXTURES / "null_fee_airdrop.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "airdrop-plus-fee-sized-sol-out": ("unscored", "not_a_swap"),
+                "real-sol-buy-null-parse": ("missed", "no_parse"),
+            },
+        )
+        self.assertEqual(report.total.unscored, 1)
+        self.assertEqual(report.total.missed, 1)
+        self.assertTrue(report.failing())
+        fee_only = score_case(
+            {
+                "id": "airdrop-plus-fee-sized-sol-out",
+                "dex": "pool-a",
+                "owner": "acct-1",
+                "pre": [
+                    {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                    {"mint": "mint-airdrop", "raw": "0", "decimals": 0},
+                ],
+                "post": [
+                    {"mint": "quote-sol", "raw": "999995000", "decimals": 9},
+                    {"mint": "mint-airdrop", "raw": "3", "decimals": 0},
+                ],
+                "parsed": None,
+            }
+        )
+        self.assertEqual((fee_only.outcome, fee_only.reason), ("unscored", "not_a_swap"))
+        real = score_case(
+            {
+                "id": "real-sol-buy-null-parse",
+                "dex": "pool-a",
+                "owner": "acct-1",
+                "pre": [
+                    {"mint": "quote-sol", "raw": "1000000000", "decimals": 9},
+                    {"mint": "mint-alpha", "raw": "0", "decimals": 6},
+                ],
+                "post": [
+                    {"mint": "quote-sol", "raw": "900000000", "decimals": 9},
+                    {"mint": "mint-alpha", "raw": "2500000", "decimals": 6},
+                ],
+                "parsed": None,
+            }
+        )
+        self.assertEqual((real.outcome, real.reason), ("missed", "no_parse"))
 
     def test_fee_and_rent_bounds(self):
         case = {
