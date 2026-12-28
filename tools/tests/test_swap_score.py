@@ -137,7 +137,7 @@ class SwapScore(unittest.TestCase):
         strict = score_paths([FIXTURES / "tolerance.json"], rel_tol=Decimal(0), dust_raw=0)
         strict_outcomes = _outcomes(strict)
         self.assertEqual(strict_outcomes["within-rel-tol"][0], "wrong_amount")
-        self.assertEqual(strict_outcomes["dust-leg-ignored"][0], "spurious")
+        self.assertEqual(strict_outcomes["dust-leg-ignored"][0], "match")
 
     def test_not_a_swap_is_unscored_or_spurious(self):
         report = score_paths([FIXTURES / "not_swap.json"])
@@ -254,6 +254,140 @@ class SwapScore(unittest.TestCase):
         bad["dex"] = "TOTAL"
         with self.assertRaises(ScoreError):
             score_case(bad)
+
+    def test_sol_fee_and_rent_are_not_wrong_amount(self):
+        report = score_paths([FIXTURES / "sol_fee_rent.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "sol-buy-fee-rent": ("match", ""),
+                "sol-sell-fee": ("match", ""),
+            },
+        )
+        self.assertFalse(report.failing())
+        raw = score_paths([FIXTURES / "sol_fee_rent.json"])
+        self.assertEqual(raw.total.wrong_amount, 0)
+
+    def test_token_to_token_sol_fee_and_hop_remainder_are_not_spurious(self):
+        report = score_paths([FIXTURES / "token_token_fee.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "token-token-sol-fee": ("match", ""),
+                "token-token-hop-remainder": ("match", ""),
+            },
+        )
+        self.assertEqual(report.total.spurious, 0)
+        self.assertEqual(report.total.match, 2)
+
+    def test_wsol_unwrap_close_matches(self):
+        report = score_paths([FIXTURES / "wsol_unwrap.json"])
+        self.assertEqual(_outcomes(report), {"wsol-unwrap-close": ("match", "")})
+        self.assertEqual(report.total.spurious, 0)
+        self.assertFalse(report.failing())
+
+    def test_split_fills_and_failed_tx(self):
+        report = score_paths([FIXTURES / "split_fills.json"])
+        self.assertEqual(
+            _outcomes(report),
+            {
+                "split-fill-buy": ("match", ""),
+                "failed-tx-unparsed": ("unscored", "failed_tx"),
+            },
+        )
+        self.assertEqual(report.total.match, 1)
+        self.assertEqual(report.total.unscored, 1)
+
+    def test_empty_and_zero_scored_exit_nonzero(self):
+        empty = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "swap_score.py"), str(FIXTURES / "empty.json")],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(empty.returncode, 0)
+        self.assertEqual(main([str(FIXTURES / "empty.json")]), 1)
+        unscored = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "tools" / "swap_score.py"),
+                str(FIXTURES / "not_swap.json"),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        # not_swap scores the spurious parse, so this is a failing scored run.
+        self.assertEqual(unscored.returncode, 1)
+        only_unscored = {
+            "id": "only-unscored",
+            "dex": "pool-a",
+            "owner": "acct-1",
+            "pre": [
+                {"mint": "quote-sol", "raw": "1", "decimals": 0},
+                {"mint": "mint-alpha", "raw": "1", "decimals": 0},
+            ],
+            "post": [
+                {"mint": "quote-sol", "raw": "2", "decimals": 0},
+                {"mint": "mint-alpha", "raw": "2", "decimals": 0},
+            ],
+            "parsed": None,
+        }
+        report = score_records([only_unscored])
+        self.assertEqual(report.total.scored, 0)
+        self.assertEqual(report.total.unscored, 1)
+        self.assertTrue(report.failing())
+
+    def test_rel_tol_cap(self):
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--rel-tol", "0.02"]), 2)
+        self.assertEqual(main([str(FIXTURES / "exact.json"), "--rel-tol", "0.01"]), 0)
+
+    def test_malformed_inputs_exit_2(self):
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+
+        def _run(name: str, data: bytes) -> subprocess.CompletedProcess:
+            path = root / name
+            path.write_bytes(data)
+            return subprocess.run(
+                [sys.executable, str(ROOT / "tools" / "swap_score.py"), str(path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        nonfinite = _run("nonfinite.json", b'{"cases":[], "rel_tol": 1e999999999}')
+        self.assertEqual(nonfinite.returncode, 2, nonfinite.stderr)
+        self.assertNotIn("Traceback", nonfinite.stderr)
+
+        nan = _run("nan.json", b'{"cases":[], "rel_tol": NaN}')
+        self.assertEqual(nan.returncode, 2, nan.stderr)
+
+        inf = _run("inf.json", b'{"cases":[], "abs_tol": Infinity}')
+        self.assertEqual(inf.returncode, 2, inf.stderr)
+
+        bad_utf = _run("bad-utf.json", b"\xff\xfe{\"cases\":[]}")
+        self.assertEqual(bad_utf.returncode, 2, bad_utf.stderr)
+        self.assertNotIn("Traceback", bad_utf.stderr)
+
+        huge = "9" * 5000
+        huge_int = _run("huge.json", ('{"cases":[], "dust_raw": ' + huge + "}").encode("utf-8"))
+        self.assertEqual(huge_int.returncode, 2, huge_int.stderr)
+        self.assertNotIn("Traceback", huge_int.stderr)
+
+        deep = _run("deep.json", ("[" * 2000 + "]" * 2000).encode("utf-8"))
+        self.assertEqual(deep.returncode, 2, deep.stderr)
+        self.assertNotIn("Traceback", deep.stderr)
+
+        dup = _run("dup.json", b'{"cases":[], "cases":[]}')
+        self.assertEqual(dup.returncode, 2, dup.stderr)
+        self.assertIn("duplicate", dup.stderr)
 
     def test_module_stays_offline(self):
         source = (ROOT / "tools" / "swap_score.py").read_text(encoding="utf-8")

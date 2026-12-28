@@ -6,13 +6,26 @@ A match is a parse whose signed legs agree with the balance deltas within
 tolerance. Direction is judged from those signed legs, so an equivalent
 description of the same flows still matches.
 
+Edge rules:
+  Failed transactions (`failed: true`) are not swaps. A null parse is
+  unscored. A parse that still reports a swap is spurious.
+  Split fills are a `parsed` list. Fills must share direction and mints;
+  token and quote amounts are summed and compared with the net deltas.
+  The owner SOL delta is restored by `fee_raw` and signed `rent_raw`
+  (positive rent paid, negative rent refunded on account close) when the
+  owner paid the fee. WSOL balances count toward the SOL leg.
+  After that adjustment, the swap is the largest absolute inflow and the
+  largest absolute outflow. Smaller leftover legs are remainders, including
+  a SOL fee movement on a token-to-token swap, and are not spurious.
+  `rel_tol` must be between 0 and 0.01 inclusive.
+
   python3 tools/swap_score.py FIXTURE [FIXTURE ...]
       [--rel-tol DECIMAL] [--abs-tol DECIMAL] [--dust-raw N]
       [--json | --table]
 
 Fixtures are JSON or JSONL of synthetic cases. Exit status is 0 when every
 scored case matches, 1 when any scored case is missed, wrong, or spurious,
-and 2 when a fixture cannot be read.
+or when the input scores zero cases, and 2 when a fixture cannot be read.
 """
 
 from __future__ import annotations
@@ -34,7 +47,23 @@ OUTCOMES = (
 )
 _FAILING = frozenset({"missed", "wrong_amount", "wrong_direction", "spurious"})
 _CASE_KEYS = frozenset(
-    {"id", "dex", "owner", "pre", "post", "parsed", "rel_tol", "abs_tol", "dust_raw"}
+    {
+        "id",
+        "dex",
+        "owner",
+        "pre",
+        "post",
+        "parsed",
+        "rel_tol",
+        "abs_tol",
+        "dust_raw",
+        "fee_raw",
+        "rent_raw",
+        "fee_payer",
+        "sol_mint",
+        "wsol_mint",
+        "failed",
+    }
 )
 _FILE_KEYS = frozenset({"cases", "rel_tol", "abs_tol", "dust_raw"})
 _BALANCE_KEYS = frozenset({"mint", "raw", "decimals", "owner"})
@@ -43,6 +72,10 @@ _PARSED_KEYS = frozenset(
 )
 _BUY = frozenset({"buy", "b"})
 _SELL = frozenset({"sell", "s"})
+MAX_REL_TOL = Decimal("0.01")
+DEFAULT_SOL_MINT = "quote-sol"
+DEFAULT_WSOL_MINT = "quote-wsol"
+_MAX_JSON_DEPTH = 64
 
 
 class ScoreError(ValueError):
@@ -105,7 +138,7 @@ class ScoreReport:
     dust_raw: int = 0
 
     def failing(self) -> bool:
-        return any(case.outcome in _FAILING for case in self.cases)
+        return self.total.scored == 0 or any(case.outcome in _FAILING for case in self.cases)
 
     def as_dict(self) -> dict:
         return {
@@ -144,6 +177,8 @@ def _decimal(value, field: str) -> Decimal:
             raise ScoreError(f"{field} is not a decimal")
         return value
     if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            raise ScoreError(f"{field} is not a decimal")
         return Decimal(str(value))
     if isinstance(value, str):
         text = value.strip()
@@ -166,6 +201,13 @@ def _nonneg_decimal(value, field: str) -> Decimal:
     return out
 
 
+def _rel_tol(value, field: str) -> Decimal:
+    out = _nonneg_decimal(value, field)
+    if out > MAX_REL_TOL:
+        raise ScoreError(f"{field} must be <= {MAX_REL_TOL}")
+    return out
+
+
 def _raw_int(value, field: str) -> int:
     if isinstance(value, bool) or value is None:
         raise ScoreError(f"{field} is not an integer")
@@ -174,13 +216,37 @@ def _raw_int(value, field: str) -> int:
             raise ScoreError(f"{field} must be >= 0")
         return value
     if isinstance(value, str) and value.isdigit():
-        return int(value)
+        try:
+            return int(value)
+        except ValueError as exc:
+            raise ScoreError(f"{field} is not an integer") from exc
+    raise ScoreError(f"{field} is not an integer")
+
+
+def _signed_int(value, field: str) -> int:
+    if isinstance(value, bool) or value is None:
+        raise ScoreError(f"{field} is not an integer")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text.startswith("-"):
+            digits = text[1:]
+            sign = -1
+        else:
+            digits = text
+            sign = 1
+        if digits.isdigit():
+            try:
+                return sign * int(digits)
+            except ValueError as exc:
+                raise ScoreError(f"{field} is not an integer") from exc
     raise ScoreError(f"{field} is not an integer")
 
 
 def _decimals(value, field: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ScoreError(f"{field} must be a non-negative integer")
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > 18:
+        raise ScoreError(f"{field} must be an integer from 0 to 18")
     return value
 
 
@@ -245,13 +311,11 @@ def _validate_balances(rows, label: str) -> list[dict]:
     return out
 
 
-def _validate_parsed(parsed, label: str):
-    if parsed is None:
-        return None
+def _validate_parsed_one(parsed, label: str) -> dict:
     if not isinstance(parsed, dict):
         raise ScoreError(f"{label}.parsed must be an object or null")
     _check_keys(parsed, _PARSED_KEYS, f"{label}.parsed")
-    missing = [key for key in _PARSED_KEYS if key not in parsed]
+    missing = [key for key in sorted(_PARSED_KEYS) if key not in parsed]
     if missing:
         raise ScoreError(f"{label}.parsed missing {', '.join(missing)}")
     mint = _text(parsed.get("mint"), f"{label}.parsed.mint")
@@ -269,6 +333,35 @@ def _validate_parsed(parsed, label: str):
     }
 
 
+def _validate_parsed(parsed, label: str):
+    if parsed is None:
+        return None
+    if isinstance(parsed, list):
+        if not parsed:
+            raise ScoreError(f"{label}.parsed fills must be a non-empty list")
+        fills = [_validate_parsed_one(item, f"{label}.fills[{index}]") for index, item in enumerate(parsed)]
+        first = fills[0]
+        token = Decimal(0)
+        quote = Decimal(0)
+        for fill in fills:
+            if (
+                fill["direction"] != first["direction"]
+                or fill["mint"] != first["mint"]
+                or fill["quote_mint"] != first["quote_mint"]
+            ):
+                raise ScoreError(f"{label}.parsed fills must share direction and mints")
+            token += fill["token_amount"]
+            quote += fill["quote_amount"]
+        return {
+            "direction": first["direction"],
+            "mint": first["mint"],
+            "token_amount": token,
+            "quote_mint": first["quote_mint"],
+            "quote_amount": quote,
+        }
+    return _validate_parsed_one(parsed, label)
+
+
 def validate_case(record: dict) -> dict:
     if not isinstance(record, dict):
         raise ScoreError("case must be an object")
@@ -281,7 +374,10 @@ def validate_case(record: dict) -> dict:
     if "pre" not in record or "post" not in record:
         raise ScoreError(f"{case_id} needs pre and post balances")
     if "parsed" not in record:
-        raise ScoreError(f"{case_id} needs parsed (object or null)")
+        raise ScoreError(f"{case_id} needs parsed (object, list, or null)")
+    failed = record.get("failed", False)
+    if not isinstance(failed, bool):
+        raise ScoreError(f"{case_id}.failed must be a boolean")
     out = {
         "id": case_id,
         "dex": dex,
@@ -289,9 +385,18 @@ def validate_case(record: dict) -> dict:
         "pre": _validate_balances(record.get("pre"), f"{case_id}.pre"),
         "post": _validate_balances(record.get("post"), f"{case_id}.post"),
         "parsed": _validate_parsed(record.get("parsed"), case_id),
+        "failed": failed,
+        "fee_raw": _raw_int(record.get("fee_raw", 0), f"{case_id}.fee_raw"),
+        "rent_raw": _signed_int(record.get("rent_raw", 0), f"{case_id}.rent_raw"),
+        "sol_mint": _text(record.get("sol_mint", DEFAULT_SOL_MINT), f"{case_id}.sol_mint"),
+        "wsol_mint": _text(record.get("wsol_mint", DEFAULT_WSOL_MINT), f"{case_id}.wsol_mint"),
     }
+    if out["sol_mint"] == out["wsol_mint"]:
+        raise ScoreError(f"{case_id}: sol_mint and wsol_mint must differ")
+    fee_payer = record.get("fee_payer", owner)
+    out["fee_payer"] = _text(fee_payer, f"{case_id}.fee_payer")
     if "rel_tol" in record:
-        out["rel_tol"] = _nonneg_decimal(record.get("rel_tol"), f"{case_id}.rel_tol")
+        out["rel_tol"] = _rel_tol(record.get("rel_tol"), f"{case_id}.rel_tol")
     if "abs_tol" in record:
         out["abs_tol"] = _nonneg_decimal(record.get("abs_tol"), f"{case_id}.abs_tol")
     if "dust_raw" in record:
@@ -299,8 +404,7 @@ def validate_case(record: dict) -> dict:
     return out
 
 
-def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
-    """Signed raw deltas for the case owner, after dust is dropped."""
+def _owner_totals(case: dict) -> tuple[dict[str, int], dict[str, int], dict[str, int]]:
     pre: dict[str, int] = {}
     post: dict[str, int] = {}
     decimals: dict[str, int] = {}
@@ -314,8 +418,41 @@ def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
                 raise ScoreError(f"{case['id']}: decimals disagree for {mint}")
             decimals[mint] = row["decimals"]
             bucket[mint] = bucket.get(mint, 0) + row["raw"]
+    return pre, post, decimals
+
+
+def _canonical_mint(case: dict, mint: str) -> str:
+    if mint == case["wsol_mint"]:
+        return case["sol_mint"]
+    return mint
+
+
+def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
+    """Signed raw deltas for the case owner, after WSOL, fee, rent, and dust."""
+    pre, post, decimals = _owner_totals(case)
+    sol = case["sol_mint"]
+    wsol = case["wsol_mint"]
+    if wsol in decimals:
+        if sol in decimals and decimals[sol] != decimals[wsol]:
+            raise ScoreError(f"{case['id']}: decimals disagree for SOL and WSOL")
+        decimals[sol] = decimals.get(sol, decimals[wsol])
+        pre[sol] = pre.get(sol, 0) + pre.get(wsol, 0)
+        post[sol] = post.get(sol, 0) + post.get(wsol, 0)
+        pre.pop(wsol, None)
+        post.pop(wsol, None)
+        decimals.pop(wsol, None)
+    if case["fee_payer"] == case["owner"] and (case["fee_raw"] or case["rent_raw"]):
+        if sol not in decimals:
+            decimals[sol] = 9
+        # Fee and rent paid by the owner made the SOL delta more negative.
+        # A rent refund made it more positive. Add both back so the swap
+        # amount is the economic SOL leg.
+        post[sol] = post.get(sol, 0) + case["fee_raw"] + case["rent_raw"]
+        pre.setdefault(sol, 0)
     legs: dict[str, tuple[int, int]] = {}
-    for mint in set(pre) | set(post):
+    for mint in set(pre) | set(post) | set(decimals):
+        if mint not in decimals:
+            continue
         delta = post.get(mint, 0) - pre.get(mint, 0)
         if delta == 0 or abs(delta) <= dust_raw:
             continue
@@ -324,22 +461,33 @@ def _balance_legs(case: dict, dust_raw: int) -> dict[str, tuple[int, int]]:
 
 
 def expected_flows(case: dict, dust_raw: int) -> dict[str, Decimal] | None:
-    """Human signed deltas when the owner has exactly one asset in and one out."""
+    """Primary swap legs: largest absolute inflow and largest absolute outflow."""
     legs = _balance_legs(case, dust_raw)
-    if len(legs) != 2:
+    if len(legs) < 2:
         return None
-    signs = [delta > 0 for delta, _decimals in legs.values()]
-    if signs.count(True) != 1:
+    human = {mint: _human(delta, decimals) for mint, (delta, decimals) in legs.items()}
+    incoming = [mint for mint, amount in human.items() if amount > 0]
+    outgoing = [mint for mint, amount in human.items() if amount < 0]
+    if not incoming or not outgoing:
         return None
-    return {mint: _human(delta, decimals) for mint, (delta, decimals) in legs.items()}
+    got = max(incoming, key=lambda mint: (abs(human[mint]), mint))
+    spent = max(outgoing, key=lambda mint: (abs(human[mint]), mint))
+    return {got: human[got], spent: human[spent]}
 
 
-def parsed_flows(parsed: dict) -> dict[str, Decimal]:
+def parsed_flows(parsed: dict, case: dict | None = None) -> dict[str, Decimal]:
     token = parsed["token_amount"]
     quote = parsed["quote_amount"]
+    mint = parsed["mint"]
+    quote_mint = parsed["quote_mint"]
+    if case is not None:
+        mint = _canonical_mint(case, mint)
+        quote_mint = _canonical_mint(case, quote_mint)
+    if mint == quote_mint:
+        raise ScoreError("parsed mint and quote_mint collapse to the same SOL leg")
     if parsed["direction"] == "buy":
-        return {parsed["mint"]: token, parsed["quote_mint"]: -quote}
-    return {parsed["mint"]: -token, parsed["quote_mint"]: quote}
+        return {mint: token, quote_mint: -quote}
+    return {mint: -token, quote_mint: quote}
 
 
 def score_case(
@@ -353,15 +501,24 @@ def score_case(
     case_rel = case.get("rel_tol", rel_tol)
     case_abs = case.get("abs_tol", abs_tol)
     case_dust = case.get("dust_raw", dust_raw)
-    expected = expected_flows(case, case_dust)
+    if case_rel > MAX_REL_TOL:
+        raise ScoreError("rel_tol must be <= 0.01")
     parsed = case["parsed"]
+    if case["failed"]:
+        if parsed is None:
+            return CaseScore(case["id"], case["dex"], "unscored", "failed_tx")
+        return CaseScore(case["id"], case["dex"], "spurious", "failed_tx")
+    expected = expected_flows(case, case_dust)
     if expected is None:
         if parsed is None:
             return CaseScore(case["id"], case["dex"], "unscored", "not_a_swap")
         return CaseScore(case["id"], case["dex"], "spurious", "not_a_swap")
     if parsed is None:
         return CaseScore(case["id"], case["dex"], "missed", "no_parse")
-    flows = parsed_flows(parsed)
+    try:
+        flows = parsed_flows(parsed, case)
+    except ScoreError:
+        return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
     if set(flows) != set(expected):
         return CaseScore(case["id"], case["dex"], "wrong_direction", "mints")
     for mint, exp in expected.items():
@@ -374,8 +531,10 @@ def score_case(
         if not _close(flows[mint], exp, case_rel, case_abs)
     ]
     if failed:
-        token_failed = parsed["mint"] in failed
-        quote_failed = parsed["quote_mint"] in failed
+        canon_mint = _canonical_mint(case, parsed["mint"])
+        canon_quote = _canonical_mint(case, parsed["quote_mint"])
+        token_failed = canon_mint in failed
+        quote_failed = canon_quote in failed
         if token_failed and quote_failed:
             reason = "both"
         elif token_failed:
@@ -388,11 +547,49 @@ def score_case(
     return CaseScore(case["id"], case["dex"], "match", "")
 
 
+def _reject_constant(name: str):
+    raise ScoreError("fixture contains a non-finite JSON number")
+
+
+def _object_no_duplicates(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise ScoreError("fixture contains a duplicate JSON key")
+        out[key] = value
+    return out
+
+
+def _reject_nonfinite(value, depth: int = 0) -> None:
+    if depth > _MAX_JSON_DEPTH:
+        raise ScoreError("fixture JSON is nested too deeply")
+    if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
+        raise ScoreError("fixture contains a non-finite JSON number")
+    if isinstance(value, dict):
+        for item in value.values():
+            _reject_nonfinite(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _reject_nonfinite(item, depth + 1)
+
+
 def _parse_json_text(text: str, name: str):
     try:
-        return json.loads(text)
+        payload = json.loads(
+            text,
+            object_pairs_hook=_object_no_duplicates,
+            parse_constant=_reject_constant,
+        )
+    except ScoreError:
+        raise
     except json.JSONDecodeError as exc:
         raise ScoreError(f"{name}: fixture is not valid JSON") from exc
+    except ValueError as exc:
+        raise ScoreError(f"{name}: fixture integer is too large") from exc
+    except RecursionError as exc:
+        raise ScoreError(f"{name}: fixture JSON is nested too deeply") from exc
+    _reject_nonfinite(payload)
+    return payload
 
 
 def _cases_from_payload(payload, name: str) -> tuple[list, dict]:
@@ -407,7 +604,7 @@ def _cases_from_payload(payload, name: str) -> tuple[list, dict]:
     if not isinstance(payload["cases"], list):
         raise ScoreError(f"{name}: cases must be a list")
     if "rel_tol" in payload:
-        defaults["rel_tol"] = _nonneg_decimal(payload["rel_tol"], f"{name}.rel_tol")
+        defaults["rel_tol"] = _rel_tol(payload["rel_tol"], f"{name}.rel_tol")
     if "abs_tol" in payload:
         defaults["abs_tol"] = _nonneg_decimal(payload["abs_tol"], f"{name}.abs_tol")
     if "dust_raw" in payload:
@@ -424,6 +621,8 @@ def load_fixture(
 ) -> list[LoadedCase]:
     try:
         text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise ScoreError(f"{path.name}: fixture is not valid UTF-8") from exc
     except OSError as exc:
         raise ScoreError(f"{path.name}: cannot read fixture") from exc
     name = path.name
@@ -432,15 +631,12 @@ def load_fixture(
         for index, line in enumerate(text.splitlines(), 1):
             if not line.strip():
                 continue
-            try:
-                rows.append(json.loads(line))
-            except json.JSONDecodeError as exc:
-                raise ScoreError(f"{name}: line {index} is not valid JSON") from exc
+            rows.append(_parse_json_text(line, f"{name}:{index}"))
         payload, file_defaults = rows, {}
     else:
         payload, file_defaults = _cases_from_payload(_parse_json_text(text, name), name)
 
-    run_rel = Decimal(0) if rel_tol is None else rel_tol
+    run_rel = Decimal(0) if rel_tol is None else _rel_tol(rel_tol, "rel_tol")
     run_abs = Decimal(0) if abs_tol is None else abs_tol
     run_dust = 0 if dust_raw is None else dust_raw
     if rel_tol is None and "rel_tol" in file_defaults:
@@ -495,10 +691,11 @@ def score_records(
     abs_tol: Decimal = Decimal(0),
     dust_raw: int = 0,
 ) -> ScoreReport:
+    rel_tol = _rel_tol(rel_tol, "rel_tol")
     loaded = [
         LoadedCase(
             record=validate_case(record),
-            rel_tol=_nonneg_decimal(record["rel_tol"], "rel_tol") if "rel_tol" in record else rel_tol,
+            rel_tol=_rel_tol(record["rel_tol"], "rel_tol") if "rel_tol" in record else rel_tol,
             abs_tol=_nonneg_decimal(record["abs_tol"], "abs_tol") if "abs_tol" in record else abs_tol,
             dust_raw=_dust(record["dust_raw"], "dust_raw") if "dust_raw" in record else dust_raw,
         )
@@ -529,6 +726,8 @@ def score_paths(
     abs_tol: Decimal | None = None,
     dust_raw: int | None = None,
 ) -> ScoreReport:
+    if rel_tol is not None:
+        rel_tol = _rel_tol(rel_tol, "rel_tol")
     loaded: list[LoadedCase] = []
     for path in paths:
         loaded.extend(
@@ -616,7 +815,15 @@ def render(report: ScoreReport, *, table: bool = True, as_json: bool = True) -> 
 def _flag_decimal(value: str | None, field: str) -> Decimal | None:
     if value is None:
         return None
+    if field == "--rel-tol":
+        return _rel_tol(value, field)
     return _nonneg_decimal(value, field)
+
+
+def exit_code(report: ScoreReport) -> int:
+    if report.total.scored == 0 or report.failing():
+        return 1
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -624,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Score parsed swaps against raw balance deltas. Offline."
     )
     parser.add_argument("fixtures", nargs="+", type=Path)
-    parser.add_argument("--rel-tol", default=None, help="relative amount tolerance; default 0")
+    parser.add_argument("--rel-tol", default=None, help="relative amount tolerance; default 0, max 0.01")
     parser.add_argument("--abs-tol", default=None, help="absolute amount tolerance; default 0")
     parser.add_argument("--dust-raw", type=int, default=None, help="drop legs at or below this raw size")
     parser.add_argument("--json", action="store_true", help="print JSON")
@@ -644,6 +851,12 @@ def main(argv: list[str] | None = None) -> int:
     except ScoreError as exc:
         print(f"swap-score: {exc}", file=sys.stderr)
         return 2
+    except (UnicodeDecodeError, RecursionError, ValueError, json.JSONDecodeError):
+        print("swap-score: fixture cannot be read", file=sys.stderr)
+        return 2
+    except Exception:
+        print("swap-score: fixture cannot be read", file=sys.stderr)
+        return 2
     table = True
     as_json = True
     if args.json and not args.table:
@@ -651,7 +864,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.table and not args.json:
         as_json = False
     sys.stdout.write(render(report, table=table, as_json=as_json))
-    return 1 if report.failing() else 0
+    return exit_code(report)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "id": "wsol-unwrap-close",
+      "dex": "pool-a",
+      "owner": "acct-1",
+      "fee_raw": 5000,
+      "rent_raw": -2039280,
+      "pre": [
+        {"mint": "quote-wsol", "raw": "100000000", "decimals": 9},
+        {"mint": "quote-sol", "raw": "50000000", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "0", "decimals": 6}
+      ],
+      "post": [
+        {"mint": "quote-wsol", "raw": "0", "decimals": 9},
+        {"mint": "quote-sol", "raw": "52034280", "decimals": 9},
+        {"mint": "mint-alpha", "raw": "2500000", "decimals": 6}
+      ],
+      "parsed": {
+        "direction": "buy",
+        "mint": "mint-alpha",
+        "token_amount": "2.5",
+        "quote_mint": "quote-wsol",
+        "quote_amount": "0.1"
+      }
+    }
+  ]
+}
