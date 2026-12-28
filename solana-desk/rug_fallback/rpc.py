@@ -115,8 +115,9 @@ class RpcClient:
         budget_s: float = 20.0,
         per_call_cap_s: float = 5.0,
         min_interval_s: float = 0.0,
-        max_retries: int = 1,
+        max_retries: int = 0,
         max_backoff_s: float = 2.0,
+        max_calls: int = 12,
         clock: Callable[[], float] | None = None,
         sleep: Callable[[float], None] | None = None,
     ):
@@ -132,12 +133,16 @@ class RpcClient:
             raise ValueError("max_retries must be >= 0")
         if max_backoff_s < 0:
             raise ValueError("max_backoff_s must be >= 0")
+        if max_calls < 0:
+            raise ValueError("max_calls must be >= 0")
         self.transport = transport
         self.budget_s = float(budget_s)
         self.per_call_cap_s = float(per_call_cap_s)
         self.min_interval_s = float(min_interval_s)
         self.max_retries = int(max_retries)
         self.max_backoff_s = float(max_backoff_s)
+        self.max_calls = int(max_calls)
+        self.calls_made = 0
         self.clock = clock or time.monotonic
         self.sleep = sleep or time.sleep
         self._started = self.clock()
@@ -158,12 +163,15 @@ class RpcClient:
             raise ValueError("RPC method not allowed")
         attempt = 0
         while True:
+            if self.calls_made >= self.max_calls:
+                raise RpcFault("cap_exceeded")
             self._wait_turn()
             remaining = self.remaining()
             if remaining <= 0:
                 raise RpcFault("budget")
             timeout = min(self.per_call_cap_s, remaining)
             self.timeouts.append(timeout)
+            self.calls_made += 1
             self._id += 1
             payload = json.dumps(
                 {"jsonrpc": "2.0", "id": self._id, "method": method, "params": params},
@@ -186,21 +194,27 @@ class RpcClient:
             http = self.transport(payload, timeout)
         except TimeoutError:
             return "timeout", None, None
-        except OSError:
+        except Exception:
+            # Transport faults, including ValueError and RuntimeError, stay
+            # inside this read. The caller records unknown.
             return "unavailable", None, None
         if not isinstance(http, HttpResult):
             return "malformed", None, None
-        retry_after = _retry_after(http.headers or {})
-        if http.status == 429:
+        try:
+            retry_after = _retry_after(http.headers or {})
+            status = int(http.status)
+        except Exception:
+            return "malformed", None, None
+        if status == 429:
             return "rate_limited", retry_after, None
-        if http.status >= 500:
+        if status >= 500:
             return "server_error", retry_after, None
-        if http.status != 200:
+        if status != 200:
             return "unavailable", None, None
         try:
             text = http.body.decode("utf-8")
             data = json.loads(text)
-        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, RecursionError, ValueError, TypeError):
             return "malformed", None, None
         if not isinstance(data, dict):
             return "malformed", None, None

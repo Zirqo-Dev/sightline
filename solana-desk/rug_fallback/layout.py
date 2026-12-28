@@ -2,12 +2,15 @@
 
 Legacy SPL Token mints are 82 bytes. A Token-2022 mint with extensions
 is zero-padded from byte 82 to byte 165, then an account-type byte,
-then TLV entries. Authority pubkeys are read only to decide set or
-revoked. They are not returned.
+then TLV entries. Authority pubkeys are read only to build the
+jsonParsed shape expected by the repo's existing on-chain authority
+parser. They are not returned.
 """
 
 from __future__ import annotations
 
+import os
+import sys
 from dataclasses import dataclass
 
 TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
@@ -20,9 +23,20 @@ ACCOUNT_TYPE_MINT = 1
 MULTISIG_LEN = 355
 
 EXT_TRANSFER_FEE = 1
+EXT_MINT_CLOSE_AUTHORITY = 3
 EXT_DEFAULT_ACCOUNT_STATE = 6
+EXT_NON_TRANSFERABLE = 9
 EXT_PERMANENT_DELEGATE = 12
 EXT_TRANSFER_HOOK = 14
+EXT_PAUSABLE = 26
+
+# Inspected mint extensions. Any other type, including a future id, is unlisted.
+LISTED_EXTENSIONS = frozenset({
+    EXT_TRANSFER_FEE,
+    EXT_DEFAULT_ACCOUNT_STATE,
+    EXT_PERMANENT_DELEGATE,
+    EXT_TRANSFER_HOOK,
+})
 
 TRANSFER_FEE_LEN = 108
 DEFAULT_STATE_LEN = 1
@@ -34,9 +48,12 @@ STATE_FROZEN = 2
 
 EXT_NAMES = {
     EXT_TRANSFER_FEE: "transfer_fee_config",
+    EXT_MINT_CLOSE_AUTHORITY: "mint_close_authority",
     EXT_DEFAULT_ACCOUNT_STATE: "default_account_state",
+    EXT_NON_TRANSFERABLE: "non_transferable",
     EXT_PERMANENT_DELEGATE: "permanent_delegate",
     EXT_TRANSFER_HOOK: "transfer_hook",
+    EXT_PAUSABLE: "pausable",
 }
 
 
@@ -52,6 +69,8 @@ class MintView:
     mint_authority: str
     freeze_authority: str
     extensions: tuple[str, ...]
+    extension_ids: tuple[int, ...]
+    unlisted_extensions: tuple[str, ...]
     permanent_delegate: bool
     transfer_hook: bool
     default_account_state: str | None
@@ -75,14 +94,19 @@ def parse_mint_account(data: bytes, owner: str) -> MintView:
     raw = bytes(data)
     if len(raw) < MINT_LEN or len(raw) == MULTISIG_LEN:
         raise LayoutError("malformed")
-    mint_authority = _coption_status(raw, 0)
+    mint_set = _coption_set(raw, 0)
     if raw[45] == 0:
         raise LayoutError("uninitialized")
     if raw[45] != 1:
         raise LayoutError("malformed")
-    freeze_authority = _coption_status(raw, 46)
+    freeze_set = _coption_set(raw, 46)
+    authorities = _existing_authority_status(mint_set, freeze_set)
+    mint_authority = authorities["mint_authority"]
+    freeze_authority = authorities["freeze_authority"]
 
     extensions: list[str] = []
+    extension_ids: list[int] = []
+    unlisted: list[str] = []
     permanent_delegate = False
     transfer_hook = False
     default_state = None
@@ -95,6 +119,8 @@ def parse_mint_account(data: bytes, owner: str) -> MintView:
             mint_authority=mint_authority,
             freeze_authority=freeze_authority,
             extensions=(),
+            extension_ids=(),
+            unlisted_extensions=(),
             permanent_delegate=False,
             transfer_hook=False,
             default_account_state=None,
@@ -112,9 +138,13 @@ def parse_mint_account(data: bytes, owner: str) -> MintView:
         raise LayoutError("malformed")
 
     for ext_type, payload in _walk_tlv(raw[TLV_OFFSET:]):
-        name = EXT_NAMES.get(ext_type, "other")
+        name = EXT_NAMES.get(ext_type, "unlisted")
+        if ext_type not in extension_ids:
+            extension_ids.append(ext_type)
         if name not in extensions:
             extensions.append(name)
+        if ext_type not in LISTED_EXTENSIONS and name not in unlisted:
+            unlisted.append(name)
         if ext_type == EXT_PERMANENT_DELEGATE:
             _expect_len(payload, PERMANENT_DELEGATE_LEN)
             permanent_delegate = permanent_delegate or _nonzero(payload)
@@ -143,6 +173,8 @@ def parse_mint_account(data: bytes, owner: str) -> MintView:
         mint_authority=mint_authority,
         freeze_authority=freeze_authority,
         extensions=tuple(extensions),
+        extension_ids=tuple(extension_ids),
+        unlisted_extensions=tuple(unlisted),
         permanent_delegate=permanent_delegate,
         transfer_hook=transfer_hook,
         default_account_state=default_state,
@@ -151,15 +183,40 @@ def parse_mint_account(data: bytes, owner: str) -> MintView:
     )
 
 
-def _coption_status(raw: bytes, offset: int) -> str:
+def _coption_set(raw: bytes, offset: int) -> bool:
     tag = int.from_bytes(raw[offset:offset + 4], "little")
     if tag == 0:
-        return "revoked"
+        return False
     if tag == 1:
-        # A set tag with an all-zero key is still an open authority slot
-        # only when the tag says Some. Treat Some as set either way.
-        return "set"
+        return True
     raise LayoutError("malformed")
+
+
+def _existing_authority_status(mint_set: bool, freeze_set: bool) -> dict:
+    """Ask the repo's on-chain authority parser. Pubkeys are not included.
+
+    ``scripts/g8_authorities.authority_status`` is the on-chain parser.
+    It delegates set/revoked/unknown to ``desk.v2log.authority_status``.
+    A truthy placeholder stands in for a set authority. The real key is
+    not passed on.
+    """
+    info = {
+        "mintAuthority": "set" if mint_set else None,
+        "freezeAuthority": "set" if freeze_set else None,
+    }
+    result = {"value": {"data": {"parsed": {"info": info}}}}
+    return _onchain_authority_status(result)
+
+
+def _onchain_authority_status(result: dict) -> dict:
+    try:
+        from g8_authorities import authority_status
+    except ImportError:
+        scripts = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts"))
+        if scripts not in sys.path:
+            sys.path.append(scripts)
+        from g8_authorities import authority_status
+    return authority_status(result)
 
 
 def _nonzero(blob: bytes) -> bool:

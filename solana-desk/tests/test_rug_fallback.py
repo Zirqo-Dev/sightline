@@ -4,16 +4,24 @@ Every RPC read goes through a fake transport. No test opens a socket.
 """
 
 import base64
+import inspect
 import json
 import os
 import unittest
 from dataclasses import asdict
 
-from rug_fallback import ENABLED, check_mints, parse_mint_account, score_view
+from rug_fallback import ENABLED, check_mints, parse_mint_account, score_view, valid_mint
+from rug_fallback import check as check_mod
+from rug_fallback import layout as layout_mod
+from rug_fallback import rpc as rpc_mod
+from rug_fallback import score as score_mod
 from rug_fallback.layout import (
     ACCOUNT_TYPE_MINT,
     ACCOUNT_TYPE_OFFSET,
     EXT_DEFAULT_ACCOUNT_STATE,
+    EXT_MINT_CLOSE_AUTHORITY,
+    EXT_NON_TRANSFERABLE,
+    EXT_PAUSABLE,
     EXT_PERMANENT_DELEGATE,
     EXT_TRANSFER_FEE,
     EXT_TRANSFER_HOOK,
@@ -23,7 +31,6 @@ from rug_fallback.layout import (
     TLV_OFFSET,
 )
 from rug_fallback.rpc import HttpResult, RpcClient, RpcFault
-from rug_fallback.score import HIGH_FEE_BPS
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -51,7 +58,7 @@ DUMMY_KEY_B58 = b58encode(DUMMY_KEY)
 
 
 def mint_id(n: int) -> str:
-    return ("Mint" + str(n)).ljust(44, "1")
+    return b58encode(int(n).to_bytes(32, "big"))
 
 
 class Clock:
@@ -162,7 +169,6 @@ def run_check(mints, responses, clock=None, **kwargs):
     transport = FakeTransport(responses, clock=clock)
     kwargs.setdefault("enabled", True)
     kwargs.setdefault("min_interval_s", 0.0)
-    kwargs.setdefault("max_retries", 0)
     kwargs.setdefault("budget_s", 20.0)
     kwargs.setdefault("per_call_cap_s", 5.0)
     report = check_mints(
@@ -212,17 +218,30 @@ class FeatureFlagTests(unittest.TestCase):
                     hits.append(path)
         self.assertEqual(hits, [])
 
+    def test_default_retries_are_zero(self):
+        self.assertEqual(check_mod.DEFAULT_MAX_RETRIES, 0)
+        self.assertEqual(inspect.signature(RpcClient.__init__).parameters["max_retries"].default, 0)
+        self.assertEqual(inspect.signature(check_mints).parameters["max_retries"].default, 0)
+
+    def test_default_call_cap_is_twelve(self):
+        self.assertEqual(check_mod.DEFAULT_MAX_CALLS, 12)
+        self.assertEqual(inspect.signature(check_mints).parameters["max_calls"].default, 12)
+
 
 class CleanMintTests(unittest.TestCase):
+    def test_mint_fixture_is_valid_base58(self):
+        self.assertTrue(valid_mint(mint_id(1)))
+
     def test_legacy_clean_mint_passes(self):
         report, transport, _clock = run_check([mint_id(1)], [clean_response()])
         row = report.results[0]
         self.assertEqual(row.status, "ok")
         self.assertEqual(row.verdict, "pass")
-        self.assertEqual(row.score.r1.score, 0)
-        self.assertEqual(row.score.r2.score, 0)
-        self.assertEqual(row.score.reject_reasons, ())
-        self.assertEqual(row.score.caution_reasons, ())
+        self.assertEqual(row.shadow.shadow_status, "pass")
+        self.assertEqual(row.shadow.mint_authority, "revoked")
+        self.assertEqual(row.shadow.freeze_authority, "revoked")
+        self.assertEqual(row.shadow.extensions, ())
+        self.assertFalse(hasattr(row.shadow, "score"))
         self.assertEqual(len(transport.calls), 1)
         payload = json.loads(transport.calls[0][0].decode())
         self.assertEqual(payload["method"], "getAccountInfo")
@@ -236,15 +255,16 @@ class CleanMintTests(unittest.TestCase):
         )
         self.assertEqual(report.results[0].verdict, "pass")
 
-    def test_unknown_extension_does_not_reject(self):
-        # Type 18 is metadata pointer. It is recorded as other and not scored.
+    def test_unknown_extension_does_not_pass(self):
+        # Type 18 is metadata pointer. It is unlisted, so the shadow cannot pass.
         data = token2022_bytes([(18, bytes(32))])
         view = parse_mint_account(data, TOKEN_2022_PROGRAM)
-        self.assertEqual(view.extensions, ("other",))
-        scored = score_view(view)
-        self.assertEqual(scored.verdict, "pass")
+        self.assertEqual(view.unlisted_extensions, ("unlisted",))
+        shadow = score_view(view)
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertNotEqual(shadow.shadow_status, "pass")
 
-    def test_score_is_deterministic(self):
+    def test_shadow_is_deterministic_and_has_no_weights(self):
         data = token2022_bytes([
             (EXT_TRANSFER_FEE, fee_payload(bps=50)),
             (EXT_PERMANENT_DELEGATE, DUMMY_KEY),
@@ -253,44 +273,49 @@ class CleanMintTests(unittest.TestCase):
         first = score_view(view)
         second = score_view(view)
         self.assertEqual(first, second)
-        self.assertEqual(first.verdict, "reject")
-        self.assertEqual(first.reject_reasons, ("permanent_delegate",))
-        self.assertEqual(first.caution_reasons, ("transfer_fee",))
+        self.assertEqual(first.shadow_status, "flagged")
+        self.assertEqual(first.transfer_fee_bps, 50)
+        source = inspect.getsource(score_mod)
+        self.assertNotIn("HIGH_FEE_BPS", source)
+        self.assertNotIn("R1_POINTS", source)
+        self.assertNotIn("transfer_fee_high", source)
 
 
 class AuthorityTests(unittest.TestCase):
-    def test_mint_authority_active_rejects(self):
+    def test_reuses_existing_onchain_authority_parser(self):
+        source = inspect.getsource(layout_mod)
+        self.assertIn("g8_authorities", source)
+        self.assertIn("authority_status", source)
+
+    def test_mint_authority_set_is_flagged(self):
         data = mint_bytes(mint_set=True)
         report, _t, _c = run_check(
             [mint_id(3)],
             [rpc_ok(account_result(data, TOKEN_PROGRAM))],
         )
         row = report.results[0]
-        self.assertEqual(row.verdict, "reject")
-        self.assertEqual(row.score.r1.score, 50)
-        self.assertEqual(row.score.reject_reasons, ("mint_authority_active",))
-        self.assertEqual(row.score.r1.reasons, ("mint_authority_active",))
+        self.assertEqual(row.verdict, "flagged")
+        self.assertEqual(row.shadow.mint_authority, "set")
+        self.assertEqual(row.shadow.freeze_authority, "revoked")
 
-    def test_freeze_authority_active_rejects(self):
+    def test_freeze_authority_set_is_flagged(self):
         data = mint_bytes(freeze_set=True)
         report, _t, _c = run_check(
             [mint_id(4)],
             [rpc_ok(account_result(data, TOKEN_PROGRAM))],
         )
         row = report.results[0]
-        self.assertEqual(row.verdict, "reject")
-        self.assertEqual(row.score.r1.score, 50)
-        self.assertEqual(row.score.reject_reasons, ("freeze_authority_active",))
+        self.assertEqual(row.verdict, "flagged")
+        self.assertEqual(row.shadow.freeze_authority, "set")
+        self.assertEqual(row.shadow.mint_authority, "revoked")
 
-    def test_both_authorities_score_r1_at_100(self):
+    def test_both_authorities_are_recorded_set(self):
         data = mint_bytes(mint_set=True, freeze_set=True)
         view = parse_mint_account(data, TOKEN_PROGRAM)
-        scored = score_view(view)
-        self.assertEqual(scored.r1.score, 100)
-        self.assertEqual(
-            scored.reject_reasons,
-            ("mint_authority_active", "freeze_authority_active"),
-        )
+        shadow = score_view(view)
+        self.assertEqual(shadow.mint_authority, "set")
+        self.assertEqual(shadow.freeze_authority, "set")
+        self.assertEqual(shadow.shadow_status, "flagged")
 
     def test_result_omits_authority_pubkey(self):
         data = mint_bytes(mint_set=True, freeze_set=True)
@@ -305,76 +330,67 @@ class AuthorityTests(unittest.TestCase):
 
 
 class Token2022Tests(unittest.TestCase):
-    def _score(self, extensions, **kw):
+    def _shadow(self, extensions, **kw):
         data = token2022_bytes(extensions, **kw)
         return score_view(parse_mint_account(data, TOKEN_2022_PROGRAM))
 
-    def test_permanent_delegate_rejects(self):
-        scored = self._score([(EXT_PERMANENT_DELEGATE, DUMMY_KEY)])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertEqual(scored.reject_reasons, ("permanent_delegate",))
-        self.assertEqual(scored.r2.score, 40)
+    def test_permanent_delegate_is_flagged(self):
+        shadow = self._shadow([(EXT_PERMANENT_DELEGATE, DUMMY_KEY)])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("permanent_delegate", shadow.extensions)
 
-    def test_zero_permanent_delegate_is_inert(self):
-        scored = self._score([(EXT_PERMANENT_DELEGATE, bytes(32))])
-        self.assertEqual(scored.verdict, "pass")
+    def test_transfer_hook_is_flagged(self):
+        shadow = self._shadow([(EXT_TRANSFER_HOOK, hook_payload(program=True))])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("transfer_hook", shadow.extensions)
 
-    def test_transfer_hook_program_rejects(self):
-        scored = self._score([(EXT_TRANSFER_HOOK, hook_payload(program=True))])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertIn("transfer_hook", scored.reject_reasons)
+    def test_default_account_state_frozen_is_flagged(self):
+        shadow = self._shadow([(EXT_DEFAULT_ACCOUNT_STATE, bytes([2]))])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("default_account_state", shadow.extensions)
 
-    def test_transfer_hook_authority_rejects(self):
-        scored = self._score([(EXT_TRANSFER_HOOK, hook_payload(authority=True))])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertIn("transfer_hook", scored.reject_reasons)
+    def test_transfer_fee_is_recorded_without_a_reject_threshold(self):
+        low = self._shadow([(EXT_TRANSFER_FEE, fee_payload(bps=50))])
+        high = self._shadow([(EXT_TRANSFER_FEE, fee_payload(bps=1000))])
+        self.assertEqual(low.shadow_status, "flagged")
+        self.assertEqual(high.shadow_status, "flagged")
+        self.assertEqual(low.transfer_fee_bps, 50)
+        self.assertEqual(high.transfer_fee_bps, 1000)
+        self.assertNotEqual(low.shadow_status, "pass")
+        self.assertNotEqual(high.shadow_status, "reject")
 
-    def test_default_account_state_frozen_rejects(self):
-        scored = self._score([(EXT_DEFAULT_ACCOUNT_STATE, bytes([2]))])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertEqual(scored.reject_reasons, ("default_account_state_frozen",))
+    def test_pausable_does_not_pass(self):
+        shadow = self._shadow([(EXT_PAUSABLE, DUMMY_KEY + bytes([0]))])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("pausable", shadow.unlisted_extensions)
+        self.assertNotEqual(shadow.shadow_status, "pass")
 
-    def test_default_account_state_initialized_passes(self):
-        scored = self._score([(EXT_DEFAULT_ACCOUNT_STATE, bytes([1]))])
-        self.assertEqual(scored.verdict, "pass")
+    def test_non_transferable_does_not_pass(self):
+        shadow = self._shadow([(EXT_NON_TRANSFERABLE, b"")])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("non_transferable", shadow.unlisted_extensions)
+        self.assertNotEqual(shadow.shadow_status, "pass")
 
-    def test_small_transfer_fee_is_caution(self):
-        scored = self._score([(EXT_TRANSFER_FEE, fee_payload(bps=50))])
-        self.assertEqual(scored.verdict, "caution")
-        self.assertEqual(scored.caution_reasons, ("transfer_fee",))
-        self.assertEqual(scored.r2.score, 15)
-        self.assertEqual(scored.reject_reasons, ())
+    def test_mint_close_authority_does_not_pass(self):
+        shadow = self._shadow([(EXT_MINT_CLOSE_AUTHORITY, DUMMY_KEY)])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertIn("mint_close_authority", shadow.unlisted_extensions)
+        self.assertNotEqual(shadow.shadow_status, "pass")
 
-    def test_high_transfer_fee_rejects(self):
-        scored = self._score([(EXT_TRANSFER_FEE, fee_payload(bps=HIGH_FEE_BPS))])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertEqual(scored.reject_reasons, ("transfer_fee_high",))
+    def test_future_extension_id_does_not_pass(self):
+        shadow = self._shadow([(99, b"\x01")])
+        self.assertEqual(shadow.shadow_status, "flagged")
+        self.assertEqual(shadow.unlisted_extensions, ("unlisted",))
+        self.assertIn(99, shadow.extension_ids)
 
-    def test_transfer_fee_authority_rejects(self):
-        scored = self._score([(EXT_TRANSFER_FEE, fee_payload(bps=0, authority=True))])
-        self.assertEqual(scored.verdict, "reject")
-        self.assertEqual(scored.reject_reasons, ("transfer_fee_authority_active",))
-
-    def test_zero_fee_with_revoked_authority_passes(self):
-        scored = self._score([(EXT_TRANSFER_FEE, fee_payload(bps=0))])
-        self.assertEqual(scored.verdict, "pass")
-
-    def test_older_fee_counts_when_higher(self):
-        scored = self._score([(EXT_TRANSFER_FEE, fee_payload(bps=10, older_bps=80))])
-        self.assertEqual(scored.verdict, "caution")
-        self.assertEqual(scored.caution_reasons, ("transfer_fee",))
-
-    def test_rpc_path_scores_token2022_reject(self):
+    def test_rpc_path_records_token2022_extension(self):
         data = token2022_bytes([(EXT_DEFAULT_ACCOUNT_STATE, bytes([2]))])
         report, _t, _c = run_check(
             [mint_id(6)],
             [rpc_ok(account_result(data, TOKEN_2022_PROGRAM))],
         )
-        self.assertEqual(report.results[0].verdict, "reject")
-        self.assertEqual(
-            report.results[0].score.reject_reasons,
-            ("default_account_state_frozen",),
-        )
+        self.assertEqual(report.results[0].verdict, "flagged")
+        self.assertIn("default_account_state", report.results[0].shadow.extensions)
 
 
 class BudgetTests(unittest.TestCase):
@@ -446,6 +462,17 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(report.results[1].status, "budget")
         self.assertEqual(report.results[1].verdict, "unknown")
 
+    def test_default_retry_makes_one_request_on_429(self):
+        limited = HttpResult(429, {"Retry-After": "1"}, b"slow down")
+        report, transport, clock = run_check(
+            [mint_id(1)],
+            [limited, clean_response()],
+        )
+        self.assertEqual(len(transport.calls), 1)
+        self.assertEqual(clock.sleeps, [])
+        self.assertEqual(report.results[0].status, "rate_limited")
+        self.assertEqual(report.results[0].verdict, "unknown")
+
     def test_retry_after_larger_than_budget_is_not_slept(self):
         limited = HttpResult(429, {"Retry-After": "30"}, b"slow down")
         report, transport, clock = run_check(
@@ -479,7 +506,6 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(clock.sleeps, [1.5])
         self.assertGreaterEqual(report.elapsed_s, 1.5)
         self.assertLessEqual(report.elapsed_s, 10.0)
-        # Retry timeout is min(cap, remaining after the backoff sleep).
         self.assertEqual(transport.calls[1][1], 5.0)
         self.assertEqual(report.results[0].verdict, "pass")
 
@@ -500,14 +526,12 @@ class BudgetTests(unittest.TestCase):
         clock = Clock()
 
         def stall_then_ok(payload, timeout):
-            # First call stalls for its full timeout. Later calls answer.
             if not transport.calls or len(transport.calls) == 1:
                 clock.sleep(timeout)
                 raise TimeoutError()
             return clean_response()
 
         transport = FakeTransport([stall_then_ok, stall_then_ok], clock=clock)
-        # Replace the callable handling: FakeTransport treats a callable as the response.
         report = check_mints(
             [mint_id(1), mint_id(2)],
             enabled=True,
@@ -521,14 +545,24 @@ class BudgetTests(unittest.TestCase):
         )
         self.assertLessEqual(report.elapsed_s, 4.0)
         self.assertEqual(report.results[0].status, "timeout")
-        # The stall uses the first timeout (2s). Pacing then waits 1s, so the
-        # second call sees 1s remaining and timeout min(2, 1).
         self.assertEqual(transport.calls[0][1], 2.0)
         self.assertEqual(clock.sleeps, [2.0, 1.0])
         self.assertEqual(len(transport.calls), 2)
         self.assertEqual(transport.calls[1][1], 1.0)
         self.assertEqual(report.elapsed_s, 3.0)
         self.assertEqual(report.results[1].verdict, "pass")
+
+    def test_twelve_call_cap_stops_the_thirteenth_read(self):
+        mints = [mint_id(i) for i in range(1, 14)]
+        responses = [clean_response() for _ in mints]
+        report, transport, _clock = run_check(mints, responses)
+        self.assertEqual(len(transport.calls), 12)
+        self.assertEqual(report.attempted, 12)
+        self.assertEqual(report.status, "cap_exceeded")
+        self.assertTrue(all(row.verdict == "pass" for row in report.results[:12]))
+        self.assertEqual(report.results[12].status, "cap_exceeded")
+        self.assertEqual(report.results[12].verdict, "unknown")
+        self.assertEqual(report.results[12].mint, mints[12])
 
     def test_client_rejects_disallowed_method(self):
         clock = Clock()
@@ -548,7 +582,7 @@ class MalformedTests(unittest.TestCase):
         row = report.results[0]
         self.assertEqual(row.verdict, "unknown")
         self.assertNotEqual(row.verdict, "pass")
-        self.assertIsNone(row.score)
+        self.assertIsNone(row.shadow)
         return row.status
 
     def test_http_500_is_unavailable(self):
@@ -584,7 +618,6 @@ class MalformedTests(unittest.TestCase):
 
     def test_tlv_overrun_is_malformed(self):
         data = bytearray(token2022_bytes([]))
-        # Header claims a payload longer than the bytes that follow.
         data.extend((EXT_PERMANENT_DELEGATE).to_bytes(2, "little"))
         data.extend((32).to_bytes(2, "little"))
         data.extend(b"\x01\x02")
@@ -611,6 +644,40 @@ class MalformedTests(unittest.TestCase):
     def test_transport_timeout_is_timeout(self):
         self.assertEqual(self._status(TimeoutError()), "timeout")
 
+    def test_transport_value_error_is_unknown(self):
+        self.assertEqual(self._status(ValueError("bad transport")), "unavailable")
+
+    def test_transport_runtime_error_is_unknown(self):
+        self.assertEqual(self._status(RuntimeError("bad transport")), "unavailable")
+
+    def test_deep_json_recursion_is_unknown(self):
+        depth = 20000
+        body = b'{"jsonrpc":"2.0","id":1,"result":' + (b"[" * depth) + (b"]" * depth) + b"}"
+        self.assertEqual(self._status(HttpResult(200, {}, body)), "malformed")
+
+    def test_invalid_base58_mint_makes_no_rpc_call(self):
+        bad = "not-a-mint!!!"
+        report, transport, _clock = run_check([bad, mint_id(1)], [clean_response()])
+        self.assertEqual(len(transport.calls), 1)
+        self.assertEqual(report.results[0].status, "invalid_mint")
+        self.assertEqual(report.results[0].verdict, "unknown")
+        self.assertEqual(report.results[0].mint, "")
+        blob = json.dumps(asdict(report))
+        self.assertNotIn(bad, blob)
+        self.assertEqual(report.results[1].verdict, "pass")
+
+    def test_short_and_wrong_length_mints_are_rejected_locally(self):
+        short = "abc"
+        wrong_len = "2" * 40
+        self.assertFalse(valid_mint(short))
+        self.assertFalse(valid_mint(wrong_len))
+        report, transport, _clock = run_check([short, wrong_len], [])
+        self.assertEqual(transport.calls, [])
+        self.assertEqual([row.status for row in report.results], ["invalid_mint", "invalid_mint"])
+        blob = json.dumps(asdict(report))
+        self.assertNotIn(short, blob)
+        self.assertNotIn(wrong_len, blob)
+
     def test_nonzero_mint_padding_is_malformed(self):
         data = bytearray(token2022_bytes([(EXT_DEFAULT_ACCOUNT_STATE, bytes([1]))]))
         data[90] = 1
@@ -630,6 +697,9 @@ class MalformedTests(unittest.TestCase):
         fault = RpcFault("timeout")
         self.assertEqual(str(fault), "timeout")
         self.assertEqual(fault.code, "timeout")
+
+    def test_rpc_module_default_retries_zero(self):
+        self.assertEqual(inspect.signature(rpc_mod.RpcClient.__init__).parameters["max_retries"].default, 0)
 
 
 if __name__ == "__main__":
