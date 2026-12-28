@@ -1,5 +1,5 @@
 {
- "at": "2026-12-28T19:13:04Z",
+ "at": "2026-12-28T21:13:11Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -179,7 +179,7 @@
    "tx_short": "d864cbec5d",
    "time": "2026-12-28T02:09:07Z",
    "window_ada": 13931.46,
-   "pool_pct": 10.7,
+   "pool_pct": 10.6,
    "lp": false,
    "unit_short": "49e423161e",
    "ada_basis": "price",
@@ -195,7 +195,7 @@
    "tx_short": "f25ee22b1f",
    "time": "2026-12-28T06:43:00Z",
    "window_ada": 731.86,
-   "pool_pct": 10.5,
+   "pool_pct": 10.6,
    "lp": false,
    "unit_short": "14628c260a",
    "ada_basis": "tx",
@@ -472,29 +472,40 @@
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
    "next_hop": null
+  },
+  {
+   "tag": "m-7314cc30",
+   "ticker": "SOLADA",
+   "direction": "out",
+   "ada": 1145.82,
+   "qty": 1014390,
+   "qty_basis": "raw",
+   "tx_short": "e2c50eab67",
+   "time": "2026-12-28T20:39:50Z",
+   "window_ada": 1145.82,
+   "pool_pct": 14.7,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
   }
  ],
  "units_scanned": 12,
- "txs_read": 86,
+ "txs_read": 67,
  "capped": [],
  "coverage": {
-  "SHARKY": {
-   "read": 13,
-   "complete": true,
-   "pages": 1
-  },
   "CLOVE": {
-   "read": 3,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 29,
+   "read": 5,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 16,
+   "read": 22,
    "complete": true,
    "pages": 1
   },
@@ -505,8 +516,8 @@
   },
   "FEED": {
    "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "complete": true,
+   "pages": 1
   },
   "VAMP": {
    "read": 1,
@@ -534,10 +545,15 @@
    "pages": 1
   },
   "COCK": {
-   "read": 21,
+   "read": 30,
+   "complete": true,
+   "pages": 1
+  },
+  "SHARKY": {
+   "read": 4,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 31
+ "koios_calls": 26
 }
