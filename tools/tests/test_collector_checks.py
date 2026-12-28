@@ -399,6 +399,98 @@ class DispatchAndCli(unittest.TestCase):
         self.assertNotIn("77.7", err)
         self.assertNotIn(MINT, out)
 
+        folded_book = root / "POSITIONS.JSON"
+        folded_book.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--source", "rugcheck", "--file", str(folded_book)])
+        self.assertEqual(code, 2)
+        self.assertIn("refused", err)
+        self.assertNotIn("12.5", err)
+
+        books = root / "Books.json"
+        books.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--source", "rugcheck", "--file", str(books)])
+        self.assertEqual(code, 2)
+        self.assertIn("refused", err)
+
+        folded_lst = root / "LST-COUNT-DATA" / "payload.json"
+        folded_lst.parent.mkdir()
+        folded_lst.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--source", "jupiter", "--file", str(folded_lst)])
+        self.assertEqual(code, 2)
+        self.assertIn("lst-count-data", err)
+
+        folded_desk = root / "Desk-Data" / "payload.json"
+        folded_desk.parent.mkdir()
+        folded_desk.write_text(secret, encoding="utf-8")
+        code, out, err = self._cli(["--bundle", "--file", str(folded_desk)])
+        self.assertEqual(code, 2)
+        self.assertIn("desk-data", err)
+
+    def test_huge_digit_integers_do_not_crash(self):
+        import tempfile
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        digits = (309, 400, 4300)
+
+        def huge(n):
+            return int("1" * n)
+
+        for n in digits:
+            rug_score = _rug(score_normalised=huge(n))
+            rug_supply = _rug(token={"supply": huge(n), "decimals": 6})
+            pair = _pair(priceUsd=huge(n))
+            quote = _quote(priceImpactPct=huge(n))
+            cases = (
+                ("rugcheck", rug_score, "score_normalised"),
+                ("rugcheck", rug_supply, "token.supply"),
+                ("dexscreener", pair, "pairs[0].priceUsd"),
+                ("jupiter", quote, "priceImpactPct"),
+            )
+            for source, payload, path in cases:
+                blob = json.dumps(payload)
+                path_file = root / f"{source}-{path}-{n}.json"
+                path_file.write_text(blob, encoding="utf-8")
+                for argv, stdin_text in (
+                    (["--source", source, "--file", str(path_file)], None),
+                    (["--source", source], blob),
+                ):
+                    code, out, err = self._cli(argv, stdin_text=stdin_text)
+                    self.assertIn(code, (0, 1), err)
+                    self.assertNotIn("Traceback", err)
+                    self.assertNotIn("OverflowError", err)
+                    report = json.loads(out)
+                    must_fail = path in ("score_normalised", "priceImpactPct") or n >= 400
+                    if must_fail:
+                        self.assertEqual(code, 1, (source, path, n, report))
+                        self.assertFalse(report["ok"], (source, path, n, report))
+                        codes = {item["code"] for item in report["issues"] if item["path"] == path}
+                        self.assertTrue(codes & {"out_of_range", "bad_type"}, (source, path, n, report))
+                    else:
+                        self.assertIn(code, (0, 1))
+
+    def test_real_repo_fixtures_pass(self):
+        fixtures = ROOT / "solana-desk" / "tests" / "fixtures"
+        dex = json.loads((fixtures / "dex_pairs.json").read_text(encoding="utf-8"))
+        report = check_dexscreener(dex)
+        self.assertTrue(report["ok"], report)
+        quote = json.loads((fixtures / "jup_lite_quote.json").read_text(encoding="utf-8"))
+        report = check_jupiter(quote)
+        self.assertTrue(report["ok"], report)
+        for name in (
+            "rugcheck_full_SNS8DJ.json",
+            "rugcheck_full_5dvXTZ.json",
+            "rugcheck_full_7qLou7.json",
+            "rugcheck_full_DUxnHr.json",
+        ):
+            payload = json.loads((fixtures / name).read_text(encoding="utf-8"))
+            report = check_rugcheck(payload)
+            self.assertTrue(report["ok"], (name, report))
+            blob = json.dumps(report)
+            mint = payload.get("mint")
+            if isinstance(mint, str):
+                self.assertNotIn(mint, blob)
+
     def test_sources_have_no_network(self):
         text = (ROOT / "tools" / "collector_checks.py").read_text(encoding="utf-8")
         banned = re.compile(r"(?m)^\s*(import|from)\s+(urllib|requests|socket|http\.client)\b|urlopen\(")

@@ -11,7 +11,8 @@ rows.
 A report is counts and issue codes. Payload values, mint ids, addresses, unknown
 keys, and raw source strings are not copied out. An empty Jupiter object is a
 no-route body and is accepted. A DexScreener body may be a pair, a list of
-pairs, or an object with a pairs list. An empty list or pairs null is an issue.
+pairs, or an object with a pairs list. A top-level empty list `[]` or `pairs`
+null is an issue. `{"pairs": []}` is a shaped page with no pairs.
 
 Trading floors (pool SOL, risk score cut, impact cap) are not applied here.
 Those stay on the desk. This module only asks whether the payload is usable
@@ -35,7 +36,7 @@ from tools.replay.load import BANNED_NAMES
 SOURCES = ("rugcheck", "dexscreener", "jupiter")
 _SOURCE_SET = frozenset(SOURCES)
 _TXN_WINDOWS = frozenset({"m5", "h1", "h6", "h24"})
-_BOOK_NAMES = BANNED_NAMES
+_BOOK_NAMES = frozenset(name.casefold() for name in BANNED_NAMES) | {"books.json", "captures.jsonl"}
 
 # RugCheck score_normalised is a 0..100 figure. Raw score is a different field.
 _SCORE_NORM_MIN = 0.0
@@ -57,30 +58,45 @@ class ChecksRefused(ValueError):
     """The path is not a collector payload file."""
 
 
+def _float_or_none(value):
+    """float(value), or None when the conversion overflows or is not finite."""
+    try:
+        number = float(value)
+    except (OverflowError, ValueError, TypeError):
+        return None
+    if math.isnan(number) or math.isinf(number):
+        return None
+    return number
+
+
+def _overflows_float(value) -> bool:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return False
+    try:
+        float(value)
+    except OverflowError:
+        return True
+    return False
+
+
 def _finite(value) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    if isinstance(value, float) and (math.isnan(value) or math.isinf(value)):
-        return False
-    return True
+    return _float_or_none(value) is not None
 
 
 def _as_number(value):
-    """Finite number, or a numeric string. Bool, NaN, and inf are None."""
-    if _finite(value):
-        return float(value)
+    """Finite number, or a numeric string. Bool, NaN, inf, and overflow are None."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return _float_or_none(value)
     if not isinstance(value, str):
         return None
     text = value.strip()
     if not text:
         return None
-    try:
-        number = float(text)
-    except ValueError:
-        return None
-    if math.isnan(number) or math.isinf(number):
-        return None
-    return number
+    return _float_or_none(text)
 
 
 def _as_int(value):
@@ -175,7 +191,10 @@ def _require_list(obj: dict, key: str, path: str, issues: list):
 
 
 def _check_number_range(value, path: str, issues: list, lo, hi, *, as_string=False) -> None:
-    number = _as_number(value) if as_string else (float(value) if _finite(value) else None)
+    if _overflows_float(value):
+        issues.append(_issue("out_of_range", path))
+        return
+    number = _as_number(value) if as_string or isinstance(value, (int, float)) else None
     if number is None:
         issues.append(_issue("bad_type", path))
         return
@@ -184,7 +203,10 @@ def _check_number_range(value, path: str, issues: list, lo, hi, *, as_string=Fal
 
 
 def _check_nonneg_number(value, path: str, issues: list, *, as_string=False) -> None:
-    number = _as_number(value) if as_string else (float(value) if _finite(value) else None)
+    if _overflows_float(value):
+        issues.append(_issue("out_of_range", path))
+        return
+    number = _as_number(value) if as_string or isinstance(value, (int, float)) else None
     if number is None:
         issues.append(_issue("bad_type", path))
         return
@@ -228,7 +250,9 @@ def _check_risk(row, path: str, issues: list) -> None:
     if "level" in row and row["level"] is not None and not isinstance(row["level"], str):
         issues.append(_issue("bad_type", path + ".level"))
     if "score" in row and row["score"] is not None:
-        if not _finite(row["score"]):
+        if _overflows_float(row["score"]):
+            issues.append(_issue("out_of_range", path + ".score"))
+        elif not _finite(row["score"]):
             issues.append(_issue("bad_type", path + ".score"))
         elif row["score"] < 0:
             issues.append(_issue("out_of_range", path + ".score"))
@@ -339,7 +363,9 @@ def _check_pair(pair, path: str, issues: list) -> None:
         _token_side(pair["quoteToken"], path + ".quoteToken", issues)
     if _require_key(pair, "pairCreatedAt", path + ".pairCreatedAt", issues):
         created = pair["pairCreatedAt"]
-        if not _finite(created):
+        if _overflows_float(created):
+            issues.append(_issue("out_of_range", path + ".pairCreatedAt"))
+        elif not _finite(created):
             issues.append(_issue("bad_type", path + ".pairCreatedAt"))
         elif created <= 0:
             issues.append(_issue("out_of_range", path + ".pairCreatedAt"))
@@ -514,11 +540,12 @@ def _refuse_path(path: Path) -> None:
     given = Path(path)
     resolved = _resolved_path(given)
     for item in (given, resolved):
-        if item.name in _BOOK_NAMES or item.name == "captures.jsonl":
+        if item.name.casefold() in _BOOK_NAMES:
             raise ChecksRefused("refused: book path is not a payload source")
-        if "lst-count-data" in item.parts:
+        folded = tuple(part.casefold() for part in item.parts)
+        if "lst-count-data" in folded:
             raise ChecksRefused("refused: lst-count-data is not a payload source")
-        if "desk-data" in item.parts:
+        if "desk-data" in folded:
             raise ChecksRefused("refused: desk-data is not a payload source")
 
 
@@ -556,6 +583,9 @@ def main(argv=None) -> int:
         print(f"checks: {exc}", file=sys.stderr)
         return 2
     except _READ_ERRORS:
+        print("checks: input could not be read", file=sys.stderr)
+        return 2
+    except Exception:
         print("checks: input could not be read", file=sys.stderr)
         return 2
 
