@@ -54,6 +54,8 @@ def _as_floats(values: Sequence[float]) -> list[float]:
 
 
 def _finite_float(value: float, name: str) -> float:
+    if isinstance(value, bool) or isinstance(value, str):
+        raise ValueError(f"{name} must be a finite number")
     try:
         number = float(value)
     except (TypeError, ValueError) as exc:
@@ -73,7 +75,9 @@ def _finite_int(value: int, name: str) -> int:
 def _validate_pearson_moments(skew: float, kurtosis: float) -> tuple[float, float]:
     skew = _finite_float(skew, "skew")
     kurtosis = _finite_float(kurtosis, "kurtosis")
-    if kurtosis < 1.0 + skew * skew:
+    # Two-point series have true Pearson kurtosis 1 and skew 0. Float rounding
+    # can land a few ulps below that bound, so accept a 1e-9 slack.
+    if kurtosis < 1.0 + skew * skew - 1e-9:
         raise ValueError("kurtosis must be Pearson kurtosis and satisfy kurtosis >= 1 + skew**2")
     return skew, kurtosis
 
@@ -134,11 +138,21 @@ def standardized_moments(returns: Sequence[float]) -> tuple[float, float, float,
     return mu, sigma, skew, kurt
 
 
+def _square_finite(value: float, name: str) -> float:
+    squared = value * value
+    if not math.isfinite(squared):
+        raise ValueError(f"{name} is too large for a finite square")
+    return squared
+
+
 def _psr_denominator(sr: float, skew: float, kurtosis: float) -> float:
-    inner = 1.0 - skew * sr + ((kurtosis - 1.0) / 4.0) * sr * sr
-    if inner <= 0.0:
+    inner = 1.0 - skew * sr + ((kurtosis - 1.0) / 4.0) * _square_finite(sr, "sr")
+    if not math.isfinite(inner) or inner <= 0.0:
         raise ValueError("PSR variance term is not positive")
-    return math.sqrt(inner)
+    denom = math.sqrt(inner)
+    if not math.isfinite(denom):
+        raise ValueError("PSR variance term is not positive")
+    return denom
 
 
 def probabilistic_sharpe_ratio(
@@ -202,8 +216,8 @@ def min_track_record_length(
     if sr <= sr_benchmark:
         raise ValueError("MinTRL requires SR strictly above the benchmark")
     z = _NORM.inv_cdf(confidence)
-    factor = 1.0 - skew * sr + ((kurtosis - 1.0) / 4.0) * sr * sr
-    if factor <= 0.0:
+    factor = 1.0 - skew * sr + ((kurtosis - 1.0) / 4.0) * _square_finite(sr, "sr")
+    if not math.isfinite(factor) or factor <= 0.0:
         raise ValueError("MinTRL variance term is not positive")
     result = 1.0 + factor * (z / (sr - sr_benchmark)) ** 2
     if not math.isfinite(result):

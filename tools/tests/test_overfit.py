@@ -1,7 +1,9 @@
 """Overfitting diagnostics on synthetic fixtures and published worked examples.
 
-No live or embargoed desk data. No LST files. The optional ml4t comparison
-script is not imported or executed here.
+DSR and PSR/MinTRL checks use published worked examples. PBO/CSCV and purged
+K-fold checks use synthetic and hand-derived fixtures.
+
+No live or embargoed desk data. No LST files.
 """
 
 import ast
@@ -98,7 +100,7 @@ class PublishedReferences(unittest.TestCase):
         )
         self.assertAlmostEqual(psr, fx["expected_psr_at_min_trl"], delta=fx["tolerance_psr"])
 
-    def test_pbo_cscv_published_algorithm_on_synthetic_matrices(self):
+    def test_pbo_cscv_algorithm_on_synthetic_matrices(self):
         fx = _load("pbo_cscv.json")
         tiny = probability_of_backtest_overfitting(fx["tiny_matrix"], n_splits=fx["n_splits"])
         self.assertEqual(tiny.n_combinations, fx["expected_tiny_combinations"])
@@ -271,6 +273,60 @@ class SyntheticDiagnostics(unittest.TestCase):
             min_track_record_length(0.2, 0.0, 0.5, 1.0)
         with self.assertRaises(ValueError):
             deflated_sharpe_ratio(0.1, 20, -1.0, 1.5, 10, 0.01)
+
+    def test_psr_from_returns_accepts_two_point_series(self):
+        series_list = (
+            [0.01, -0.005],
+            [0.02, -0.01],
+            [1.0, -1.0],
+            [0.003, 0.001],
+            [-0.02, 0.04],
+            [0.015, -0.007],
+        )
+        for series in series_list:
+            _mu, _sigma, skew, kurt = standardized_moments(series)
+            self.assertAlmostEqual(skew, 0.0, delta=1e-12)
+            self.assertGreaterEqual(kurt, 1.0 - 1e-9)
+            psr = psr_from_returns(series)
+            self.assertTrue(math.isfinite(psr))
+            self.assertGreaterEqual(psr, 0.0)
+            self.assertLessEqual(psr, 1.0)
+        # Caller-supplied moments a few ulps under the bound are accepted.
+        psr = probabilistic_sharpe_ratio(0.1, 0.0, 2, 0.0, 0.9999999999999999)
+        self.assertTrue(math.isfinite(psr))
+
+    def test_constant_zero_series_raises(self):
+        zeros = [0.0, 0.0, 0.0, 0.0]
+        with self.assertRaises(ValueError):
+            sharpe_ratio(zeros)
+        with self.assertRaises(ValueError):
+            standardized_moments(zeros)
+        with self.assertRaises(ValueError):
+            psr_from_returns(zeros)
+        with self.assertRaises(ValueError):
+            dsr_from_trials([zeros, [0.0, 0.01, -0.01, 0.02]])
+
+    def test_rejects_bool_and_numeric_string_scalars(self):
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(True, 0.0, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio("0.1", 0.0, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(0.1, 0.0, "10", 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(0.2, False, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            expected_max_sharpe(10, "0.01")
+        with self.assertRaises(ValueError):
+            PurgedKFold(n_splits=True)
+
+    def test_rejects_sharpe_square_overflow(self):
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(1e155, 0.0, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            probabilistic_sharpe_ratio(1e200, 0.0, 10, 0.0, 3.0)
+        with self.assertRaises(ValueError):
+            min_track_record_length(1e200, 0.0, 0.0, 3.0)
 
 
 class PackageBoundaries(unittest.TestCase):
