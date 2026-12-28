@@ -84,6 +84,18 @@ These are judged-test outcomes. The coverage tool does not tally them. The extra
 
 Book names and `lst-count-data` are refused before the file is opened, except the one `status.json` read above. No flag and no environment variable lifts a refuse. If the UTC clock cannot be read, the extractor refuses.
 
+## Payload checks (SPD-151)
+
+`tools/collector_checks.py` is a hand run. It has no schedule, it does not write, and it does not call RugCheck, DexScreener, or Jupiter. It does not replace the coverage counts above, and it does not apply desk skip floors.
+
+The checker reads one in-memory payload (or a JSON file on the command line) and reports issue codes. Mint ids, pool ids, and other payload values stay out of the report.
+
+- RugCheck report: object with `mint`, `score_normalised` (finite, 0..100), `rugged` (bool), `mintAuthority` and `freezeAuthority` (null or string), `topHolders` (list; each `pct` is 0..100), `markets` (list; `pubkey` and `marketType`; `lp.lpLockedPct` 0..100 when present), and `token.supply` / `token.decimals` (decimals 0..255). Optional `risks`, `price`, and holder counts are type-checked when present.
+- DexScreener: a pair, a list of pairs, or an object with `pairs`. `pairs` null or `[]` is an empty page. Each pair needs `chainId`, `dexId`, `pairAddress`, `baseToken.address`, `quoteToken.address`, and a positive `pairCreatedAt`. `priceNative`, `priceUsd`, and `liquidity.usd` / `base` / `quote` are finite and non-negative when present. Missing `liquidity` is allowed (bonding-curve pages often omit it). Txn `buys` and `sells` are non-negative whole numbers when present.
+- Jupiter quote: an empty object is a no-route body and passes. Otherwise the quote needs `inputMint`, `outputMint`, positive `inAmount` and `outAmount` (int or digit string), and a non-empty `routePlan`. `priceImpactPct` is a fraction in 0..1 when present. `slippageBps` is 0..10000 when present.
+
+`python -m tools.collector_checks --source rugcheck|dexscreener|jupiter [--file PATH]` prints the report. `--bundle` reads an object keyed by those source names. Exit 0 means the payload passed; exit 1 means it failed; exit 2 means the input could not be read.
+
 ## What this file does not do
 
 The coverage command does not add a schedule. It does not open a real book to learn the schema. The book line follows `solana-desk/desk/fills.py` (`empty_book`, `load`, `paper_json`) and does not read `ledger.py` trade rows. A failed desk scan can be retried by `.github/workflows/solana-desk-redispatch.yml`. That workflow has no cron. It runs after the workflow named Solana desk scan completes with failure, timed_out, or startup_failure, for a schedule, workflow_dispatch, or repository_dispatch event, and only inside the same 30-minute slot. The scan does not start at or after 20 minutes into the slot. A commit or push at or after 29 minutes is not sent. cancelled runs are not retried. The 2-recovered-slots cap is counting-only here; that workflow does not enforce it.
