@@ -1,5 +1,5 @@
 {
- "at": "2026-12-29T21:12:47Z",
+ "at": "2026-12-29T23:12:45Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,22 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-5129c21f",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 842.62,
-   "qty": 691971,
-   "qty_basis": "raw",
-   "tx_short": "eafb54a3f1",
-   "time": "2026-12-26T23:02:10Z",
-   "window_ada": 842.62,
-   "pool_pct": 10.5,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-9bf25053",
    "ticker": "COCK",
@@ -547,7 +531,7 @@
    "tx_short": "7ee3bfc978",
    "time": "2026-12-29T01:07:13Z",
    "window_ada": 1502.62,
-   "pool_pct": 19.1,
+   "pool_pct": 19.0,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -562,8 +546,8 @@
    "qty_basis": "raw",
    "tx_short": "b27fa00fb5",
    "time": "2026-12-29T03:20:38Z",
-   "window_ada": 2266.8,
-   "pool_pct": 28.8,
+   "window_ada": 1161.02,
+   "pool_pct": 14.6,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -579,7 +563,7 @@
    "tx_short": "444d3c5e21",
    "time": "2026-12-29T04:08:41Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.2,
+   "pool_pct": 19.0,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "none",
@@ -595,7 +579,7 @@
    "tx_short": "6200644002",
    "time": "2026-12-29T04:23:44Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.2,
+   "pool_pct": 19.0,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -611,7 +595,7 @@
    "tx_short": "66a074b16d",
    "time": "2026-12-29T04:37:36Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.2,
+   "pool_pct": 19.0,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -627,7 +611,7 @@
    "tx_short": "3a36ccab90",
    "time": "2026-12-29T05:10:20Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.2,
+   "pool_pct": 19.0,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -643,7 +627,39 @@
    "tx_short": "99812eddde",
    "time": "2026-12-29T11:01:16Z",
    "window_ada": 1020.24,
-   "pool_pct": 13.0,
+   "pool_pct": 12.9,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
+  },
+  {
+   "tag": "m-5129c21f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 1257.6,
+   "qty": 1032371,
+   "qty_basis": "raw",
+   "tx_short": "0d7a3e0c89",
+   "time": "2026-12-29T22:01:47Z",
+   "window_ada": 1314.62,
+   "pool_pct": 16.6,
+   "lp": false,
+   "unit_short": "e7c77b2784",
+   "ada_basis": "tx",
+   "next_hop": null
+  },
+  {
+   "tag": "m-5129c21f",
+   "ticker": "SOLADA",
+   "direction": "in",
+   "ada": 57.02,
+   "qty": 45678,
+   "qty_basis": "raw",
+   "tx_short": "2bdda7f87f",
+   "time": "2026-12-29T22:01:47Z",
+   "window_ada": 1314.62,
+   "pool_pct": 16.6,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -651,26 +667,21 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 34,
+ "txs_read": 28,
  "capped": [],
  "coverage": {
-  "CLOVE": {
-   "read": 2,
-   "complete": true,
-   "pages": 1
-  },
   "SOLADA": {
-   "read": 1,
+   "read": 8,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 2,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "BEAST": {
-   "read": 0,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -680,24 +691,24 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 1,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
   "HOWDY": {
    "read": 0,
-   "complete": true,
-   "pages": 1
+   "complete": false,
+   "skipped": "koios"
   },
   "SER": {
-   "read": 1,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
   "HIVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
+   "read": 0,
+   "complete": false,
+   "skipped": "koios"
   },
   "GOLFY": {
    "read": 1,
@@ -705,7 +716,7 @@
    "pages": 1
   },
   "COCK": {
-   "read": 21,
+   "read": 5,
    "complete": true,
    "pages": 1
   },
@@ -713,7 +724,12 @@
    "read": 3,
    "complete": true,
    "pages": 1
+  },
+  "CLOVE": {
+   "read": 3,
+   "complete": true,
+   "pages": 1
   }
  },
- "koios_calls": 24
+ "koios_calls": 26
 }
