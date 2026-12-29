@@ -1,81 +1,9 @@
 {
- "at": "2026-12-29T15:11:42Z",
+ "at": "2026-12-29T17:11:53Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [
-  {
-   "kind": "coordinated_buys",
-   "ticker": "CHOKI",
-   "wallets": [
-    "w-3fb1ce12",
-    "w-4c98cdba",
-    "w-65e03187",
-    "w-eaba9ff6",
-    "w-f1af2243"
-   ],
-   "window_s": 120,
-   "at": "2026-12-29T15:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-3fb1ce12",
-   "launches": [
-    "ANT",
-    "CHAODANO",
-    "CHOKI",
-    "GIBSON",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-29T15:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-eaba9ff6",
-   "launches": [
-    "CHAODANO",
-    "CHOKI",
-    "GIBSON",
-    "MORPH",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-29T15:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-f1af2243",
-   "launches": [
-    "CHOKI",
-    "DEBO",
-    "GIBSON",
-    "MORPH",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-29T15:11:42Z"
-  },
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "CHOKI",
-   "wallet": "w-65e03187",
-   "tags": [],
-   "at": "2026-12-29T15:11:42Z"
-  }
- ],
+ "new": [],
  "recent": [
   {
    "kind": "sniper_full_exit",
@@ -3600,8 +3528,7 @@
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 3
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
