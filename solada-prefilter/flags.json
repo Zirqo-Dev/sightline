@@ -1,108 +1,18 @@
 {
- "at": "2026-12-29T01:11:42Z",
+ "at": "2026-12-29T03:11:33Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "coordinated_buys",
-   "ticker": "MORPH",
-   "wallets": [
-    "w-03f22a75",
-    "w-55ed5a5c",
-    "w-6dfb8fce",
-    "w-d06a9beb",
-    "w-db9ea43e",
-    "w-eaba9ff6",
-    "w-f1af2243"
-   ],
-   "window_s": 120,
-   "at": "2026-12-29T01:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-03f22a75",
-   "launches": [
-    "MORPH",
-    "NJAK",
-    "NOIN",
-    "OIN",
-    "POPPY",
-    "RACCONI",
-    "RAVEN",
-    "RWA",
-    "STAR",
-    "XOIN"
-   ],
-   "at": "2026-12-29T01:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-d06a9beb",
-   "launches": [
-    "BALLS",
-    "CASHCAT",
-    "CHAODANO",
-    "DAY",
-    "MORPH",
-    "NOIN",
-    "POPPY",
-    "QUANT",
-    "RACCONI",
-    "XOIN"
-   ],
-   "at": "2026-12-29T01:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-eaba9ff6",
-   "launches": [
-    "ANT",
-    "CHAODANO",
-    "GIBSON",
-    "MORPH",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-29T01:11:42Z"
-  },
-  {
-   "kind": "repeat_early_buyer",
-   "wallet": "w-f1af2243",
-   "launches": [
-    "CHAODANO",
-    "DEBO",
-    "GIBSON",
-    "MORPH",
-    "NYX",
-    "QPET",
-    "SCAT",
-    "SCROOGE",
-    "SHHH",
-    "TAPP"
-   ],
-   "at": "2026-12-29T01:11:42Z"
-  },
-  {
    "kind": "sniper_full_exit",
-   "ticker": "MORPH",
-   "wallet": "w-55ed5a5c",
+   "ticker": "QPET",
+   "wallet": "w-037d6815",
    "tags": [],
-   "at": "2026-12-29T01:11:42Z"
+   "at": "2026-12-29T03:11:33Z"
   }
  ],
  "recent": [
-  {
-   "kind": "sniper_full_exit",
-   "ticker": "XOIN",
-   "wallet": "w-03f22a75",
-   "tags": [],
-   "at": "2026-12-18T19:11:55Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "XOIN",
@@ -3577,11 +3487,17 @@
    "wallet": "w-55ed5a5c",
    "tags": [],
    "at": "2026-12-29T01:11:42Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QPET",
+   "wallet": "w-037d6815",
+   "tags": [],
+   "at": "2026-12-29T03:11:33Z"
   }
  ],
  "api_calls": {
-  "blockfrost": 1,
-  "koios": 6
+  "koios": 1
  },
  "thresholds": {
   "enabled": true,
