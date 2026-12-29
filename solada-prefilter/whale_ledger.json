@@ -1,15 +1,15 @@
 {
- "at": "2026-12-29T11:12:58Z",
+ "at": "2026-12-29T13:12:11Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14391707,
+ "height": 14391829,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 527.73001,
+ "ada_balance": 2356.756991,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
-  "ATLAS": 40000000000,
+  "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
   "BLUE BULL": 230297295,
   "BOLT": 10000000338561,
@@ -75,7 +75,7 @@
  "positions_counted": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
-  "ATLAS": 40000000000,
+  "ATLAS": 30000000000,
   "BHOLEArmy1": 1,
   "BLUE BULL": 230297295,
   "BOLT": 10000000338561,
@@ -152,7 +152,7 @@
   {
    "token": "ATLAS",
    "policy": "9ff9a1b4",
-   "qty": 40000000000
+   "qty": 30000000000
   },
   {
    "token": "BHOLEArmy1",
@@ -22357,54 +22357,32 @@
    "opened_at": "2026-12-29T11:07:08Z",
    "own_stake": true,
    "closed_at": "2026-12-29T11:12:58Z"
+  },
+  "ccea4cf6b5#0": {
+   "ref_short": "ccea4cf6b5#0",
+   "token": "ATLAS",
+   "qty_raw": 6360000000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "ccea4cf6b5",
+   "opened_at": "2026-12-29T11:52:44Z",
+   "closed_tx": "e38a1bc400",
+   "closed_at": "2026-12-29T11:52:44Z",
+   "filled_ada": 1169.068608
+  },
+  "ccea4cf6b5#1": {
+   "ref_short": "ccea4cf6b5#1",
+   "token": "ATLAS",
+   "qty_raw": 3640000000,
+   "ada": 4.0,
+   "status": "closed_elsewhere",
+   "opened_tx": "ccea4cf6b5",
+   "opened_at": "2026-12-29T11:52:44Z",
+   "own_stake": true,
+   "closed_at": "2026-12-29T13:12:11Z"
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T13:57:16Z",
-   "tx_short": "eaa16f0936",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "eaa16f0936#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T13:57:53Z",
-   "tx_short": "e1455e2da2",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 17522,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "eaa16f0936#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-23T14:53:37Z",
-   "tx_short": "bfe827c42d",
-   "kind": "order_open",
-   "token": "ASCEND",
-   "qty": 1041000000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "bfe827c42d#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T15:52:41Z",
-   "tx_short": "cd7aab3aee",
-   "kind": "order_fill",
-   "token": "ASCEND",
-   "qty": 1041000000,
-   "ada_leg": 1709.936782,
-   "counterparty_tag": null,
-   "order_ref_short": "bfe827c42d#0",
-   "order_status": "filled"
-  },
   {
    "time": "2026-11-23T16:12:38Z",
    "tx_short": "9a8895fab2",
@@ -54049,6 +54027,49 @@
    "counterparty_tag": null,
    "order_ref_short": "fb67d9795a#0",
    "order_status": "open"
+  },
+  {
+   "time": "2026-12-29T11:52:44Z",
+   "tx_short": "b8eaf27d03",
+   "kind": "swap",
+   "token": "ATLAS",
+   "qty": 3640000000,
+   "ada_leg": 666.012503,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2026-12-29T11:52:44Z",
+   "tx_short": "ccea4cf6b5",
+   "kind": "order_open",
+   "token": "ATLAS",
+   "qty": 6360000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "ccea4cf6b5#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-29T11:52:44Z",
+   "tx_short": "ccea4cf6b5",
+   "kind": "order_open",
+   "token": "ATLAS",
+   "qty": 3640000000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "ccea4cf6b5#1",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-29T11:52:44Z",
+   "tx_short": "e38a1bc400",
+   "kind": "order_fill",
+   "token": "ATLAS",
+   "qty": 6360000000,
+   "ada_leg": 1169.068608,
+   "counterparty_tag": null,
+   "order_ref_short": "ccea4cf6b5#0",
+   "order_status": "filled"
   }
  ],
  "capped": false,
