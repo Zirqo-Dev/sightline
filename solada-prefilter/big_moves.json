@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T01:12:57Z",
+ "at": "2026-12-30T03:12:47Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -547,7 +547,7 @@
    "tx_short": "b27fa00fb5",
    "time": "2026-12-29T03:20:38Z",
    "window_ada": 1161.02,
-   "pool_pct": 14.7,
+   "pool_pct": 14.6,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -563,7 +563,7 @@
    "tx_short": "444d3c5e21",
    "time": "2026-12-29T04:08:41Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.1,
+   "pool_pct": 18.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "none",
@@ -579,7 +579,7 @@
    "tx_short": "6200644002",
    "time": "2026-12-29T04:23:44Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.1,
+   "pool_pct": 18.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -595,7 +595,7 @@
    "tx_short": "66a074b16d",
    "time": "2026-12-29T04:37:36Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.1,
+   "pool_pct": 18.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -611,7 +611,7 @@
    "tx_short": "3a36ccab90",
    "time": "2026-12-29T05:10:20Z",
    "window_ada": 1507.8,
-   "pool_pct": 19.1,
+   "pool_pct": 18.9,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -627,7 +627,7 @@
    "tx_short": "99812eddde",
    "time": "2026-12-29T11:01:16Z",
    "window_ada": 1020.24,
-   "pool_pct": 12.9,
+   "pool_pct": 12.8,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -643,7 +643,7 @@
    "tx_short": "0d7a3e0c89",
    "time": "2026-12-29T22:01:47Z",
    "window_ada": 1314.62,
-   "pool_pct": 16.6,
+   "pool_pct": 16.5,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
@@ -659,22 +659,33 @@
    "tx_short": "2bdda7f87f",
    "time": "2026-12-29T22:01:47Z",
    "window_ada": 1314.62,
-   "pool_pct": 16.6,
+   "pool_pct": 16.5,
    "lp": false,
    "unit_short": "e7c77b2784",
    "ada_basis": "tx",
    "next_hop": null
+  },
+  {
+   "tag": "m-f3186187",
+   "ticker": "COCK",
+   "direction": "out",
+   "ada": 13982.33,
+   "qty": 5000000.0,
+   "qty_basis": "whole",
+   "tx_short": "b3499adccf",
+   "time": "2026-12-30T03:04:36Z",
+   "window_ada": 13982.33,
+   "pool_pct": 10.5,
+   "lp": false,
+   "unit_short": "49e423161e",
+   "ada_basis": "price",
+   "next_hop": null
   }
  ],
  "units_scanned": 12,
- "txs_read": 44,
+ "txs_read": 43,
  "capped": [],
  "coverage": {
-  "BOLT": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "BEAST": {
    "read": 1,
    "complete": true,
@@ -686,7 +697,7 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 2,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -706,9 +717,9 @@
    "pages": 1
   },
   "GOLFY": {
-   "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "read": 1,
+   "complete": true,
+   "pages": 1
   },
   "COCK": {
    "read": 22,
@@ -721,15 +732,20 @@
    "pages": 1
   },
   "CLOVE": {
-   "read": 2,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 10,
+   "read": 8,
+   "complete": true,
+   "pages": 1
+  },
+  "BOLT": {
+   "read": 3,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 25
+ "koios_calls": 27
 }
