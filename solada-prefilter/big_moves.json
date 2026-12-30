@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30T19:13:06Z",
+ "at": "2026-12-30T21:12:54Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,38 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-9bf25053",
-   "ticker": "COCK",
-   "direction": "out",
-   "ada": 3329.72,
-   "qty": 1156155.0,
-   "qty_basis": "whole",
-   "tx_short": "ed1d223725",
-   "time": "2026-12-27T20:08:46Z",
-   "window_ada": 6649.19,
-   "pool_pct": 5.1,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-9bf25053",
-   "ticker": "COCK",
-   "direction": "out",
-   "ada": 68.6,
-   "qty": 23804.0,
-   "qty_basis": "whole",
-   "tx_short": "5ae5bb60a7",
-   "time": "2026-12-27T20:08:46Z",
-   "window_ada": 6649.19,
-   "pool_pct": 5.1,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-5129c21f",
    "ticker": "SOLADA",
@@ -779,21 +747,16 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 19,
+ "txs_read": 15,
  "capped": [],
  "coverage": {
-  "SHARKY": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "CLOVE": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 3,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
@@ -827,21 +790,26 @@
    "complete": true,
    "pages": 1
   },
-  "HIVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "GOLFY": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
+  "DEXY": {
+   "read": 2,
+   "complete": true,
+   "pages": 1
+  },
   "COCK": {
-   "read": 7,
+   "read": 2,
+   "complete": true,
+   "pages": 1
+  },
+  "SHARKY": {
+   "read": 3,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 25
+ "koios_calls": 23
 }
