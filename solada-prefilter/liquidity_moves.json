@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T09:14:58Z",
+ "at": "2026-12-31T11:13:18Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
@@ -531,10 +531,9 @@
    "policy_short": "5d16cc1a",
    "dex": "minswap_v2",
    "pool_key": "minswap_v2~76ec391d",
-   "reserve_ada": 633123.35,
-   "reserve_qty": 2673748845018,
-   "asof": "2026-12-28T16:45:26Z",
-   "stale": true
+   "reserve_ada": 629938.51,
+   "reserve_qty": 2687247809812,
+   "asof": "2026-12-29T07:52:12Z"
   },
   {
    "ticker": "IAG",
@@ -542,10 +541,9 @@
    "policy_short": "5d16cc1a",
    "dex": "sundaeswap_v3",
    "pool_key": "sundaeswap_v3~14ebe3a1",
-   "reserve_ada": 81448.88,
-   "reserve_qty": 344029035940,
-   "asof": "2026-12-30T18:54:03Z",
-   "stale": true
+   "reserve_ada": 81517.29,
+   "reserve_qty": 344428380503,
+   "asof": "2026-12-31T04:26:42Z"
   },
   {
    "ticker": "MIN",
@@ -677,14 +675,14 @@
    "policy_short": "5d16cc1a",
    "rank": 7,
    "unit_source": "cache",
-   "last_checked": "2026-12-31T03:13:56Z"
+   "last_checked": "2026-12-31T11:13:18Z"
   },
   {
    "ticker": "COCK",
    "policy_short": "49e42316",
    "rank": 8,
    "unit_source": "listed",
-   "last_checked": "2026-12-31T03:13:56Z"
+   "last_checked": "2026-12-31T11:13:18Z"
   },
   {
    "ticker": "SOLADA",
@@ -708,20 +706,15 @@
   }
  ],
  "coverage": {
-  "SNEK": {
+  "IAG": {
+   "read": 30,
+   "complete": false,
+   "pools": 2
+  },
+  "COCK": {
    "read": 1,
    "complete": false,
    "pools": 0
-  },
-  "IAG": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
-  },
-  "COCK": {
-   "read": 0,
-   "complete": false,
-   "skipped": "budget"
   },
   "SOLADA": {
    "read": 0,
@@ -752,10 +745,14 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "SNEK": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "SNEK",
   "IAG",
   "COCK",
   "SOLADA",
@@ -763,9 +760,10 @@
   "ASCEND",
   "NIGHT",
   "STRIKE",
-  "MIN"
+  "MIN",
+  "SNEK"
  ],
- "koios_calls": 4,
+ "koios_calls": 9,
  "blockfrost_calls": 0,
  "blockfrost_fallbacks": 0,
  "blockfrost_available": true,
