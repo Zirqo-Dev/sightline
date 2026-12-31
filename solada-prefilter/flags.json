@@ -1,209 +1,218 @@
 {
- "at": "2026-12-31T21:11:43Z",
+ "at": "2026-12-31T23:11:40Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
+ "new": [
+  {
+   "kind": "coordinated_buys",
+   "ticker": "FM",
+   "wallets": [
+    "w-030202ef",
+    "w-31c4a546",
+    "w-697ccf62",
+    "w-74cb7e4c",
+    "w-7748cd2e",
+    "w-8f2f20ab",
+    "w-938a6f12",
+    "w-97373b3f",
+    "w-a28202c1"
+   ],
+   "window_s": 120,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "FM",
+   "wallets": [
+    "w-030202ef",
+    "w-31c4a546",
+    "w-8f2f20ab",
+    "w-938a6f12",
+    "w-a28202c1"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-0a6882d1",
+   "launches": [
+    "3NATIVE",
+    "BALLS",
+    "FM",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-697ccf62",
+   "launches": [
+    "CASHCAT",
+    "CC",
+    "FADA",
+    "FM",
+    "MIDHOSKY",
+    "SCAT",
+    "SCRAW",
+    "SHHH",
+    "SUNJAK",
+    "XOIN"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-74cb7e4c",
+   "launches": [
+    "COAL",
+    "CUH",
+    "FM",
+    "KURO",
+    "POPPY",
+    "QUANT",
+    "SCRAW",
+    "SCROOGE",
+    "SHHH",
+    "SUNJAK"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-97373b3f",
+   "launches": [
+    "DAY",
+    "FM",
+    "MARKGG",
+    "MHOSKY",
+    "MOOOOOON",
+    "NOIN",
+    "PRINCESS",
+    "TOBY",
+    "XOIN",
+    "YY"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9ae817ab",
+   "launches": [
+    "BALLS",
+    "DOGI",
+    "FM",
+    "MEPEG",
+    "MOOOOOON",
+    "QMARIO"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-a28202c1",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-8f2f20ab",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-938a6f12",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-31c4a546",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-697ccf62",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-7748cd2e",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-97373b3f",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-74cb7e4c",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "SER",
+   "top_addr_pct": 28.9,
+   "top_cluster_pct": 28.9,
+   "top_cluster": "w-57002988",
+   "basis": "ex-fe819d",
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SER",
+   "tag": "w-f3186187",
+   "delta": -113512854306846,
+   "decimals": 6,
+   "qty": -113512854.3068,
+   "ada_equiv": 725,
+   "value_basis": "ada_leg",
+   "pct": 73.9,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "PAWS-2",
+   "tag": "w-f3186187",
+   "delta": -10000000397542,
+   "decimals": 6,
+   "qty": -10000000.3975,
+   "ada_equiv": 86,
+   "value_basis": "ada_leg",
+   "pct": 100.0,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ROBIN",
+   "tag": "w-f3186187",
+   "delta": -19397686817159,
+   "decimals": 6,
+   "qty": -19397686.8172,
+   "ada_equiv": 88,
+   "value_basis": "ada_leg",
+   "pct": 11.6,
+   "at": "2026-12-31T23:11:40Z"
+  }
+ ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "EXCALIBUR",
-   "tag": "w-f3186187",
-   "delta": -218,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "CTO MAN",
-   "tag": "w-f3186187",
-   "delta": -51188,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "MEAT",
-   "tag": "w-f3186187",
-   "delta": -7797728151224,
-   "curve_pct": 0.1,
-   "decimals": 6,
-   "qty": -7797728.1512,
-   "pct": 75.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "BULL",
-   "tag": "w-f3186187",
-   "delta": -252429,
-   "decimals": 0,
-   "qty": -252429.0,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "PBANK",
-   "tag": "w-f3186187",
-   "delta": -1,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "JUICE",
-   "tag": "w-f3186187",
-   "delta": -13532623048681,
-   "decimals": 6,
-   "qty": -13532623.0487,
-   "ada_equiv": 40,
-   "value_basis": "decimals_x_price",
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "NIGHTSNEK",
-   "tag": "w-f3186187",
-   "delta": -69,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "BIG BLUE BULL",
-   "tag": "w-f3186187",
-   "delta": -59931,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "VAMP",
-   "top_addr_pct": 28.7,
-   "top_cluster_pct": 28.7,
-   "top_cluster": "w-e6f63531",
-   "basis": "ex-fe819d",
-   "at": "2026-12-19T13:11:34Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 11665964208,
-   "decimals": 6,
-   "qty": 11665.9642,
-   "ada_equiv": 8717,
-   "value_basis": "ada_leg_rate",
-   "pct": 3.5,
-   "at": "2026-12-19T15:11:43Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 18099611429,
-   "decimals": 6,
-   "qty": 18099.6114,
-   "ada_equiv": 4370,
-   "value_basis": "ada_leg_rate",
-   "pct": 5.2,
-   "at": "2026-12-19T19:11:32Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "FEED",
-   "top_addr_pct": 28.0,
-   "top_cluster_pct": 28.0,
-   "top_cluster": "w-27304ad6",
-   "basis": "ex-fe819d",
-   "at": "2026-12-19T21:12:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FEED",
-   "tag": "w-f3186187",
-   "delta": -10000000134453,
-   "decimals": 6,
-   "qty": -10000000.1345,
-   "ada_equiv": 117,
-   "value_basis": "decimals_x_price",
-   "pct": 100.0,
-   "at": "2026-12-19T21:12:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 27240109421,
-   "decimals": 6,
-   "qty": 27240.1094,
-   "ada_equiv": 6836,
-   "value_basis": "ada_leg_rate",
-   "pct": 7.4,
-   "at": "2026-12-19T21:12:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": -9000000000,
-   "decimals": 6,
-   "qty": -9000.0,
-   "ada_equiv": 8481,
-   "value_basis": "decimals_x_price",
-   "pct": 2.9,
-   "at": "2026-12-19T21:12:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 7019986520,
-   "decimals": 6,
-   "qty": 7019.9865,
-   "ada_equiv": 111071,
-   "value_basis": "ada_leg_rate",
-   "pct": 1.8,
-   "at": "2026-12-19T23:11:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": -10000000000,
-   "decimals": 6,
-   "qty": -10000.0,
-   "ada_equiv": 9662,
-   "value_basis": "decimals_x_price",
-   "pct": 3.3,
-   "at": "2026-12-19T23:11:51Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "ASCEND",
-   "tag": "w-f3186187",
-   "delta": 731156,
-   "decimals": 6,
-   "qty": 0.7312,
-   "ada_equiv": 1,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-12-20T17:12:16Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": 66632,
-   "new_position": true,
-   "decimals": 6,
-   "qty": 0.0666,
-   "ada_equiv": 0,
-   "value_basis": "decimals_x_price",
-   "at": "2026-12-20T17:12:16Z"
-  },
   {
    "kind": "whale_move",
    "ticker": "IAG",
@@ -3533,10 +3542,218 @@
    "wallet": "w-d0092f54",
    "tags": [],
    "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "FM",
+   "wallets": [
+    "w-030202ef",
+    "w-31c4a546",
+    "w-697ccf62",
+    "w-74cb7e4c",
+    "w-7748cd2e",
+    "w-8f2f20ab",
+    "w-938a6f12",
+    "w-97373b3f",
+    "w-a28202c1"
+   ],
+   "window_s": 120,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "fresh_wallet_swarm",
+   "ticker": "FM",
+   "wallets": [
+    "w-030202ef",
+    "w-31c4a546",
+    "w-8f2f20ab",
+    "w-938a6f12",
+    "w-a28202c1"
+   ],
+   "max_age_blocks": 4320,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-0a6882d1",
+   "launches": [
+    "3NATIVE",
+    "BALLS",
+    "FM",
+    "QMARIO",
+    "QUAD"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-697ccf62",
+   "launches": [
+    "CASHCAT",
+    "CC",
+    "FADA",
+    "FM",
+    "MIDHOSKY",
+    "SCAT",
+    "SCRAW",
+    "SHHH",
+    "SUNJAK",
+    "XOIN"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-74cb7e4c",
+   "launches": [
+    "COAL",
+    "CUH",
+    "FM",
+    "KURO",
+    "POPPY",
+    "QUANT",
+    "SCRAW",
+    "SCROOGE",
+    "SHHH",
+    "SUNJAK"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-97373b3f",
+   "launches": [
+    "DAY",
+    "FM",
+    "MARKGG",
+    "MHOSKY",
+    "MOOOOOON",
+    "NOIN",
+    "PRINCESS",
+    "TOBY",
+    "XOIN",
+    "YY"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-9ae817ab",
+   "launches": [
+    "BALLS",
+    "DOGI",
+    "FM",
+    "MEPEG",
+    "MOOOOOON",
+    "QMARIO"
+   ],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-a28202c1",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-8f2f20ab",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-938a6f12",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-31c4a546",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-697ccf62",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-7748cd2e",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-97373b3f",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FM",
+   "wallet": "w-74cb7e4c",
+   "tags": [],
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "SER",
+   "top_addr_pct": 28.9,
+   "top_cluster_pct": 28.9,
+   "top_cluster": "w-57002988",
+   "basis": "ex-fe819d",
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "SER",
+   "tag": "w-f3186187",
+   "delta": -113512854306846,
+   "decimals": 6,
+   "qty": -113512854.3068,
+   "ada_equiv": 725,
+   "value_basis": "ada_leg",
+   "pct": 73.9,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "PAWS-2",
+   "tag": "w-f3186187",
+   "delta": -10000000397542,
+   "decimals": 6,
+   "qty": -10000000.3975,
+   "ada_equiv": 86,
+   "value_basis": "ada_leg",
+   "pct": 100.0,
+   "at": "2026-12-31T23:11:40Z"
+  },
+  {
+   "kind": "whale_move",
+   "ticker": "ROBIN",
+   "tag": "w-f3186187",
+   "delta": -19397686817159,
+   "decimals": 6,
+   "qty": -19397686.8172,
+   "ada_equiv": 88,
+   "value_basis": "ada_leg",
+   "pct": 11.6,
+   "at": "2026-12-31T23:11:40Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 14
  },
  "thresholds": {
   "enabled": true,
