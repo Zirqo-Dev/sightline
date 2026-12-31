@@ -1,41 +1,33 @@
 {
- "at": "2026-12-31T13:12:18Z",
+ "at": "2026-12-31T15:11:32Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "sniper_full_exit",
-   "ticker": "BURNOVA",
-   "wallet": "w-fe30ce35",
-   "tags": [],
-   "at": "2026-12-31T13:12:18Z"
+   "kind": "holders_down_mcap_up",
+   "ticker": "CORE",
+   "holders": [
+    42,
+    41
+   ],
+   "mcap_ada": [
+    42902,
+    43349
+   ],
+   "at": "2026-12-31T15:11:32Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "CORE",
+   "top_addr_pct": 87.7,
+   "top_cluster_pct": 87.7,
+   "top_cluster": "w-13d53c47",
+   "basis": "ex-fe819d",
+   "at": "2026-12-31T15:11:32Z"
   }
  ],
  "recent": [
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 19672818805,
-   "decimals": 6,
-   "qty": 19672.8188,
-   "ada_equiv": 3330,
-   "value_basis": "ada_leg_rate",
-   "pct": 7.5,
-   "at": "2026-12-18T23:12:54Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SCROOGE",
-   "tag": "w-f3186187",
-   "delta": 2331244410790,
-   "new_position": true,
-   "curve_pct": 60.7,
-   "decimals": 6,
-   "qty": 2331244.4108,
-   "at": "2026-12-18T23:12:54Z"
-  },
   {
    "kind": "sniper_full_exit",
    "ticker": "SCROOGE",
@@ -3539,6 +3531,28 @@
    "wallet": "w-fe30ce35",
    "tags": [],
    "at": "2026-12-31T13:12:18Z"
+  },
+  {
+   "kind": "holders_down_mcap_up",
+   "ticker": "CORE",
+   "holders": [
+    42,
+    41
+   ],
+   "mcap_ada": [
+    42902,
+    43349
+   ],
+   "at": "2026-12-31T15:11:32Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "CORE",
+   "top_addr_pct": 87.7,
+   "top_cluster_pct": 87.7,
+   "top_cluster": "w-13d53c47",
+   "basis": "ex-fe819d",
+   "at": "2026-12-31T15:11:32Z"
   }
  ],
  "api_calls": {

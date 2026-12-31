@@ -1,5 +1,5 @@
 {
- "at": "2026-12-31T13:13:10Z",
+ "at": "2026-12-31T15:12:41Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,118 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-44ba8d34",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 7025.34,
-   "qty": 6179317,
-   "qty_basis": "raw",
-   "tx_short": "fea1698841",
-   "time": "2026-12-28T13:42:12Z",
-   "window_ada": 7025.34,
-   "pool_pct": 89.2,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-e83a5243",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 502.31,
-   "qty": 458574,
-   "qty_basis": "raw",
-   "tx_short": "fea1698841",
-   "time": "2026-12-28T13:42:12Z",
-   "window_ada": 1004.31,
-   "pool_pct": 12.8,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-9dd9f645",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 1502.57,
-   "qty": 1337263,
-   "qty_basis": "raw",
-   "tx_short": "cbc30870a8",
-   "time": "2026-12-28T13:43:12Z",
-   "window_ada": 1502.57,
-   "pool_pct": 19.1,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-60d8007d",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 2002.62,
-   "qty": 1720126,
-   "qty_basis": "raw",
-   "tx_short": "2a705ddff7",
-   "time": "2026-12-28T13:43:24Z",
-   "window_ada": 2002.62,
-   "pool_pct": 25.4,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-85480187",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 995.17,
-   "qty": 872015,
-   "qty_basis": "raw",
-   "tx_short": "38288b1e4c",
-   "time": "2026-12-28T14:19:21Z",
-   "window_ada": 995.17,
-   "pool_pct": 12.6,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-5ed5e0a5",
-   "ticker": "SOLADA",
-   "direction": "in",
-   "ada": 1002.62,
-   "qty": 851663,
-   "qty_basis": "raw",
-   "tx_short": "c75b2ae0fe",
-   "time": "2026-12-28T14:22:22Z",
-   "window_ada": 1002.62,
-   "pool_pct": 12.7,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-9dd9f645",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 1518.51,
-   "qty": 1337263,
-   "qty_basis": "raw",
-   "tx_short": "ba23088106",
-   "time": "2026-12-28T14:57:10Z",
-   "window_ada": 1518.51,
-   "pool_pct": 19.3,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
   {
    "tag": "m-72407aac",
    "ticker": "SOLADA",
@@ -763,41 +651,36 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 27,
+ "txs_read": 42,
  "capped": [],
  "coverage": {
-  "HIVE": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "GOLFY": {
    "read": 1,
    "complete": true,
    "pages": 1
   },
   "SOLADA": {
-   "read": 7,
+   "read": 13,
    "complete": true,
    "pages": 1
   },
   "COCK": {
-   "read": 9,
+   "read": 7,
    "complete": true,
    "pages": 1
   },
   "SHARKY": {
-   "read": 3,
+   "read": 2,
    "complete": true,
    "pages": 1
   },
   "CLOVE": {
-   "read": 1,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 1,
+   "read": 5,
    "complete": true,
    "pages": 1
   },
@@ -812,9 +695,9 @@
    "pages": 1
   },
   "VAMP": {
-   "read": 0,
-   "complete": false,
-   "skipped": "koios"
+   "read": 4,
+   "complete": true,
+   "pages": 1
   },
   "HOWDY": {
    "read": 1,
@@ -823,6 +706,11 @@
   },
   "SER": {
    "read": 1,
+   "complete": true,
+   "pages": 1
+  },
+  "HIVE": {
+   "read": 2,
    "complete": true,
    "pages": 1
   }
