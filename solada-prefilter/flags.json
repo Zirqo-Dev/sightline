@@ -1,144 +1,128 @@
 {
- "at": "2026-12-31T17:11:42Z",
+ "at": "2026-12-31T19:12:14Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
  "new": [
   {
-   "kind": "holders_down_mcap_up",
-   "ticker": "SOLADA",
-   "holders": [
-    582,
-    580
+   "kind": "coordinated_buys",
+   "ticker": "FGOAT",
+   "wallets": [
+    "w-03f22a75",
+    "w-0c8fddb5",
+    "w-5d2aadb3",
+    "w-72db8230",
+    "w-d0092f54",
+    "w-f7844f67"
    ],
-   "mcap_ada": [
-    1207731,
-    1215110
+   "window_s": 120,
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "FGOAT",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "PIKAQ",
+    "QPET",
+    "QUANTUM",
+    "SCRAW"
    ],
-   "at": "2026-12-31T17:11:42Z"
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-72db8230",
+   "launches": [
+    "CC",
+    "CUH",
+    "FGOAT",
+    "GIBSON",
+    "NSNEK",
+    "PRINCESS",
+    "RAVEN",
+    "RWA",
+    "SCAT",
+    "SCROOGE"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-774f600f",
+   "launches": [
+    "FGOAT",
+    "GIBBON",
+    "OIN"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f5647a55",
+   "launches": [
+    "10",
+    "3NATIVE",
+    "BEPE",
+    "FGOAT"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fcb9f2f4",
+   "launches": [
+    "DEBO",
+    "FGOAT",
+    "GIBBON",
+    "MOOOOOON",
+    "OIN",
+    "RWA"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QPET",
+   "wallet": "w-d0770233",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-72db8230",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-03f22a75",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-5d2aadb3",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-d0092f54",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
   }
  ],
  "recent": [
-  {
-   "kind": "holder_concentration",
-   "ticker": "FEED",
-   "top_addr_pct": 26.5,
-   "top_cluster_pct": 26.5,
-   "top_cluster": "w-27304ad6",
-   "basis": "ex-fe819d",
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "USDCX",
-   "tag": "w-f3186187",
-   "delta": -214770609,
-   "decimals": 6,
-   "qty": -214.7706,
-   "ada_equiv": 5681,
-   "value_basis": "decimals_x_price",
-   "pct": 100.0,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "FLOW",
-   "tag": "w-f3186187",
-   "delta": -10000000000,
-   "decimals": 6,
-   "qty": -10000.0,
-   "ada_equiv": 4498,
-   "value_basis": "decimals_x_price",
-   "pct": 2.7,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAG",
-   "tag": "w-f3186187",
-   "delta": 41772239543,
-   "decimals": 6,
-   "qty": 41772.2395,
-   "ada_equiv": 8610,
-   "value_basis": "ada_leg_rate",
-   "pct": 14.6,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "IAGONE",
-   "tag": "w-f3186187",
-   "delta": -10000000000000,
-   "curve_pct": 0.0,
-   "decimals": 6,
-   "qty": -10000000.0,
-   "pct": 100.0,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "BESSTIVE",
-   "tag": "w-f3186187",
-   "delta": -26596411321470,
-   "curve_pct": 8.5,
-   "decimals": 6,
-   "qty": -26596411.3215,
-   "pct": 100.0,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "USDM",
-   "tag": "w-f3186187",
-   "delta": 526931,
-   "new_position": true,
-   "decimals": 6,
-   "qty": 0.5269,
-   "ada_equiv": 1,
-   "value_basis": "decimals_x_price",
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "TOOLS",
-   "tag": "w-f3186187",
-   "delta": -11173430291327,
-   "decimals": 6,
-   "qty": -11173430.2913,
-   "ada_equiv": 58,
-   "value_basis": "decimals_x_price",
-   "pct": 100.0,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "STRIKE",
-   "tag": "w-f3186187",
-   "delta": -1141675,
-   "decimals": 6,
-   "qty": -1.1417,
-   "ada_equiv": 4,
-   "value_basis": "decimals_x_price",
-   "dust": true,
-   "at": "2026-12-19T05:14:15Z"
-  },
-  {
-   "kind": "holder_concentration",
-   "ticker": "FEED",
-   "top_addr_pct": 27.0,
-   "top_cluster_pct": 27.0,
-   "top_cluster": "w-27304ad6",
-   "basis": "ex-fe819d",
-   "at": "2026-12-19T07:13:58Z"
-  },
-  {
-   "kind": "whale_move",
-   "ticker": "SHADOW SNEK",
-   "tag": "w-f3186187",
-   "delta": -10000,
-   "pct": 100.0,
-   "at": "2026-12-19T07:13:58Z"
-  },
   {
    "kind": "whale_move",
    "ticker": "EXCALIBUR",
@@ -3550,10 +3534,128 @@
     1215110
    ],
    "at": "2026-12-31T17:11:42Z"
+  },
+  {
+   "kind": "coordinated_buys",
+   "ticker": "FGOAT",
+   "wallets": [
+    "w-03f22a75",
+    "w-0c8fddb5",
+    "w-5d2aadb3",
+    "w-72db8230",
+    "w-d0092f54",
+    "w-f7844f67"
+   ],
+   "window_s": 120,
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-606a1d07",
+   "launches": [
+    "FGOAT",
+    "FLY",
+    "GIBBON",
+    "MARKGG",
+    "NSNEK",
+    "OIN",
+    "PIKAQ",
+    "QPET",
+    "QUANTUM",
+    "SCRAW"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-72db8230",
+   "launches": [
+    "CC",
+    "CUH",
+    "FGOAT",
+    "GIBSON",
+    "NSNEK",
+    "PRINCESS",
+    "RAVEN",
+    "RWA",
+    "SCAT",
+    "SCROOGE"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-774f600f",
+   "launches": [
+    "FGOAT",
+    "GIBBON",
+    "OIN"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-f5647a55",
+   "launches": [
+    "10",
+    "3NATIVE",
+    "BEPE",
+    "FGOAT"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "repeat_early_buyer",
+   "wallet": "w-fcb9f2f4",
+   "launches": [
+    "DEBO",
+    "FGOAT",
+    "GIBBON",
+    "MOOOOOON",
+    "OIN",
+    "RWA"
+   ],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "QPET",
+   "wallet": "w-d0770233",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-72db8230",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-03f22a75",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-5d2aadb3",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
+  },
+  {
+   "kind": "sniper_full_exit",
+   "ticker": "FGOAT",
+   "wallet": "w-d0092f54",
+   "tags": [],
+   "at": "2026-12-31T19:12:14Z"
   }
  ],
  "api_calls": {
-  "koios": 1
+  "blockfrost": 1,
+  "koios": 6
  },
  "thresholds": {
   "enabled": true,
