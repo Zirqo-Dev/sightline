@@ -1,11 +1,11 @@
 {
- "at": "2026-12-31T01:13:10Z",
+ "at": "2026-12-31T03:12:45Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14396332,
+ "height": 14398618,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 7791.516911,
+ "ada_balance": 10041.750971,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -25,7 +25,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 25921524,
+  "COCK": 25947916,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -47,7 +47,6 @@
   "Quantum SNEK": 6127796,
   "ROBIN": 167753522818443,
   "SER": 153512854306846,
-  "SNEK": 1000000,
   "STAR": 5222903154,
   "STRIKE": 66632,
   "SUNDAE": 65,
@@ -91,7 +90,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 25921524,
+  "COCK": 25947916,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -113,7 +112,6 @@
   "Quantum SNEK": 6127796,
   "ROBIN": 167753522818443,
   "SER": 153512854306846,
-  "SNEK": 1000000,
   "STAR": 5222903154,
   "STRIKE": 66632,
   "SUNDAE": 65,
@@ -232,7 +230,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 25921524
+   "qty": 25947916
   },
   {
    "token": "COCKLOCK",
@@ -338,11 +336,6 @@
    "token": "SER",
    "policy": "971236b5",
    "qty": 153512854306846
-  },
-  {
-   "token": "SNEK",
-   "policy": "279c909f",
-   "qty": 1000000
   },
   {
    "token": "STAR",
@@ -22615,65 +22608,47 @@
    "closed_tx": "7a41f9ca25",
    "closed_at": "2026-12-30T09:57:49Z",
    "filled_ada": 2467.443888
+  },
+  "0fa68f45ca#0": {
+   "ref_short": "0fa68f45ca#0",
+   "token": "SNEK",
+   "qty_raw": 748000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "0fa68f45ca",
+   "opened_at": "2026-12-31T01:15:52Z",
+   "own_stake": true,
+   "closed_tx": "7923fc93db",
+   "closed_at": "2026-12-31T02:22:48Z",
+   "filled_ada": 1752.727096
+  },
+  "0fa68f45ca#1": {
+   "ref_short": "0fa68f45ca#1",
+   "token": "SNEK",
+   "qty_raw": 252000,
+   "ada": 4.0,
+   "status": "filled",
+   "opened_tx": "0fa68f45ca",
+   "opened_at": "2026-12-31T01:15:52Z",
+   "closed_tx": "d2b5ccf54a",
+   "closed_at": "2026-12-31T02:19:48Z",
+   "filled_ada": 596.717866
+  },
+  "aa64ff4c25#0": {
+   "ref_short": "aa64ff4c25#0",
+   "token": "ADA",
+   "qty_raw": 71690000,
+   "ada": 71.69,
+   "status": "filled",
+   "opened_tx": "aa64ff4c25",
+   "opened_at": "2026-12-31T01:38:41Z",
+   "closed_tx": "d5c4a1fda2",
+   "closed_at": "2026-12-31T01:39:03Z",
+   "filled_token": "COCK",
+   "filled_qty": 26392
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T18:55:15Z",
-   "tx_short": "fd73c94741",
-   "kind": "transfer_out",
-   "token": "NIGHT",
-   "qty": 1500000000,
-   "ada_leg": null,
-   "counterparty_tag": "w-8733bb5a"
-  },
-  {
-   "time": "2026-11-23T18:59:25Z",
-   "tx_short": "98ca13407f",
-   "kind": "transfer_in",
-   "token": "TOMZOEY",
-   "qty": 737681403429,
-   "ada_leg": null,
-   "counterparty_tag": "w-f46e5a31"
-  },
-  {
-   "time": "2026-11-23T18:59:25Z",
-   "tx_short": "f95cc601b2",
-   "kind": "transfer_out",
-   "token": "NIGHT",
-   "qty": 69000000,
-   "ada_leg": null,
-   "counterparty_tag": "w-8733bb5a"
-  },
-  {
-   "time": "2026-11-23T19:10:33Z",
-   "tx_short": "ceb49ffbc6",
-   "kind": "transfer_in",
-   "token": "TOMZOEY",
-   "qty": 243881443326,
-   "ada_leg": null,
-   "counterparty_tag": "w-f46e5a31"
-  },
-  {
-   "time": "2026-11-23T19:10:33Z",
-   "tx_short": "782378e21d",
-   "kind": "transfer_out",
-   "token": "NIGHT",
-   "qty": 25000000,
-   "ada_leg": null,
-   "counterparty_tag": "w-8733bb5a"
-  },
-  {
-   "time": "2026-11-23T19:22:33Z",
-   "tx_short": "36d1f5a682",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 50000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "36d1f5a682#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-23T19:22:33Z",
    "tx_short": "f8cd626630",
@@ -54325,6 +54300,73 @@
    "qty": null,
    "ada_leg": 250.257945,
    "counterparty_tag": "w-baa08a2f"
+  },
+  {
+   "time": "2026-12-31T01:15:52Z",
+   "tx_short": "0fa68f45ca",
+   "kind": "order_open",
+   "token": "SNEK",
+   "qty": 748000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "0fa68f45ca#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-31T01:15:52Z",
+   "tx_short": "0fa68f45ca",
+   "kind": "order_open",
+   "token": "SNEK",
+   "qty": 252000,
+   "ada_leg": 4.0,
+   "counterparty_tag": null,
+   "order_ref_short": "0fa68f45ca#1",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-31T01:38:41Z",
+   "tx_short": "aa64ff4c25",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 71690000,
+   "ada_leg": 71.69,
+   "counterparty_tag": null,
+   "order_ref_short": "aa64ff4c25#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2026-12-31T01:39:03Z",
+   "tx_short": "d5c4a1fda2",
+   "kind": "order_fill",
+   "token": "COCK",
+   "qty": 26392,
+   "ada_leg": 71.69,
+   "counterparty_tag": null,
+   "order_ref_short": "aa64ff4c25#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2026-12-31T02:19:48Z",
+   "tx_short": "d2b5ccf54a",
+   "kind": "order_fill",
+   "token": "SNEK",
+   "qty": 252000,
+   "ada_leg": 596.717866,
+   "counterparty_tag": null,
+   "order_ref_short": "0fa68f45ca#1",
+   "order_status": "filled"
+  },
+  {
+   "time": "2026-12-31T02:22:48Z",
+   "tx_short": "7923fc93db",
+   "kind": "order_fill",
+   "token": "SNEK",
+   "qty": 748000,
+   "ada_leg": 1752.727096,
+   "counterparty_tag": null,
+   "order_ref_short": "0fa68f45ca#0",
+   "order_status": "filled"
   }
  ],
  "capped": false,
@@ -54335,7 +54377,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 9,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
