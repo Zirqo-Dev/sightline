@@ -1,11 +1,11 @@
 {
- "at": "2027-01-01T21:12:15Z",
+ "at": "2027-01-01T23:12:31Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14406056,
+ "height": 14406557,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 6829.68823,
+ "ada_balance": 4329.352124,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
@@ -23032,26 +23032,6 @@
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T23:13:18Z",
-   "tx_short": "f7a3bf1667",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 1213865,
-   "ada_leg": 2.0,
-   "counterparty_tag": null
-  },
-  {
-   "time": "2026-11-23T23:24:24Z",
-   "tx_short": "61d016a1c2",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 73000000,
-   "ada_leg": 73.0,
-   "counterparty_tag": null,
-   "order_ref_short": "61d016a1c2#0",
-   "order_status": "open"
-  },
   {
    "time": "2026-11-23T23:24:24Z",
    "tx_short": "d65ce14337",
@@ -54716,6 +54696,24 @@
    "qty": null,
    "ada_leg": 500.167525,
    "counterparty_tag": "w-b0f051b8"
+  },
+  {
+   "time": "2027-01-01T21:42:44Z",
+   "tx_short": "8cf40db7f8",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.167525,
+   "counterparty_tag": "w-85a0d970"
+  },
+  {
+   "time": "2027-01-01T22:59:18Z",
+   "tx_short": "a789af84d3",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1500.168581,
+   "counterparty_tag": "w-628189ef"
   }
  ],
  "capped": false,
