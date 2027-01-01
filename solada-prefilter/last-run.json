@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01T03:15:08Z",
+ "at": "2027-01-01T05:15:01Z",
  "basis": "blockfrost",
  "dry_run": false,
  "baseline": false,
@@ -16,14 +16,57 @@
   "min_ada_side": 25000.0
  },
  "market_age_min": 0.0,
- "ada_usd": 0.124342,
+ "ada_usd": 0.123838,
  "whale": {
   "tag": "w-f3186187",
-  "ada_delta": 0,
-  "moves": []
+  "lp_moves": [
+   {
+    "asset": "LP",
+    "lp": true,
+    "dex": "minswap_v2",
+    "delta": -313085579
+   },
+   {
+    "asset": "LP",
+    "lp": true,
+    "dex": "minswap_v2",
+    "delta": -4000000
+   }
+  ],
+  "ada_delta": 2107,
+  "moves": [
+   {
+    "asset": "BLUE BULL",
+    "delta": 59991942,
+    "pct": 26.0
+   },
+   {
+    "asset": "ADA",
+    "delta": 2107
+   }
+  ]
  },
  "first_block_hits": [],
- "triggers": [],
+ "triggers": [
+  {
+   "kind": "whale_move",
+   "name": "Grumpy Walrus",
+   "metrics": {
+    "tag": "w-f3186187",
+    "moves": [
+     {
+      "asset": "BLUE BULL",
+      "delta": 59991942,
+      "pct": 26.0
+     },
+     {
+      "asset": "ADA",
+      "delta": 2107
+     }
+    ]
+   }
+  }
+ ],
  "webhook_sent": false,
  "webhook": {
   "ok": null,
@@ -40,9 +83,9 @@
   "entries": 16,
   "triggers": 0,
   "skipped": 8,
-  "complete": 0,
+  "complete": 1,
   "prior_unchecked": 0,
-  "koios_calls": 32,
+  "koios_calls": 30,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -50,38 +93,36 @@
  },
  "big_moves": {
   "units_scanned": 12,
-  "txs_read": 20,
+  "txs_read": 49,
   "capped": [],
-  "koios_calls": 25,
+  "koios_calls": 27,
   "moves_new": 0
  },
  "whale_ledger": {
   "capped": false,
-  "koios_calls": 8,
+  "koios_calls": 10,
   "blockfrost_fallbacks": 0,
   "blockfrost_calls": 0,
-  "ada_balance": 10529.993564,
+  "ada_balance": 12637.313059,
   "basis": "koios",
   "rows": 3000,
-  "open_orders": 23,
+  "open_orders": 22,
   "reconcile_ok": true,
   "stale": false
  },
  "liquidity_moves": {
   "tokens": 9,
   "moves": 19,
-  "moves_new": 11,
+  "moves_new": 2,
   "capped": [
-   "ASCEND",
-   "NIGHT",
-   "SOLADA",
-   "CLOVE",
-   "STRIKE",
    "MIN",
    "SNEK",
-   "IAG"
+   "IAG",
+   "ASCEND",
+   "NIGHT",
+   "COCK"
   ],
-  "koios_calls": 13,
+  "koios_calls": 11,
   "blockfrost_calls": 0,
   "blockfrost_fallbacks": 0,
   "basis": "koios",
@@ -117,23 +158,22 @@
   "sent": false
  },
  "data_failures": {
-  "match": 5,
-  "koios": 1
+  "match": 5
  },
  "api_calls": {
   "solada": 2,
-  "geckoterminal": 32,
+  "geckoterminal": 35,
   "blockfrost": 37,
-  "dexscreener": 4,
-  "koios": 84,
-  "tokenregistry": 2
+  "dexscreener": 5,
+  "koios": 86,
+  "tokenregistry": 3
  },
  "results": [
   {
    "ticker": "BEAST",
    "tracked": true,
    "unit": "506e67a61005e19b4bee1b9f5ec33bbb0a8fba14e30edad856c67a500014df104245415354",
-   "ada_side": 5930,
+   "ada_side": 5905,
    "mcap_ada": 16423,
    "holders": 59,
    "vol_h24_ada": 315,
@@ -143,7 +183,7 @@
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 5930 < 6000"
+    "ada_side 5905 < 6000"
    ],
    "kill": {
     "ada_side_below": 6000.0,
@@ -174,18 +214,18 @@
    "ticker": "BOLT",
    "tracked": true,
    "unit": "14628c260a749e78e69e58acca32d0baa09808d50388c84fa7e1ae470014df10424f4c54",
-   "ada_side": 6704,
-   "mcap_ada": 22198,
+   "ada_side": 6977,
+   "mcap_ada": 21806,
    "holders": 192,
-   "vol_h24_ada": 17,
-   "price_ada": 2.219846936e-05,
+   "vol_h24_ada": 127,
+   "price_ada": 2.18060546e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
     "holders 192 < 265",
-    "mcap 22198 < 400000"
+    "mcap 21806 < 400000"
    ],
    "kill": {
     "holders_below": 265.0,
@@ -196,7 +236,7 @@
    "ticker": "CLOVE",
    "tracked": true,
    "unit": "c1b89ed48dfc2b82167c1548b88942d367af1e517947c3dd8bdead0b0014df10434c4f56452d33",
-   "ada_side": 7588,
+   "ada_side": 7555,
    "mcap_ada": 24082,
    "holders": 254,
    "vol_h24_ada": 528,
@@ -217,17 +257,17 @@
    "ticker": "COCK",
    "tracked": true,
    "unit": "49e423161ef818adc475c783571cb479d5f15ad52a01a240eacc0d3b434f434b",
-   "ada_side": 126036,
-   "mcap_ada": 2485822,
+   "ada_side": 124474,
+   "mcap_ada": 2436456,
    "holders": 1000,
-   "vol_h24_ada": 1663,
-   "price_ada": 0.002625812516,
+   "vol_h24_ada": 10806,
+   "price_ada": 0.002573666542,
    "decimals": 0,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 126036 < 150000"
+    "ada_side 124474 < 150000"
    ],
    "kill": {
     "ada_side_below": 150000.0
@@ -238,10 +278,10 @@
    "tracked": true,
    "unit": "d3eb30c5c7312bab529337a61eaa8352e0b50eaa9acad9a8cf46b32e0014df10434f52452d32",
    "ada_side": null,
-   "mcap_ada": 44848,
+   "mcap_ada": 45030,
    "holders": 41,
-   "vol_h24_ada": 58,
-   "price_ada": 4.4844059127245824e-05,
+   "vol_h24_ada": 59,
+   "price_ada": 4.5026566966520775e-05,
    "decimals": null,
    "pool_basis": "solada-coins",
    "ada_basis": null,
@@ -424,7 +464,7 @@
    "ticker": "SER",
    "tracked": true,
    "unit": "971236b54a245b8850cd8a7ff01a4fa1ac017ab8e53096531b37c1980014df10534552",
-   "ada_side": 3512,
+   "ada_side": 3497,
    "mcap_ada": 5795,
    "holders": 41,
    "vol_h24_ada": 961,
@@ -434,7 +474,7 @@
    "ada_basis": "geckoterminal",
    "mcap_basis": "geckoterminal",
    "crossed": [
-    "ada_side 3512 < 13000",
+    "ada_side 3497 < 13000",
     "holders 41 < 80"
    ],
    "kill": {
@@ -446,11 +486,11 @@
    "ticker": "SHARKY",
    "tracked": true,
    "unit": "a9c3b13c7bde8b2ca30699df632cc3cee103bf8d60b5aa3d575d910d0014df10534841524b59",
-   "ada_side": 12712,
-   "mcap_ada": 75436,
+   "ada_side": 12356,
+   "mcap_ada": 71371,
    "holders": 70,
-   "vol_h24_ada": 697,
-   "price_ada": 7.543566732e-05,
+   "vol_h24_ada": 1126,
+   "price_ada": 7.137064433e-05,
    "decimals": 6,
    "pool_basis": "geckoterminal",
    "ada_basis": "geckoterminal",
@@ -482,7 +522,7 @@
    "ticker": "VAMP",
    "tracked": true,
    "unit": "3f5a1f7a3ba788d40971ad05ecabb536c8bc8d766bcc98acd2583b0b0014df1056414d50",
-   "ada_side": 4473,
+   "ada_side": 4453,
    "mcap_ada": 9469,
    "holders": 44,
    "vol_h24_ada": null,
@@ -498,7 +538,7 @@
   }
  ],
  "est_universe_log": {
-  "at": "2027-01-01T03:15:08Z",
+  "at": "2027-01-01T05:15:01Z",
   "tickers": [
    "ASCEND",
    "STRIKE",
@@ -507,7 +547,7 @@
   "appended": 3
  },
  "x_buzz_shortlist": {
-  "at": "2027-01-01T03:15:08Z",
+  "at": "2027-01-01T05:15:01Z",
   "this_run": [
    "ASCEND",
    "STRIKE",
@@ -515,14 +555,14 @@
    "NIGHT",
    "SNEK",
    "COCK",
-   "BABYSNEKLET7672",
-   "BABYSNEKLET7686",
-   "BULLMANIA",
-   "CNET"
+   "COCKLOCK",
+   "DEGEN4",
+   "DEXY",
+   "DOGE"
   ],
   "solana": [],
   "candidates": 101,
   "over_budget": false,
-  "cursor": 13
+  "cursor": 17
  }
 }

@@ -1,17 +1,17 @@
 {
- "at": "2027-01-01T03:13:00Z",
+ "at": "2027-01-01T05:12:59Z",
  "whale_tag": "w-f3186187",
  "basis": "koios",
  "note": "Research data for Snek. qty = raw on-chain units. Each tx is applied once (dedupe by tx hash). tokens[].policy is the first 8 hex of the policy. A holding is a duplicate only when the full unit (policy id + asset name) matches; that copy is dup_of / same_qty_as and is left out of positions_counted. Different policy ids are different assets, even when the ticker and the quantity match.",
- "height": 14402303,
+ "height": 14403386,
  "baseline_at": "2026-11-14T17:13:24Z",
- "ada_balance": 10529.993564,
+ "ada_balance": 12637.313059,
  "positions": {
   "6e917b+fda00259": 66624773,
   "ASCEND": 282000859575,
   "ATLAS": 20000000000,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 230297295,
+  "BLUE BULL": 290289237,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -25,7 +25,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 26222690,
+  "COCK": 25784412,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -56,8 +56,7 @@
   "WJB": 174173459,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+151211a1": 313085579,
-  "f5808c+f7db6b52": 140876821,
+  "f5808c+f7db6b52": 136876821,
   "fADA~47c42d": 4639030549,
   "tappy0352": 1,
   "tappy0867": 1,
@@ -75,7 +74,7 @@
   "ASCEND": 282000859575,
   "ATLAS": 20000000000,
   "BHOLEArmy1": 1,
-  "BLUE BULL": 230297295,
+  "BLUE BULL": 290289237,
   "BOLT": 10000000338561,
   "BOO": 8063527,
   "BTC": 20835144416805,
@@ -89,7 +88,7 @@
   "Bullmania": 1000000,
   "CLOVE-3": 10000000574545,
   "CNET": 31327824482276,
-  "COCK": 26222690,
+  "COCK": 25784412,
   "COCKLOCK": 50000000,
   "DEGEN4": 1,
   "DEXY": 25502885697865,
@@ -120,8 +119,7 @@
   "WJB": 174173459,
   "cock-whale": 1,
   "cockwhale": 1,
-  "f5808c+151211a1": 313085579,
-  "f5808c+f7db6b52": 140876821,
+  "f5808c+f7db6b52": 136876821,
   "fADA~47c42d": 4639030549,
   "tappy0352": 1,
   "tappy0867": 1,
@@ -158,7 +156,7 @@
   {
    "token": "BLUE BULL",
    "policy": "c842cfbf",
-   "qty": 230297295
+   "qty": 290289237
   },
   {
    "token": "BOLT",
@@ -228,7 +226,7 @@
   {
    "token": "COCK",
    "policy": "49e42316",
-   "qty": 26222690
+   "qty": 25784412
   },
   {
    "token": "COCKLOCK",
@@ -381,14 +379,9 @@
    "qty": 1
   },
   {
-   "token": "f5808c+151211a1",
-   "policy": "f5808c2c",
-   "qty": 313085579
-  },
-  {
    "token": "f5808c+f7db6b52",
    "policy": "f5808c2c",
-   "qty": 140876821
+   "qty": 136876821
   },
   {
    "token": "fADA~47c42d",
@@ -17381,10 +17374,12 @@
    "token": "SNEK",
    "qty_raw": 1000000,
    "ada": 2.26275,
-   "status": "open",
+   "status": "cancelled",
    "opened_tx": "a47d6fa34c",
    "opened_at": "2026-12-13T05:07:01Z",
-   "moved_from": "36069c0412#0"
+   "moved_from": "36069c0412#0",
+   "closed_tx": "3634cd8e63",
+   "closed_at": "2027-01-01T04:05:49Z"
   },
   "68d24ea896#0": {
    "ref_short": "68d24ea896#0",
@@ -22704,207 +22699,50 @@
    "closed_tx": "eff4078d2a",
    "closed_at": "2026-12-31T23:06:59Z",
    "filled_ada": 88.181078
+  },
+  "b32ff393f5#0": {
+   "ref_short": "b32ff393f5#0",
+   "token": "ADA",
+   "qty_raw": 1209951840,
+   "ada": 1209.95184,
+   "status": "filled",
+   "opened_tx": "b32ff393f5",
+   "opened_at": "2027-01-01T04:04:48Z",
+   "closed_tx": "3634cd8e63",
+   "closed_at": "2027-01-01T04:05:49Z",
+   "filled_token": "SNEK",
+   "filled_qty": 1000000
+  },
+  "549a899ee0#0": {
+   "ref_short": "549a899ee0#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "549a899ee0",
+   "opened_at": "2027-01-01T05:00:58Z",
+   "own_stake": true,
+   "closed_tx": "05dec97eac",
+   "closed_at": "2027-01-01T05:01:23Z",
+   "filled_token": "COCK",
+   "filled_qty": 26810
+  },
+  "d75b9e4ef4#0": {
+   "ref_short": "d75b9e4ef4#0",
+   "token": "ADA",
+   "qty_raw": 73000000,
+   "ada": 73.0,
+   "status": "filled",
+   "opened_tx": "d75b9e4ef4",
+   "opened_at": "2027-01-01T05:10:32Z",
+   "own_stake": true,
+   "closed_tx": "8a65961221",
+   "closed_at": "2027-01-01T05:11:07Z",
+   "filled_token": "COCK",
+   "filled_qty": 26780
   }
  },
  "rows": [
-  {
-   "time": "2026-11-23T19:26:56Z",
-   "tx_short": "dee5e2961d",
-   "kind": "transfer_in",
-   "token": "TOMZOEY",
-   "qty": 655850999077,
-   "ada_leg": null,
-   "counterparty_tag": "w-f46e5a31"
-  },
-  {
-   "time": "2026-11-23T19:26:56Z",
-   "tx_short": "45a889931f",
-   "kind": "transfer_out",
-   "token": "NIGHT",
-   "qty": 69000000,
-   "ada_leg": null,
-   "counterparty_tag": "w-8733bb5a"
-  },
-  {
-   "time": "2026-11-23T19:28:01Z",
-   "tx_short": "8bbd28e23e",
-   "kind": "transfer_out",
-   "token": "NIGHT",
-   "qty": 69000000,
-   "ada_leg": null,
-   "counterparty_tag": "w-8733bb5a"
-  },
-  {
-   "time": "2026-11-23T19:28:01Z",
-   "tx_short": "0df8cf4d34",
-   "kind": "transfer_in",
-   "token": "TOMZOEY",
-   "qty": 653825811983,
-   "ada_leg": null,
-   "counterparty_tag": "w-f46e5a31"
-  },
-  {
-   "time": "2026-11-23T19:36:12Z",
-   "tx_short": "a429e2d60f",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 242489,
-   "ada_leg": 2.0,
-   "counterparty_tag": null
-  },
-  {
-   "time": "2026-11-23T19:36:12Z",
-   "tx_short": "5479b8d9c5",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 50000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "5479b8d9c5#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:36:33Z",
-   "tx_short": "62ead4b04e",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": 204.0,
-   "counterparty_tag": null,
-   "order_ref_short": "62ead4b04e#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:36:33Z",
-   "tx_short": "218e68389d",
-   "kind": "order_fill",
-   "token": "ADA",
-   "qty": 204000000,
-   "ada_leg": -202.0,
-   "counterparty_tag": null,
-   "order_ref_short": "62ead4b04e#0",
-   "order_status": "filled"
-  },
-  {
-   "time": "2026-11-23T19:36:33Z",
-   "tx_short": "218e68389d",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 250265,
-   "ada_leg": 202.0,
-   "counterparty_tag": null
-  },
-  {
-   "time": "2026-11-23T19:37:48Z",
-   "tx_short": "d1d5b25f0b",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 424000000,
-   "ada_leg": 424.0,
-   "counterparty_tag": null,
-   "order_ref_short": "d1d5b25f0b#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:37:48Z",
-   "tx_short": "c2f9f44e9f",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 106960,
-   "ada_leg": 424.0,
-   "counterparty_tag": null,
-   "order_ref_short": "d1d5b25f0b#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-23T19:39:45Z",
-   "tx_short": "799f20297b",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 424000000,
-   "ada_leg": 424.0,
-   "counterparty_tag": null,
-   "order_ref_short": "799f20297b#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:40:44Z",
-   "tx_short": "63ff11c076",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 106440,
-   "ada_leg": 424.0,
-   "counterparty_tag": null,
-   "order_ref_short": "799f20297b#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-23T19:43:10Z",
-   "tx_short": "45e33df143",
-   "kind": "lp_add",
-   "token": "LP:minswap_v2",
-   "qty": 1216969,
-   "ada_leg": 2.0,
-   "counterparty_tag": null
-  },
-  {
-   "time": "2026-11-23T19:43:10Z",
-   "tx_short": "169701ad68",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 250000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "169701ad68#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:44:24Z",
-   "tx_short": "0358afb3af",
-   "kind": "order_open",
-   "token": "ADA",
-   "qty": 252690000,
-   "ada_leg": 252.69,
-   "counterparty_tag": null,
-   "order_ref_short": "0358afb3af#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:45:02Z",
-   "tx_short": "2321ca2f37",
-   "kind": "order_fill",
-   "token": "FLOW",
-   "qty": 639134872,
-   "ada_leg": 252.69,
-   "counterparty_tag": null,
-   "order_ref_short": "0358afb3af#0",
-   "order_status": "filled",
-   "sold": "ADA"
-  },
-  {
-   "time": "2026-11-23T19:46:10Z",
-   "tx_short": "771e084de7",
-   "kind": "order_open",
-   "token": "COCK",
-   "qty": 50000,
-   "ada_leg": 4.0,
-   "counterparty_tag": null,
-   "order_ref_short": "771e084de7#0",
-   "order_status": "open"
-  },
-  {
-   "time": "2026-11-23T19:46:10Z",
-   "tx_short": "3a00b32186",
-   "kind": "order_fill",
-   "token": "COCK",
-   "qty": 50000,
-   "ada_leg": -2.0,
-   "counterparty_tag": null,
-   "order_ref_short": "771e084de7#0",
-   "order_status": "filled"
-  },
   {
    "time": "2026-11-23T19:46:10Z",
    "tx_short": "3a00b32186",
@@ -54426,6 +54264,198 @@
    "counterparty_tag": null,
    "order_ref_short": "69f97b5f28#0",
    "order_status": "filled"
+  },
+  {
+   "time": "2027-01-01T03:55:22Z",
+   "tx_short": "cbc7fade42",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.263621,
+   "counterparty_tag": "w-3a2a8c5b"
+  },
+  {
+   "time": "2027-01-01T04:03:50Z",
+   "tx_short": "ee7a2119c8",
+   "kind": "lp_remove",
+   "token": "LP:minswap_v2",
+   "qty": 313085579,
+   "ada_leg": 2770.931883,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2027-01-01T04:04:01Z",
+   "tx_short": "58621376ca",
+   "kind": "lp_remove",
+   "token": "LP:minswap_v2",
+   "qty": 2000000,
+   "ada_leg": 656.39202,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2027-01-01T04:04:48Z",
+   "tx_short": "b32ff393f5",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 1209951840,
+   "ada_leg": 1209.95184,
+   "counterparty_tag": null,
+   "order_ref_short": "b32ff393f5#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2027-01-01T04:05:49Z",
+   "tx_short": "3634cd8e63",
+   "kind": "order_fill",
+   "token": "SNEK",
+   "qty": 1000000,
+   "ada_leg": 1209.95184,
+   "counterparty_tag": null,
+   "order_ref_short": "b32ff393f5#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2027-01-01T04:05:49Z",
+   "tx_short": "3634cd8e63",
+   "kind": "order_cancel",
+   "token": "SNEK",
+   "qty": 1000000,
+   "ada_leg": 2.08604,
+   "counterparty_tag": null,
+   "order_ref_short": "a47d6fa34c#1",
+   "order_status": "cancelled"
+  },
+  {
+   "time": "2027-01-01T04:13:09Z",
+   "tx_short": "08971ee6da",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.167525,
+   "counterparty_tag": "w-e83cbf3b"
+  },
+  {
+   "time": "2027-01-01T04:49:39Z",
+   "tx_short": "87b81ab717",
+   "kind": "order_fill",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 381.524177,
+   "counterparty_tag": null,
+   "order_status": "filled_untracked"
+  },
+  {
+   "time": "2027-01-01T04:49:39Z",
+   "tx_short": "3e4cb44c6e",
+   "kind": "swap",
+   "token": "SNEK",
+   "qty": 324166,
+   "ada_leg": 11.627087,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2027-01-01T04:49:59Z",
+   "tx_short": "83f46aa1a5",
+   "kind": "order_fill",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 381.242256,
+   "counterparty_tag": null,
+   "order_status": "filled_untracked"
+  },
+  {
+   "time": "2027-01-01T04:50:14Z",
+   "tx_short": "8272e1d20f",
+   "kind": "swap",
+   "token": "SNEK",
+   "qty": 675834,
+   "ada_leg": 1617.377419,
+   "counterparty_tag": null,
+   "direction": "sell"
+  },
+  {
+   "time": "2027-01-01T04:52:08Z",
+   "tx_short": "9d91a12f5f",
+   "kind": "transfer_out",
+   "token": "ADA",
+   "qty": null,
+   "ada_leg": 1000.251477,
+   "counterparty_tag": "w-d4d75077"
+  },
+  {
+   "time": "2027-01-01T04:53:18Z",
+   "tx_short": "3b43d0cdb3",
+   "kind": "transfer_out",
+   "token": "COCK",
+   "qty": 500000,
+   "ada_leg": null,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2027-01-01T04:54:38Z",
+   "tx_short": "6b5a0941ef",
+   "kind": "transfer_out",
+   "token": "COCK",
+   "qty": 500000,
+   "ada_leg": null,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2027-01-01T04:56:08Z",
+   "tx_short": "a195a41673",
+   "kind": "lp_remove",
+   "token": "LP:minswap_v2",
+   "qty": 2000000,
+   "ada_leg": 641.82488,
+   "counterparty_tag": null
+  },
+  {
+   "time": "2027-01-01T05:00:58Z",
+   "tx_short": "549a899ee0",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "549a899ee0#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2027-01-01T05:01:23Z",
+   "tx_short": "05dec97eac",
+   "kind": "order_fill",
+   "token": "COCK",
+   "qty": 26810,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "549a899ee0#0",
+   "order_status": "filled",
+   "sold": "ADA"
+  },
+  {
+   "time": "2027-01-01T05:10:32Z",
+   "tx_short": "d75b9e4ef4",
+   "kind": "order_open",
+   "token": "ADA",
+   "qty": 73000000,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "d75b9e4ef4#0",
+   "order_status": "open"
+  },
+  {
+   "time": "2027-01-01T05:11:07Z",
+   "tx_short": "8a65961221",
+   "kind": "order_fill",
+   "token": "COCK",
+   "qty": 26780,
+   "ada_leg": 73.0,
+   "counterparty_tag": null,
+   "order_ref_short": "d75b9e4ef4#0",
+   "order_status": "filled",
+   "sold": "ADA"
   }
  ],
  "capped": false,
@@ -54436,7 +54466,7 @@
   "token_drift": {},
   "ok": true
  },
- "koios_calls": 8,
+ "koios_calls": 10,
  "blockfrost_fallbacks": 0,
  "blockfrost_calls": 0,
  "blockfrost_available": true
