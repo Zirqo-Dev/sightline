@@ -1559,12 +1559,12 @@ class ReviewBlockers(unittest.TestCase):
         self.assertEqual(waiting, [])
         self.assertTrue(pull["ahead_of_dump"])
         self.assertEqual(flagged[0]["dump_tx_short"], sell["tx_short"])
-        kept = LM.keep_sells([], [sell], ["MINX"], NOW + 10 * 3600, 72)
+        kept = LM.keep_sells([], [sell], [UNIT], NOW + 10 * 3600, 72)
         self.assertEqual(len(kept), 1)
         self.assertEqual(kept[0]["actor_tag"], tag)
         dropped = LM.keep_sells(kept, [], [], NOW + 10 * 3600, 72)
         self.assertEqual(dropped, [])
-        raw = LM.keep_sells([], [dict(sell, actor_tag=stake("lp"))], ["MINX"], NOW, 72)
+        raw = LM.keep_sells([], [dict(sell, actor_tag=stake("lp"))], [UNIT], NOW, 72)
         self.assertEqual(raw, [])
 
     def _party_book(self):
@@ -1770,6 +1770,152 @@ class ReviewBlockers(unittest.TestCase):
             self.assertNotIn("stake1", json.dumps(last))
             self.assertNotIn(stake("lp"), json.dumps(last) + json.dumps(cache))
             F.assert_public(last)
+
+
+class PendingSells(unittest.TestCase):
+    """Pending sells survive a top-10 exit, expire at 72h, and stay bounded."""
+
+    def _sell(self, unit=UNIT, ticker="MINX", tx_short="sellsellse", age_s=1800, tag="w-0123abcd"):
+        return {"kind": "swap", "direction": "sell", "time": NOW - age_s, "pool_key": "minswap_v2~41edcb63",
+                "unit": unit, "token": "MIN", "ticker": ticker, "tx_short": tx_short,
+                "ada": 10000, "actor_tag": tag}
+
+    def test_sell_survives_while_token_is_outside_the_top_10(self):
+        sell = self._sell()
+        kept = LM.keep_sells([], [sell], [], NOW, 72, listed_units=[])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["unit"], UNIT)
+        # Completing a different token does not drop this one.
+        other = "22" * 28 + FX["name"]
+        kept = LM.keep_sells(kept, [], [], NOW, 72, listed_units=[other])
+        self.assertEqual(len(kept), 1)
+
+    def test_shared_ticker_does_not_drop_the_other_unit(self):
+        other = "22" * 28 + FX["name"]
+        a = self._sell(UNIT, "DUP", "aaaaaaaaaa")
+        b = self._sell(other, "DUP", "bbbbbbbbbb")
+        kept = LM.keep_sells([], [a, b], [UNIT], NOW, 72, listed_units=[UNIT, other])
+        units = sorted(row["unit"] for row in kept)
+        self.assertEqual(units, [UNIT])
+        kept = LM.keep_sells([a, b], [], [other], NOW, 72, listed_units=[UNIT, other])
+        self.assertEqual([row["unit"] for row in kept], [other])
+
+    def test_sell_expires_after_the_existing_72h_retention(self):
+        sell = self._sell()
+        kept = LM.keep_sells([], [sell], [UNIT], NOW + 10 * 3600, 72, listed_units=[UNIT])
+        self.assertEqual(len(kept), 1)
+        expired = LM.keep_sells(kept, [], [UNIT], sell["time"] + 72 * 3600 + 1, 72, listed_units=[UNIT])
+        self.assertEqual(expired, [])
+        gone = LM.keep_sells(kept, [], [], sell["time"] + 72 * 3600 + 1, 72, listed_units=[])
+        self.assertEqual(gone, [])
+        self.assertIn("72-hour", LM.keep_sells.__doc__)
+        self.assertNotIn("Wall-clock age alone does not prune", LM.keep_sells.__doc__)
+
+    def test_sell_is_dropped_when_backfill_completes(self):
+        sell = self._sell()
+        kept = LM.keep_sells([], [sell], [UNIT], NOW, 72, listed_units=[UNIT])
+        self.assertEqual(len(kept), 1)
+        done = LM.keep_sells(kept, [], [], NOW, 72, listed_units=[UNIT])
+        self.assertEqual(done, [])
+
+    def test_open_sells_cache_is_bounded(self):
+        rows = [self._sell(tx_short="%010d" % i, age_s=1800 + i) for i in range(LM.KEEP_OPEN_SELLS + 25)]
+        kept = LM.keep_sells([], rows, [UNIT], NOW, 72, listed_units=[UNIT])
+        self.assertEqual(len(kept), LM.KEEP_OPEN_SELLS)
+        self.assertEqual(kept[-1]["tx_short"], "%010d" % 0)
+        cleaned = LM._cache_public({"open_sells": rows})
+        self.assertEqual(len(cleaned["open_sells"]), LM.KEEP_OPEN_SELLS)
+        self.assertTrue(all(LM._party_tag(s.get("actor_tag")) for s in cleaned["open_sells"]))
+
+    def test_token_leaving_and_returning_still_flags_the_pull(self):
+        helper = ReviewBlockers()
+        book, pull, sell = helper._party_book()
+        marker = LM.MINSWAP_V2_LP + LM.minswap_v2_lp_name(UNIT)
+        cfg = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 4, "max_txs_per_pool": 15}}
+        other_top = DESK_TOP10[:1]
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            http = P.Http({"koios": 0})
+            req, _calls = helper._route({marker[56:]: book})
+            with mock.patch.object(P.Http, "req", req):
+                LM.run(http, cfg, _top(), {FX["ticker"]: UNIT}, {UNIT: {"decimals": 6}}, V.lp_policies(),
+                       d, c, False, NOW, owner_env=OWNER)
+            first = json.load(open(os.path.join(d, "liquidity_moves.json")))
+            cache = json.load(open(os.path.join(c, "liquidity-moves-cache.json")))
+            self.assertFalse(any(r["kind"] == "lp_remove" for r in first["moves"]))
+            self.assertTrue(any(r.get("direction") == "sell" for r in first["moves"]))
+            self.assertTrue(cache.get("open_sells"))
+            self.assertTrue(all(s.get("unit") == UNIT for s in cache["open_sells"]))
+            # Token leaves the top 10 for one run. Cached sells must stay.
+            away = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 36, "max_txs_per_pool": 15}}
+            http2 = P.Http({"koios": 0})
+            req2, _ = helper._route({marker[56:]: book})
+            with mock.patch.object(P.Http, "req", req2):
+                LM.run(http2, away, other_top, {}, {}, V.lp_policies(), d, c, False, NOW, owner_env=OWNER)
+            cache_away = json.load(open(os.path.join(c, "liquidity-moves-cache.json")))
+            self.assertTrue(cache_away.get("open_sells"))
+            self.assertTrue(any(s.get("unit") == UNIT for s in cache_away["open_sells"]))
+            self.assertNotIn(stake("lp"), json.dumps(cache_away))
+            cfg2 = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 36, "max_txs_per_pool": 15}}
+            last = None
+            cache_back = cache_away
+            for _ in range(4):
+                http3 = P.Http({"koios": 0})
+                req3, _ = helper._route({marker[56:]: book})
+                with mock.patch.object(P.Http, "req", req3):
+                    LM.run(http3, cfg2, _top(), {FX["ticker"]: UNIT}, {UNIT: {"decimals": 6}}, V.lp_policies(),
+                           d, c, False, NOW, owner_env=OWNER)
+                last = json.load(open(os.path.join(d, "liquidity_moves.json")))
+                cache_back = json.load(open(os.path.join(c, "liquidity-moves-cache.json")))
+                pulls = [r for r in last["moves"] if r["kind"] == "lp_remove"]
+                if pulls and pulls[0].get("ahead_of_dump"):
+                    break
+            flagged = [r for r in last["moves"] if r["kind"] == "lp_remove"]
+            self.assertEqual(len(flagged), 1)
+            self.assertTrue(flagged[0]["ahead_of_dump"])
+            self.assertEqual(flagged[0]["dump_tx_short"], sell["hash"][:10])
+            self.assertTrue(LM.tight_ahead(flagged[0]))
+            rb_path = os.path.join(c, "rugger-blacklist.json")
+            self.assertTrue(os.path.exists(rb_path))
+            book_doc = json.load(open(rb_path))
+            blob = json.dumps(book_doc)
+            self.assertIn("ahead_of_dump", blob)
+            self.assertNotIn(stake("lp"), json.dumps(last) + json.dumps(cache_back))
+            F.assert_public(last)
+            # Finish backfill so the retained sell is dropped once matching is done.
+            for _ in range(3):
+                if not (cache_back.get("open_sells") or []):
+                    break
+                http4 = P.Http({"koios": 0})
+                req4, _ = helper._route({marker[56:]: book})
+                with mock.patch.object(P.Http, "req", req4):
+                    LM.run(http4, cfg2, _top(), {FX["ticker"]: UNIT}, {UNIT: {"decimals": 6}}, V.lp_policies(),
+                           d, c, False, NOW, owner_env=OWNER)
+                cache_back = json.load(open(os.path.join(c, "liquidity-moves-cache.json")))
+            self.assertEqual(cache_back.get("open_sells") or [], [])
+
+    def test_completed_same_ticker_token_does_not_drop_the_other_sell(self):
+        helper = ReviewBlockers()
+        book, _pull, sell = helper._party_book()
+        other = "22" * 28 + FX["name"]
+        marker_a = LM.MINSWAP_V2_LP + LM.minswap_v2_lp_name(UNIT)
+        marker_b = LM.MINSWAP_V2_LP + LM.minswap_v2_lp_name(other)
+        top = [
+            {"rank": 1, "ticker": "DUP", "policy_short": UNIT[:10], "unit": UNIT},
+            {"rank": 2, "ticker": "DUP", "policy_short": other[:10], "unit": other},
+        ]
+        cfg = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 5, "max_txs_per_pool": 15}}
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            http = P.Http({"koios": 0})
+            req, _calls = helper._route({marker_a[56:]: book, marker_b[56:]: []})
+            with mock.patch.object(P.Http, "req", req):
+                LM.run(http, cfg, top, {}, {UNIT: {"decimals": 6}}, V.lp_policies(),
+                       d, c, False, NOW, owner_env=OWNER)
+            cache = json.load(open(os.path.join(c, "liquidity-moves-cache.json")))
+            sells = cache.get("open_sells") or []
+            self.assertTrue(sells)
+            self.assertTrue(all(s.get("unit") == UNIT for s in sells))
+            self.assertTrue(any(s.get("tx_short") == sell["hash"][:10] for s in sells))
+            self.assertNotIn(stake("lp"), json.dumps(cache))
 
 
 if __name__ == "__main__":
