@@ -6,9 +6,11 @@ not require the same signer. Output uses short tags and counts. Wallet ids are
 not copied out.
 
 This is a pattern check, not an intent finding. It does not rewrite desk volume.
+`--volume FILE` adds a separate adjusted-volume report. The volume input is
+read and left unchanged.
 
   python3 -m tools.offline_research wash --in FILE [--config FILE]
-      [--net-tol DECIMAL] [--min-token-amount N]
+      [--net-tol DECIMAL] [--min-token-amount N] [--volume FILE]
 """
 
 from __future__ import annotations
@@ -143,17 +145,110 @@ def score_transactions(records, thresholds=None):
     }
 
 
+def _volume_rows(payload):
+    if isinstance(payload, list):
+        return payload
+    if isinstance(payload, dict):
+        for key in ("volumes", "records"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return value
+        return [payload]
+    raise ResearchError("volume input must be a JSON object, a JSON list, or JSONL")
+
+
+def _volume_key(row):
+    if not isinstance(row, dict):
+        raise ResearchError("each volume row must be an object")
+    chain = str(row.get("chain") or "").strip().lower()
+    token = str(row.get("token") or "").strip()
+    pool = str(row.get("pool") or "").strip()
+    if chain not in CHAINS:
+        raise ResearchError("volume chain must be solana or cardano")
+    if not token or not pool:
+        raise ResearchError("each volume row needs token and pool")
+    volume = finite_number(row.get("volume"), "volume")
+    if volume < 0:
+        raise ResearchError("volume must be >= 0")
+    return (chain, token, pool), volume
+
+
+def subtract_flagged_volume(report, volume_payload):
+    """Return a new volume report with flagged wash quote subtracted.
+
+    The supplied volume payload is not modified. A repeated wash transaction
+    is counted once. Each chain/token/pool volume key may appear only once,
+    so the flagged amount is not subtracted from every matching row.
+    """
+    flagged = {}
+    seen_tx = set()
+    for row in report.get("rows") or []:
+        chain = row.get("chain")
+        tx_id = str(row.get("tx_id") or "").strip()
+        tx_key = (chain, tx_id)
+        if tx_id and tx_key in seen_tx:
+            continue
+        if tx_id:
+            seen_tx.add(tx_key)
+        for pair in row.get("pairs") or []:
+            key = (chain, pair["token"], pair["pool"])
+            flagged[key] = flagged.get(key, 0.0) + float(pair["round_trip_quote"])
+    adjusted = []
+    unmatched = []
+    seen = set()
+    for raw in _volume_rows(volume_payload):
+        key, volume = _volume_key(raw)
+        if key in seen:
+            raise ResearchError("duplicate volume row for chain, token, and pool")
+        seen.add(key)
+        wash_quote = flagged.get(key, 0.0)
+        remaining = volume - wash_quote
+        floored = remaining < 0
+        if floored:
+            remaining = 0.0
+        adjusted.append({
+            "chain": key[0],
+            "token": key[1],
+            "pool": key[2],
+            "volume": volume,
+            "flagged_quote": wash_quote,
+            "adjusted_volume": remaining,
+            "floored_at_zero": floored,
+        })
+    for key, wash_quote in flagged.items():
+        if key not in seen:
+            unmatched.append({
+                "chain": key[0],
+                "token": key[1],
+                "pool": key[2],
+                "flagged_quote": wash_quote,
+                "reason": "missing_volume",
+            })
+    return {
+        "card": "SPD-63",
+        "input_modified": False,
+        "n": len(adjusted),
+        "n_unmatched": len(unmatched),
+        "rows": adjusted,
+        "unmatched": unmatched,
+    }
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Detect same-tx buy-sell round trips.")
     parser.add_argument("--in", dest="infile", required=True)
     parser.add_argument("--config")
     parser.add_argument("--net-tol", type=float)
     parser.add_argument("--min-token-amount", type=float)
+    parser.add_argument("--volume")
     args = parser.parse_args(argv)
     try:
         cfg = load_config(args.config, DEFAULTS, section="wash")
         cfg = require_keys(cfg, {"net_tol": args.net_tol, "min_token_amount": args.min_token_amount})
         report = score_transactions(load_records(args.infile), cfg)
+        if args.volume:
+            report = dict(report)
+            report["adjusted_volume"] = subtract_flagged_volume(report, load_records(args.volume))
     except ResearchError as exc:
         print(f"wash: {exc}", file=sys.stderr)
         return 2

@@ -9,9 +9,13 @@ from pathlib import Path
 
 from tools.offline_research.bundled_launch import caution_launch, score_launches
 from tools.offline_research.common import ResearchError, load_records
+from tools.offline_research.liquidity_cost import evaluate_candidate as evaluate_liquidity
+from tools.offline_research.liquidity_cost import evaluate_candidates as evaluate_liquidity_candidates
 from tools.offline_research.pit_eval import evaluate_signals, score_signal, write_log
 from tools.offline_research.rug_auditor import CHECKS, audit_candidate, audit_candidates
-from tools.offline_research.wash_roundtrip import score_transaction, score_transactions
+from tools.offline_research.wash_roundtrip import score_transaction, score_transactions, subtract_flagged_volume
+from tools.offline_research.whale_confirm import RULE, evaluate_candidate as evaluate_whale
+from tools.offline_research.whale_confirm import evaluate_candidates as evaluate_whale_candidates
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "offline_research"
@@ -49,6 +53,50 @@ class WashRoundTrip(unittest.TestCase):
         }
         self.assertFalse(score_transaction(tx)["flagged"])
         self.assertTrue(score_transaction(tx, {"net_tol": 0.10})["flagged"])
+
+    def test_optional_volume_output_subtracts_flagged_quote_and_leaves_input(self):
+        wash = score_transactions(load_records(FIXTURES / "wash.json"))
+        volume_path = FIXTURES / "wash_volume.json"
+        before = volume_path.read_text(encoding="utf-8")
+        payload = json.loads(before)
+        adjusted = subtract_flagged_volume(wash, payload)
+        self.assertEqual(volume_path.read_text(encoding="utf-8"), before)
+        self.assertEqual(payload, json.loads(before))
+        self.assertFalse(adjusted["input_modified"])
+        by_pool = {(row["chain"], row["token"], row["pool"]): row for row in adjusted["rows"]}
+        sol = by_pool[("solana", "tok-a", "pool-a")]
+        self.assertEqual(sol["volume"], 50)
+        self.assertAlmostEqual(sol["flagged_quote"], 19.8)
+        self.assertAlmostEqual(sol["adjusted_volume"], 30.2)
+        ada = by_pool[("cardano", "tok-c", "pool-c")]
+        self.assertAlmostEqual(ada["flagged_quote"], 40)
+        self.assertAlmostEqual(ada["adjusted_volume"], 60)
+        other = by_pool[("solana", "tok-a", "pool-b")]
+        self.assertEqual(other["adjusted_volume"], 10)
+        self.assertEqual(other["flagged_quote"], 0)
+        self.assertNotIn("adjusted_volume", wash)
+
+    def test_repeated_wash_tx_is_counted_once_in_adjusted_volume(self):
+        records = load_records(FIXTURES / "wash.json")
+        repeated = records + [records[0]]
+        wash = score_transactions(repeated)
+        payload = json.loads((FIXTURES / "wash_volume.json").read_text(encoding="utf-8"))
+        adjusted = subtract_flagged_volume(wash, payload)
+        by_pool = {(row["chain"], row["token"], row["pool"]): row for row in adjusted["rows"]}
+        sol = by_pool[("solana", "tok-a", "pool-a")]
+        self.assertAlmostEqual(sol["flagged_quote"], 19.8)
+        self.assertAlmostEqual(sol["adjusted_volume"], 30.2)
+
+    def test_duplicate_volume_rows_fail_closed(self):
+        wash = score_transactions(load_records(FIXTURES / "wash.json"))
+        payload = {
+            "volumes": [
+                {"chain": "solana", "token": "tok-a", "pool": "pool-a", "volume": 50},
+                {"chain": "solana", "token": "tok-a", "pool": "pool-a", "volume": 40},
+            ]
+        }
+        with self.assertRaises(ResearchError):
+            subtract_flagged_volume(wash, payload)
 
 
 class BundledLaunch(unittest.TestCase):
@@ -138,6 +186,38 @@ class PointInTime(unittest.TestCase):
         self.assertEqual(json.loads(lines[0])["id"], "sig-long")
         self.assertEqual(json.loads(lines[3])["id"], "sig-long")
 
+    def test_log_adds_a_missing_final_newline_before_append(self):
+        report = evaluate_signals(load_records(FIXTURES / "pit.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pit-log.jsonl"
+            path.write_text('{"id":"prior"}', encoding="utf-8")
+            write_log(path, report["rows"][:1])
+            text = path.read_text(encoding="utf-8")
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(json.loads(lines[0])["id"], "prior")
+        self.assertEqual(json.loads(lines[1])["id"], "sig-long")
+        self.assertTrue(text.endswith("\n"))
+
+    def test_log_refuses_hard_links_before_writing(self):
+        report = evaluate_signals(load_records(FIXTURES / "pit.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            infile = Path(tmp) / "signals.json"
+            infile.write_text((FIXTURES / "pit.json").read_text(encoding="utf-8"), encoding="utf-8")
+            before = infile.read_text(encoding="utf-8")
+            linked = Path(tmp) / "pit-log.jsonl"
+            linked.hardlink_to(infile)
+            with self.assertRaises(ResearchError):
+                write_log(linked, report["rows"], protected=(infile,))
+            self.assertEqual(infile.read_text(encoding="utf-8"), before)
+            lone = Path(tmp) / "other.jsonl"
+            lone.write_text("{}\n", encoding="utf-8")
+            alias = Path(tmp) / "alias.jsonl"
+            alias.hardlink_to(lone)
+            with self.assertRaises(ResearchError):
+                write_log(alias, report["rows"])
+            self.assertEqual(lone.read_text(encoding="utf-8"), "{}\n")
+
     def test_log_refuses_the_input_file_and_protected_files(self):
         report = evaluate_signals(load_records(FIXTURES / "pit.json"))
         with tempfile.TemporaryDirectory() as tmp:
@@ -220,6 +300,140 @@ class RugAuditor(unittest.TestCase):
         self.assertEqual(audit_candidate(candidate, {"min_lp_locked_pct": 80})["decision"], "pass")
 
 
+class LiquidityCost(unittest.TestCase):
+    def test_named_reasons_for_thin_cost_and_missing(self):
+        report = evaluate_liquidity_candidates(load_records(FIXTURES / "liquidity.json"))
+        by_id = {row["id"]: row for row in report["rows"]}
+        self.assertEqual(by_id["sol-pass"]["decision"], "pass")
+        self.assertEqual(by_id["sol-pass"]["reason"], "pass")
+        self.assertEqual(by_id["ada-pass"]["decision"], "pass")
+        self.assertEqual(by_id["sol-thin"]["decision"], "reject")
+        self.assertIn("quote_liquidity_below_min", by_id["sol-thin"]["reasons"])
+        self.assertEqual(by_id["ada-thin"]["reasons"], ["quote_liquidity_below_min"])
+        self.assertEqual(by_id["sol-cost"]["decision"], "reject")
+        self.assertIn("round_trip_cost_above_cap", by_id["sol-cost"]["reasons"])
+        self.assertEqual(by_id["sol-missing"]["reasons"], ["missing_quote_liquidity"])
+        self.assertEqual(by_id["ada-missing-ticket"]["reasons"], ["missing_ticket_size"])
+        self.assertIsNone(by_id["sol-missing"]["round_trip_frac"])
+
+    def test_thresholds_are_configurable(self):
+        candidate = {
+            "id": "sol-cfg",
+            "chain": "solana",
+            "quote_liquidity": 8,
+            "ticket_size": 0.5,
+        }
+        self.assertEqual(evaluate_liquidity(candidate)["decision"], "reject")
+        loosened = evaluate_liquidity(candidate, {
+            "solana_min_quote": 8,
+            "max_round_trip_frac": 0.20,
+        })
+        self.assertEqual(loosened["decision"], "pass")
+
+    def test_supplied_slippage_is_used_when_both_sides_are_present(self):
+        candidate = {
+            "id": "sol-slip",
+            "chain": "solana",
+            "quote_liquidity": 80,
+            "ticket_size": 0.5,
+            "buy_slippage_bps": 10,
+            "sell_slippage_bps": 10,
+        }
+        row = evaluate_liquidity(candidate)
+        self.assertEqual(row["slippage_source"], "supplied")
+        self.assertAlmostEqual(row["round_trip_frac"], 0.007)
+        missing = dict(candidate)
+        del missing["sell_slippage_bps"]
+        self.assertEqual(evaluate_liquidity(missing)["reasons"], ["missing_slippage"])
+
+
+class WhaleConfirm(unittest.TestCase):
+    def test_whale_activity_cannot_trigger_an_entry_alone(self):
+        report = evaluate_whale_candidates(load_records(FIXTURES / "whale.json"))
+        by_id = {row["id"]: row for row in report["rows"]}
+        self.assertEqual(report["rule"], RULE)
+        self.assertFalse(report["whale_can_trigger"])
+        self.assertTrue(by_id["sol-confirmed"]["entry_allowed"])
+        self.assertEqual(by_id["sol-confirmed"]["reason"], "confirmed")
+        self.assertTrue(by_id["sol-independent"]["entry_allowed"])
+        self.assertEqual(by_id["sol-independent"]["reason"], "independent_signal")
+        self.assertFalse(by_id["sol-whale-only"]["entry_allowed"])
+        self.assertEqual(by_id["sol-whale-only"]["reason"], "whale_only")
+        self.assertFalse(by_id["ada-smart-only"]["entry_allowed"])
+        self.assertEqual(by_id["ada-smart-only"]["reason"], "whale_only")
+        self.assertTrue(by_id["ada-confirmed"]["confirmed"])
+        self.assertEqual(by_id["ada-missing"]["reasons"], ["missing_independent_signal"])
+        for row in report["rows"]:
+            self.assertFalse(row["whale_can_trigger"])
+
+    def test_negative_and_whale_derived_independent_signal_fail_closed(self):
+        false_string = evaluate_whale({
+            "id": "sol-false-string",
+            "chain": "solana",
+            "independent_signal": "false",
+            "whale_activity": True,
+        })
+        self.assertFalse(false_string["entry_allowed"])
+        self.assertFalse(false_string["confirmed"])
+        self.assertEqual(false_string["reason"], "whale_only")
+        whale_buy = evaluate_whale({
+            "id": "sol-whale-buy",
+            "chain": "solana",
+            "independent_signal": "whale_buy",
+            "whale_activity": True,
+        })
+        self.assertFalse(whale_buy["entry_allowed"])
+        self.assertFalse(whale_buy["confirmed"])
+        self.assertEqual(whale_buy["reason"], "whale_derived_signal")
+        unknown = evaluate_whale({
+            "id": "ada-unknown",
+            "chain": "cardano",
+            "independent_signal": "headline",
+            "whale_activity": False,
+        })
+        self.assertEqual(unknown["reason"], "unknown_independent_signal")
+        labeled = evaluate_whale({
+            "id": "sol-pass-label",
+            "chain": "solana",
+            "independent_signal": "pass",
+            "whale_activity": True,
+        })
+        self.assertTrue(labeled["entry_allowed"])
+        self.assertEqual(labeled["reason"], "confirmed")
+
+    def test_desk_entry_source_text_does_not_mention_whale_flow(self):
+        """Source-text check only: entry-path files are read as text."""
+        desk = ROOT / "solana-desk" / "desk"
+        entry_files = (
+            "run.py",
+            "fills.py",
+            "books.py",
+            "skips.py",
+            "observe.py",
+            "config.py",
+        )
+        whale_flow = (desk / "whale_flow.py").read_text(encoding="utf-8")
+        self.assertIn("TODO", whale_flow)
+        self.assertIn("return False", whale_flow)
+        for name in entry_files:
+            body = (desk / name).read_text(encoding="utf-8")
+            self.assertNotIn("whale_flow", body, name)
+        cardano_entry = (
+            ROOT / "solada-prefilter" / "prefilter.py",
+            ROOT / "solada-prefilter" / "sw01.py",
+            ROOT / "solada-prefilter" / "flags.py",
+        )
+        for path in cardano_entry:
+            body = path.read_text(encoding="utf-8")
+            self.assertNotIn("whale_flow", body, path.name)
+        flags = (ROOT / "solada-prefilter" / "flags.py").read_text(encoding="utf-8")
+        self.assertIn("Flag-only", flags)
+        sw01 = (ROOT / "solada-prefilter" / "sw01.py").read_text(encoding="utf-8")
+        self.assertIn("A codenamed whale-watch wallet bought after launch+24h", sw01)
+        self.assertIn("Swarm-flagged at launch", sw01)
+        self.assertIn("recorded, not posted", (ROOT / "solada-prefilter" / "README.md").read_text(encoding="utf-8"))
+
+
 class CliAndGuards(unittest.TestCase):
     def _run(self, args):
         return subprocess.run(
@@ -233,12 +447,22 @@ class CliAndGuards(unittest.TestCase):
     def test_cli_commands_print_json(self):
         config = str(ROOT / "tools" / "offline_research" / "defaults.json")
         wash = self._run(["wash", "--in", str(FIXTURES / "wash.json"), "--config", config])
+        wash_volume = self._run([
+            "wash", "--in", str(FIXTURES / "wash.json"),
+            "--volume", str(FIXTURES / "wash_volume.json"),
+        ])
         bundle = self._run(["bundle", "--in", str(FIXTURES / "bundle.json"), "--config", config])
         pit = self._run(["pit", "--in", str(FIXTURES / "pit.json"), "--config", config])
         rug = self._run(["rug", "--in", str(FIXTURES / "rug.json"), "--config", config])
-        for proc in (wash, bundle, pit, rug):
+        liquidity = self._run(["liquidity", "--in", str(FIXTURES / "liquidity.json"), "--config", config])
+        whale = self._run(["whale", "--in", str(FIXTURES / "whale.json")])
+        for proc in (wash, wash_volume, bundle, pit, rug, liquidity, whale):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             json.loads(proc.stdout)
+        volume_report = json.loads(wash_volume.stdout)
+        self.assertIn("adjusted_volume", volume_report)
+        self.assertFalse(volume_report["adjusted_volume"]["input_modified"])
+        self.assertNotIn("adjusted_volume", json.loads(wash.stdout))
 
     def test_refuses_desk_data_and_book_files(self):
         with self.assertRaises(ResearchError):

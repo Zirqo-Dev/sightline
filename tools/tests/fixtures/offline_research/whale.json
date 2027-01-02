@@ -1,0 +1,39 @@
+{
+  "candidates": [
+    {
+      "id": "sol-confirmed",
+      "chain": "solana",
+      "independent_signal": "pass",
+      "whale_activity": true
+    },
+    {
+      "id": "sol-whale-only",
+      "chain": "solana",
+      "independent_signal": false,
+      "whale_activity": true
+    },
+    {
+      "id": "sol-independent",
+      "chain": "solana",
+      "independent_signal": "pass",
+      "whale_activity": false
+    },
+    {
+      "id": "ada-smart-only",
+      "chain": "cardano",
+      "independent_signal": false,
+      "smart_money": true
+    },
+    {
+      "id": "ada-confirmed",
+      "chain": "cardano",
+      "independent_signal": "rule_k",
+      "smart_money": true
+    },
+    {
+      "id": "ada-missing",
+      "chain": "cardano",
+      "whale_activity": true
+    }
+  ]
+}
