@@ -17,7 +17,7 @@ import argparse
 import json
 import sys
 
-from .common import ResearchError, finite_number, load_config, load_records, refuse_path, require_keys
+from .common import ResearchError, finite_number, load_config, load_records, refuse_log_path, require_keys
 
 CHAINS = frozenset({"solana", "cardano"})
 SIDES = frozenset({"long", "short"})
@@ -169,10 +169,11 @@ def evaluate_signals(records, thresholds=None):
     }
 
 
-def write_log(path, rows):
-    resolved = refuse_path(path)
+def write_log(path, rows, protected=()):
+    """Append one JSON line per signal. Never overwrite a previous log."""
+    resolved = refuse_log_path(path, *protected)
     resolved.parent.mkdir(parents=True, exist_ok=True)
-    with resolved.open("w", encoding="utf-8") as handle:
+    with resolved.open("a", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, sort_keys=True) + "\n")
     return resolved
@@ -198,7 +199,7 @@ def main(argv=None) -> int:
         })
         report = evaluate_signals(load_records(args.infile), cfg)
         if args.log:
-            write_log(args.log, report["rows"])
+            write_log(args.log, report["rows"], protected=(args.infile, args.config))
     except ResearchError as exc:
         print(f"pit: {exc}", file=sys.stderr)
         return 2

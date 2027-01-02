@@ -9,8 +9,9 @@ Thresholds have documented defaults. Pass `--config FILE` or the matching CLI
 flag to change them. Combined defaults live in `defaults.json`. A `--config`
 file may be that combined object or a flat object of that tool's keys.
 
-These tools refuse book ledgers and paths under `desk-data`, `lst-count-data`,
-or `races-data`. Tests use synthetic fixtures only.
+These tools refuse book ledgers, including `books.json`, and paths under
+`desk-data`, `lst-count-data`, or `races-data`. Tests use synthetic fixtures
+only.
 
 ## Existing overlap
 
@@ -68,8 +69,10 @@ Each input needs `value` and `as_of`. If any `as_of` is after `decision_ts`,
 the signal is `lookahead` and is not scored. Entry price is `inputs.price`.
 The outcome is the first mark at or after `decision_ts + horizon_s` (default
 86400). Net return subtracts a round trip of fee, slippage, and haircut.
-Defaults are 25, 50, and 60 bps per side. `--log` writes one JSON line per
-signal, including the input snapshot and the outcome.
+Defaults are 25, 50, and 60 bps per side. `--log` appends one JSON line per
+signal, including the input snapshot and the outcome. A later run adds to the
+same file. The log path is refused when it resolves to the input file, the
+config file, or another protected book or desk-data path.
 
 Limitation: the caller supplies signals and marks. This is not the desk replay
 and it does not invent missing marks.

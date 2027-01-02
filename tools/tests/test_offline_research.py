@@ -127,6 +127,36 @@ class PointInTime(unittest.TestCase):
         self.assertIn("inputs", first)
         self.assertIn("net_return", first)
 
+    def test_log_appends_instead_of_overwriting(self):
+        report = evaluate_signals(load_records(FIXTURES / "pit.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pit-log.jsonl"
+            write_log(path, report["rows"])
+            write_log(path, report["rows"])
+            lines = path.read_text(encoding="utf-8").strip().splitlines()
+        self.assertEqual(len(lines), 6)
+        self.assertEqual(json.loads(lines[0])["id"], "sig-long")
+        self.assertEqual(json.loads(lines[3])["id"], "sig-long")
+
+    def test_log_refuses_the_input_file_and_protected_files(self):
+        report = evaluate_signals(load_records(FIXTURES / "pit.json"))
+        with tempfile.TemporaryDirectory() as tmp:
+            infile = Path(tmp) / "signals.json"
+            infile.write_text((FIXTURES / "pit.json").read_text(encoding="utf-8"), encoding="utf-8")
+            before = infile.read_text(encoding="utf-8")
+            with self.assertRaises(ResearchError):
+                write_log(infile, report["rows"], protected=(infile,))
+            self.assertEqual(infile.read_text(encoding="utf-8"), before)
+            alias = Path(tmp) / "alias.json"
+            alias.symlink_to(infile)
+            with self.assertRaises(ResearchError):
+                write_log(alias, report["rows"], protected=(infile,))
+            self.assertEqual(infile.read_text(encoding="utf-8"), before)
+        with self.assertRaises(ResearchError):
+            write_log("/tmp/books.json", report["rows"])
+        with self.assertRaises(ResearchError):
+            write_log("/tmp/desk-data/pit-log.jsonl", report["rows"])
+
     def test_horizon_and_costs_are_configurable(self):
         signal = {
             "id": "sig-cfg",
@@ -215,6 +245,37 @@ class CliAndGuards(unittest.TestCase):
             load_records("/tmp/desk-data/solana-desk/tasks.json")
         with self.assertRaises(ResearchError):
             load_records("/tmp/paper.json")
+        with self.assertRaises(ResearchError):
+            load_records("/tmp/books.json")
+
+    def test_cli_log_appends_and_refuses_input_or_books(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = Path(tmp) / "pit-log.jsonl"
+            first = self._run(["pit", "--in", str(FIXTURES / "pit.json"), "--log", str(log_path)])
+            second = self._run(["pit", "--in", str(FIXTURES / "pit.json"), "--log", str(log_path)])
+            self.assertEqual(first.returncode, 0, first.stderr)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            lines = log_path.read_text(encoding="utf-8").strip().splitlines()
+            self.assertEqual(len(lines), 6)
+            infile = Path(tmp) / "signals.json"
+            infile.write_text((FIXTURES / "pit.json").read_text(encoding="utf-8"), encoding="utf-8")
+            before = infile.read_text(encoding="utf-8")
+            same = self._run(["pit", "--in", str(infile), "--log", str(infile)])
+            self.assertEqual(same.returncode, 2)
+            self.assertIn("refused log path", same.stderr)
+            self.assertEqual(infile.read_text(encoding="utf-8"), before)
+            books = self._run(["pit", "--in", str(FIXTURES / "pit.json"), "--log", str(Path(tmp) / "books.json")])
+            self.assertEqual(books.returncode, 2)
+            self.assertIn("refused book file", books.stderr)
+            config = Path(tmp) / "pit-config.json"
+            config.write_text('{"horizon_s": 86400}', encoding="utf-8")
+            same_config = self._run([
+                "pit", "--in", str(FIXTURES / "pit.json"),
+                "--config", str(config), "--log", str(config),
+            ])
+            self.assertEqual(same_config.returncode, 2)
+            self.assertIn("refused log path", same_config.stderr)
+            self.assertEqual(config.read_text(encoding="utf-8"), '{"horizon_s": 86400}')
 
     def test_bad_chain_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:

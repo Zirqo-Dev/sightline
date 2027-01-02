@@ -13,6 +13,7 @@ BANNED_NAMES = frozenset({
     "positions.json",
     "trades.csv",
     "paper.json",
+    "books.json",
     "captures.jsonl",
     "fills.csv",
     "ledger.csv",
@@ -42,6 +43,21 @@ def refuse_path(path) -> Path:
     hit = parts & BANNED_PARTS
     if hit:
         raise ResearchError(f"refused path part: {sorted(hit)[0]}")
+    return resolved
+
+
+def refuse_log_path(path, *protected):
+    """Resolve a log path. Refuse book files, desk-data, and any protected input."""
+    resolved = refuse_path(path)
+    for other in protected:
+        if other is None:
+            continue
+        try:
+            other_resolved = Path(other).expanduser().resolve()
+        except OSError as exc:
+            raise ResearchError(f"cannot resolve {other}") from exc
+        if resolved == other_resolved:
+            raise ResearchError("refused log path: same as input or protected file")
     return resolved
 
 
