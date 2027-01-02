@@ -1296,5 +1296,237 @@ class TokenRotation(unittest.TestCase):
         self.assertNotIn("stake1", json.dumps(doc))
 
 
+def _swap_at(height, label):
+    """A sized pool buy at one height. Hash is synthetic and stays in the test process."""
+    tx = swap_tx()
+    tx["hash"] = hashlib.sha256(("liq-cover/" + label).encode()).hexdigest()
+    tx["height"] = int(height)
+    tx["time"] = NOW - max(0, 1000000 - int(height))
+    return tx
+
+
+class CoverageFreshness(unittest.TestCase):
+    """Budget, incomplete reads, rotation, and cursor continuity. Offline."""
+
+    CFG = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 36, "max_bf_calls": 12}}
+
+    def _top(self, n=3):
+        return DESK_TOP10[:n]
+
+    def _marker(self, ticker):
+        unit = LM.known_units()[ticker]
+        return LM.MINSWAP_V2_LP + LM.minswap_v2_lp_name(unit)
+
+    def _limit(self, url):
+        if "limit=" not in url:
+            return 15
+        return int(url.split("limit=")[1].split("&")[0])
+
+    def _after(self, url):
+        if "_after_block_height=" not in url:
+            return 0
+        return int(url.split("_after_block_height=")[1].split("&")[0])
+
+    def _page(self, txs, url):
+        after = self._after(url)
+        rows = [t for t in txs if t["height"] >= after]
+        rows.sort(key=lambda t: t["height"], reverse=("order=block_height.desc" in url))
+        return rows[:self._limit(url)]
+
+    def _req(self, book, fail_info=False, fail_page=False):
+        by_hash = {t["hash"]: t for t in book}
+        calls = []
+
+        def req(self_, src, url, method="GET", body=None, headers=None, quiet404=True):
+            self_.calls[src] = self_.calls.get(src, 0) + 1
+            calls.append(url)
+            if url.endswith("/tip"):
+                return [{"block_height": 1000000, "block_time": NOW}]
+            if "/asset_txs" in url:
+                if fail_page:
+                    return None
+                page = self._page(book, url)
+                return [{"tx_hash": t["hash"], "block_height": t["height"], "block_time": t["time"]} for t in page]
+            if url.endswith("/tx_info"):
+                if fail_info:
+                    return None
+                out = []
+                for h in body["_tx_hashes"]:
+                    t = by_hash[h]
+                    sides = {}
+                    for side in ("inputs", "outputs"):
+                        sides[side] = _koios_side([u for u in t[side] if not u.get("collateral")], h)
+                    out.append({"tx_hash": h, **sides})
+                return out
+            return None
+        return req, calls
+
+    def _run(self, book, d, c, top=None, cfg=None, fail_info=False, fail_page=False, deadline=None):
+        http = P.Http({"koios": 0, "blockfrost": 0})
+        req, calls = self._req(book, fail_info=fail_info, fail_page=fail_page)
+        with mock.patch.object(P.Http, "req", req):
+            summary = LM.run(
+                http, cfg or self.CFG, top or self._top(), {}, {}, V.lp_policies(),
+                d, c, False, NOW, deadline=deadline, owner_env=OWNER)
+        return summary, calls
+
+    def test_pool_pages_are_newest_first(self):
+        book = [_swap_at(999000 + i, "n%d" % i) for i in range(3)]
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            _summary, calls = self._run(book, d, c, top=self._top(1))
+        pages = [u for u in calls if "/asset_txs" in u]
+        self.assertTrue(pages)
+        self.assertTrue(all("order=block_height.desc" in u for u in pages))
+        self.assertFalse(any("order=block_height.asc" in u for u in pages))
+
+    def test_budget_exhaustion_skips_later_tokens_and_keeps_stamps(self):
+        book = []
+        cfg = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 2, "max_bf_calls": 12}}
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            with open(os.path.join(c, "liquidity-moves-cache.json"), "w") as f:
+                json.dump({"last_checked": {"NIGHT": NOW - 100, "STRIKE": NOW - 50}}, f)
+            summary, calls = self._run(book, d, c, cfg=cfg)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                doc = json.load(f)
+            with open(os.path.join(c, "liquidity-moves-cache.json")) as f:
+                cache = json.load(f)
+        self.assertLessEqual(summary["koios_calls"], 2)
+        self.assertEqual(doc["coverage"]["ASCEND"].get("skipped"), None)
+        self.assertTrue(doc["coverage"]["ASCEND"]["complete"])
+        self.assertEqual(doc["coverage"]["NIGHT"], {"read": 0, "complete": False, "skipped": "budget"})
+        self.assertEqual(doc["coverage"]["STRIKE"], {"read": 0, "complete": False, "skipped": "budget"})
+        by = {t["ticker"]: t["last_checked"] for t in doc["tokens"]}
+        self.assertEqual(by["ASCEND"], LM.iso(NOW))
+        self.assertEqual(by["NIGHT"], LM.iso(NOW - 100))
+        self.assertEqual(by["STRIKE"], LM.iso(NOW - 50))
+        self.assertEqual(cache["last_checked"]["NIGHT"], NOW - 100)
+        self.assertEqual(cache["last_checked"]["STRIKE"], NOW - 50)
+        self.assertEqual(doc["budget"]["budget_s"], 50)
+        pages = [u for u in calls if "/asset_txs" in u]
+        self.assertEqual(len(pages), 1)
+        self.assertNotIn("stake1", json.dumps(doc))
+
+    def test_incomplete_zero_read_does_not_stamp(self):
+        """A page that lists a hash, then applies none of it, is not a check.
+
+        The 2027-01-02 13:13Z MIN row was read 0, incomplete, and still stamped.
+        """
+        book = [_swap_at(999100, "unread")]
+        old = NOW - 7200
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            with open(os.path.join(c, "liquidity-moves-cache.json"), "w") as f:
+                json.dump({"last_checked": {"ASCEND": old, "NIGHT": NOW, "STRIKE": NOW}}, f)
+            summary, _calls = self._run(book, d, c, fail_info=True)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                doc = json.load(f)
+            with open(os.path.join(c, "liquidity-moves-cache.json")) as f:
+                cache = json.load(f)
+            self.assertEqual(doc["coverage"]["ASCEND"]["read"], 0)
+            self.assertFalse(doc["coverage"]["ASCEND"]["complete"])
+            self.assertNotEqual(doc["coverage"]["ASCEND"].get("skipped"), "budget")
+            by = {t["ticker"]: t["last_checked"] for t in doc["tokens"]}
+            self.assertEqual(by["ASCEND"], LM.iso(old))
+            self.assertEqual(cache["last_checked"]["ASCEND"], old)
+            self.assertGreaterEqual(doc["coverage"]["NIGHT"]["read"], 0)
+            self.assertLessEqual(summary["koios_calls"], 36)
+            # Next run still opens the unread token first.
+            _summary2, calls2 = self._run(book, d, c, fail_info=True)
+            pages = [u for u in calls2 if "/asset_txs" in u]
+        marker = self._marker("ASCEND")
+        self.assertTrue(pages)
+        self.assertIn("_asset_name=" + marker[56:], pages[0])
+        self.assertNotIn(book[0]["hash"], json.dumps(doc))
+
+    def test_rotation_covers_tokens_the_budget_skipped(self):
+        cfg = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_calls": 2, "max_bf_calls": 12}}
+        names = [r["ticker"] for r in self._top(3)]
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            seen = []
+            for i in range(3):
+                _summary, calls = self._run([], d, c, cfg=cfg)
+                pages = [u for u in calls if "/asset_txs" in u]
+                self.assertEqual(len(pages), 1, i)
+                hit = [tk for tk in names if "_asset_name=" + self._marker(tk)[56:] in pages[0]]
+                self.assertEqual(len(hit), 1, pages[0])
+                seen.append(hit[0])
+                with open(os.path.join(d, "liquidity_moves.json")) as f:
+                    doc = json.load(f)
+                self.assertEqual(doc["tokens"][0]["ticker"], "ASCEND")
+            self.assertEqual(seen, names)
+            _summary, calls = self._run([], d, c, cfg=cfg)
+            pages = [u for u in calls if "/asset_txs" in u]
+        self.assertIn("_asset_name=" + self._marker("ASCEND")[56:], pages[0])
+
+    def test_newest_page_records_the_recent_swap_and_holds_the_cursor(self):
+        marker = LM.MINSWAP_V2_LP + LM.minswap_v2_lp_name(UNIT)
+        book = [_swap_at(999500 + i, "b%d" % i) for i in range(20)]
+        recent = book[-1]
+        cfg = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_txs_per_pool": 15, "max_calls": 4}}
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            with open(os.path.join(c, "liquidity-moves-cache.json"), "w") as f:
+                json.dump({
+                    "height": {marker: 999500},
+                    "discovered_at": {UNIT: NOW},
+                    "units": {FX["ticker"]: UNIT},
+                }, f)
+            # One token, fixture unit, so the marker matches the seeded cursor.
+            http = P.Http({"koios": 0})
+            req, calls = self._req(book)
+            with mock.patch.object(P.Http, "req", req):
+                LM.run(http, cfg, _top(), {FX["ticker"]: UNIT}, {UNIT: {"decimals": 6}}, V.lp_policies(),
+                       d, c, False, NOW, owner_env=OWNER)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                doc = json.load(f)
+            with open(os.path.join(c, "liquidity-moves-cache.json")) as f:
+                cache = json.load(f)
+            self.assertTrue(any(r["tx_short"] == recent["hash"][:10] for r in doc["moves"]))
+            self.assertFalse(doc["coverage"][FX["ticker"]]["complete"])
+            self.assertEqual(cache["height"].get(marker), 999500)
+            self.assertIn(recent["hash"], cache["seen"])
+            first_seen = list(cache["seen"])
+            first_moves = [r["tx_short"] for r in doc["moves"]]
+            # Catch-up on the next run reads the gap and does not duplicate the newest rows.
+            cfg2 = {"liquidity_moves": {"discover_every_h": 10 ** 9, "max_txs_per_pool": 15, "max_calls": 36}}
+            http2 = P.Http({"koios": 0})
+            req2, _calls2 = self._req(book)
+            with mock.patch.object(P.Http, "req", req2):
+                summary2 = LM.run(http2, cfg2, _top(), {FX["ticker"]: UNIT}, {UNIT: {"decimals": 6}},
+                                  V.lp_policies(), d, c, False, NOW, owner_env=OWNER)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                doc2 = json.load(f)
+            with open(os.path.join(c, "liquidity-moves-cache.json")) as f:
+                cache2 = json.load(f)
+        shorts = [r["tx_short"] for r in doc2["moves"]]
+        self.assertEqual(len(shorts), len(set(shorts)))
+        self.assertEqual(len(cache2["seen"]), len(set(cache2["seen"])))
+        for h in first_seen:
+            self.assertIn(h, cache2["seen"])
+        for short in first_moves:
+            self.assertIn(short, shorts)
+        self.assertGreaterEqual(len(doc2["moves"]), len(first_moves))
+        self.assertGreater(cache2["height"].get(marker), 999500)
+        self.assertEqual(summary2["moves_new"], len(doc2["moves"]) - len(first_moves))
+        pages = [u for u in calls if "/asset_txs" in u]
+        self.assertTrue(any("order=block_height.desc" in u for u in pages))
+        F.assert_public(doc2)
+        self.assertNotIn("stake1", json.dumps(doc2))
+        self.assertNotIn(UNIT, json.dumps(doc2))
+
+    def test_saved_moves_survive_a_budget_skip(self):
+        book = [swap_tx()]
+        with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as c:
+            Run()._run(book, d, c)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                first = json.load(f)
+            self.assertTrue(first["moves"])
+            cfg = {"liquidity_moves": {"max_calls": 1, "discover_every_h": 10 ** 9}}
+            self._run(book, d, c, top=_top(), cfg=cfg)
+            with open(os.path.join(d, "liquidity_moves.json")) as f:
+                second = json.load(f)
+        self.assertEqual(len(second["moves"]), len(first["moves"]))
+        self.assertEqual(second["moves"][0]["tx_short"], first["moves"][0]["tx_short"])
+        self.assertEqual(second["coverage"][FX["ticker"]].get("skipped"), "budget")
+
+
 if __name__ == "__main__":
     unittest.main()
