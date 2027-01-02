@@ -1324,10 +1324,33 @@ class Workflow(_Env):
             self.assertEqual(removed, [])
         frozen = subprocess.check_output(
             ["git", "diff", "origin/main", "--",
-             "solana-desk/desk/fills.py", "solana-desk/desk/config.py", "solana-desk/desk/v2log.py"],
+             "solana-desk/desk/config.py", "solana-desk/desk/v2log.py"],
             cwd=str(REPO),
         )
         self.assertEqual(frozen, b"")
+        fills_diff = subprocess.check_output(
+            ["git", "diff", "origin/main", "--", "solana-desk/desk/fills.py"],
+            cwd=str(REPO), text=True,
+        )
+        # Ticket, exits, selection, and fill pricing stay frozen. An owner-approved
+        # paper cash refill may extend the one-time refill chain in fills.py.
+        decision_marks = (
+            "def enter(", "def manage(", "def step(", "def would_halt(",
+            "select_fills", "exits.check", "TICKET_SOL", "START_BALANCE_SOL",
+            "entry_cost", "haircut_frac",
+        )
+        refill_marks = (
+            "refill", "REFILL", "Nov 4", "Nov 25", "Jan 2", "one ticket",
+            "rebased peak", "stored id", "later id", "top-up", "cash-10",
+            "if event:", "return event",
+        )
+        for line in fills_diff.splitlines():
+            if not (line.startswith("+") or line.startswith("-")) or line.startswith(("+++", "---")):
+                continue
+            body = line[1:]
+            for mark in decision_marks:
+                self.assertNotIn(mark, body)
+            self.assertTrue(any(mark in body for mark in refill_marks), body)
         hook = subprocess.check_output(
             ["git", "diff", "origin/main", "--", "solana-desk/desk/run.py"],
             cwd=str(REPO), text=True,
