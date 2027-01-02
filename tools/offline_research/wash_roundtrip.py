@@ -176,11 +176,20 @@ def _volume_key(row):
 def subtract_flagged_volume(report, volume_payload):
     """Return a new volume report with flagged wash quote subtracted.
 
-    The supplied volume payload is not modified.
+    The supplied volume payload is not modified. A repeated wash transaction
+    is counted once. Each chain/token/pool volume key may appear only once,
+    so the flagged amount is not subtracted from every matching row.
     """
     flagged = {}
+    seen_tx = set()
     for row in report.get("rows") or []:
         chain = row.get("chain")
+        tx_id = str(row.get("tx_id") or "").strip()
+        tx_key = (chain, tx_id)
+        if tx_id and tx_key in seen_tx:
+            continue
+        if tx_id:
+            seen_tx.add(tx_key)
         for pair in row.get("pairs") or []:
             key = (chain, pair["token"], pair["pool"])
             flagged[key] = flagged.get(key, 0.0) + float(pair["round_trip_quote"])
@@ -189,6 +198,8 @@ def subtract_flagged_volume(report, volume_payload):
     seen = set()
     for raw in _volume_rows(volume_payload):
         key, volume = _volume_key(raw)
+        if key in seen:
+            raise ResearchError("duplicate volume row for chain, token, and pool")
         seen.add(key)
         wash_quote = flagged.get(key, 0.0)
         remaining = volume - wash_quote

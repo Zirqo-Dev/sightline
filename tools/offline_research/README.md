@@ -44,9 +44,12 @@ copied to the report.
 Optional `--volume FILE` writes a separate `adjusted_volume` object. Each
 supplied volume row keeps its original `volume` and gets `adjusted_volume`
 equal to that volume minus the flagged quote for the same chain, token, and
-pool. The result is floored at 0. The volume file and the wash input are not
-modified. A flagged pair with no matching volume row is listed under
-`unmatched` with reason `missing_volume`.
+pool. The result is floored at 0. A repeated wash transaction is counted
+once. Each volume key may appear only once; a duplicate chain/token/pool
+row fails closed so the flagged amount is not subtracted from every matching
+row. The volume file and the wash input are not modified. A flagged pair
+with no matching volume row is listed under `unmatched` with reason
+`missing_volume`.
 
 ```bash
 python3 -m tools.offline_research wash --in tools/tests/fixtures/offline_research/wash.json --volume tools/tests/fixtures/offline_research/wash_volume.json
@@ -140,6 +143,9 @@ Defaults, documented because the card has no sourced cap:
 - `fee_bps_per_side`: 25
 
 These defaults are research settings. They do not change frozen desk skips.
+The 10% round-trip research default is looser than existing desk limits:
+the Solana desk already caps ticket share at 5% of the pool SOL side and
+price impact at 3% per side.
 
 Limitation: the caller supplies the snapshot. This tool does not fetch pool
 quotes, and it is not wired into live signals.
@@ -153,6 +159,14 @@ python3 -m tools.offline_research whale --in tools/tests/fixtures/offline_resear
 Rule: whale or smart-money activity only confirms an existing independent
 signal and can never trigger an entry by itself.
 
+`independent_signal` accepts only documented booleans (`true` or `false`) or
+an explicit independent-signal label: `pass`, `safety`, `random_match`,
+`rule_k`, `rule_y`, or `swarm`. The string `"false"` is a negative value and
+does not count as a present signal. Whale-derived labels such as `whale_buy`
+are rejected with `whale_derived_signal`. An unknown label fails closed with
+`unknown_independent_signal`. `whale_activity` and `smart_money` accept only
+documented booleans.
+
 - Independent signal, no whale activity: `independent_signal`, entry allowed
 - Independent signal plus whale or smart-money activity: `confirmed`, entry allowed
 - Whale or smart-money activity with no independent signal: `whale_only`, entry refused
@@ -162,9 +176,14 @@ signal and can never trigger an entry by itself.
 `whale_can_trigger` is always false. Wallet ids are not required and are not
 copied out.
 
+Existing Cardano paper-study exception, unchanged: SW-01 is recorded, not
+posted, and is not a desk rule. It requires a whale-watch buy along with
+other gates (swarm flag, DEX pool, pool ADA, holders, and age). This offline
+tool does not change SW-01.
+
 Limitation: this is an offline snapshot check. Existing desk entry paths are
-not changed. A regression test reads those paths and checks that they do not
-use `whale_flow` output to trigger entries.
+not changed. A regression test is a source-text check: it reads those path
+files and checks that the text does not mention `whale_flow`.
 
 ## Tests
 

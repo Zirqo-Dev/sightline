@@ -8,7 +8,8 @@ rules.
 
 Slippage defaults to the constant-product estimate ticket / (quote + ticket)
 on each side, matching the desk's verified-impact formula. A caller may
-supply buy_slippage_bps and sell_slippage_bps instead.
+supply buy_slippage_bps and sell_slippage_bps instead. The 10% round-trip
+research default is looser than existing desk limits.
 
   python3 -m tools.offline_research liquidity --in FILE [--config FILE]
       [--solana-min-quote N] [--cardano-min-quote N]

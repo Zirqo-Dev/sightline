@@ -76,6 +76,28 @@ class WashRoundTrip(unittest.TestCase):
         self.assertEqual(other["flagged_quote"], 0)
         self.assertNotIn("adjusted_volume", wash)
 
+    def test_repeated_wash_tx_is_counted_once_in_adjusted_volume(self):
+        records = load_records(FIXTURES / "wash.json")
+        repeated = records + [records[0]]
+        wash = score_transactions(repeated)
+        payload = json.loads((FIXTURES / "wash_volume.json").read_text(encoding="utf-8"))
+        adjusted = subtract_flagged_volume(wash, payload)
+        by_pool = {(row["chain"], row["token"], row["pool"]): row for row in adjusted["rows"]}
+        sol = by_pool[("solana", "tok-a", "pool-a")]
+        self.assertAlmostEqual(sol["flagged_quote"], 19.8)
+        self.assertAlmostEqual(sol["adjusted_volume"], 30.2)
+
+    def test_duplicate_volume_rows_fail_closed(self):
+        wash = score_transactions(load_records(FIXTURES / "wash.json"))
+        payload = {
+            "volumes": [
+                {"chain": "solana", "token": "tok-a", "pool": "pool-a", "volume": 50},
+                {"chain": "solana", "token": "tok-a", "pool": "pool-a", "volume": 40},
+            ]
+        }
+        with self.assertRaises(ResearchError):
+            subtract_flagged_volume(wash, payload)
+
 
 class BundledLaunch(unittest.TestCase):
     def test_same_slot_or_bundle_is_caution_not_veto(self):
@@ -344,7 +366,43 @@ class WhaleConfirm(unittest.TestCase):
         for row in report["rows"]:
             self.assertFalse(row["whale_can_trigger"])
 
-    def test_existing_desk_entry_paths_do_not_use_whale_flow(self):
+    def test_negative_and_whale_derived_independent_signal_fail_closed(self):
+        false_string = evaluate_whale({
+            "id": "sol-false-string",
+            "chain": "solana",
+            "independent_signal": "false",
+            "whale_activity": True,
+        })
+        self.assertFalse(false_string["entry_allowed"])
+        self.assertFalse(false_string["confirmed"])
+        self.assertEqual(false_string["reason"], "whale_only")
+        whale_buy = evaluate_whale({
+            "id": "sol-whale-buy",
+            "chain": "solana",
+            "independent_signal": "whale_buy",
+            "whale_activity": True,
+        })
+        self.assertFalse(whale_buy["entry_allowed"])
+        self.assertFalse(whale_buy["confirmed"])
+        self.assertEqual(whale_buy["reason"], "whale_derived_signal")
+        unknown = evaluate_whale({
+            "id": "ada-unknown",
+            "chain": "cardano",
+            "independent_signal": "headline",
+            "whale_activity": False,
+        })
+        self.assertEqual(unknown["reason"], "unknown_independent_signal")
+        labeled = evaluate_whale({
+            "id": "sol-pass-label",
+            "chain": "solana",
+            "independent_signal": "pass",
+            "whale_activity": True,
+        })
+        self.assertTrue(labeled["entry_allowed"])
+        self.assertEqual(labeled["reason"], "confirmed")
+
+    def test_desk_entry_source_text_does_not_mention_whale_flow(self):
+        """Source-text check only: entry-path files are read as text."""
         desk = ROOT / "solana-desk" / "desk"
         entry_files = (
             "run.py",
@@ -373,6 +431,7 @@ class WhaleConfirm(unittest.TestCase):
         sw01 = (ROOT / "solada-prefilter" / "sw01.py").read_text(encoding="utf-8")
         self.assertIn("A codenamed whale-watch wallet bought after launch+24h", sw01)
         self.assertIn("Swarm-flagged at launch", sw01)
+        self.assertIn("recorded, not posted", (ROOT / "solada-prefilter" / "README.md").read_text(encoding="utf-8"))
 
 
 class CliAndGuards(unittest.TestCase):
