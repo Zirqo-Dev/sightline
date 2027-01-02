@@ -23,7 +23,7 @@ The build uses the Python standard library only. It writes `dist/`, generates ea
 
 `node scripts/smoke-dashboard.mjs` checks that the dashboard scripts parse, that P&L stays per unit, that distance-to-kill is computed correctly, that a wallet snippet always renders the same compact tag and color, and that pulse, radar, and data-age behave against `scripts/fixtures/pulse-example.json`. Number checks use `scripts/fixtures/dashboard-smoke.json`. Live desk files only get a shape check, so a bot opening or closing a ticket, or not having written `pulse.json` yet, does not fail the deploy.
 
-Icons live in `dashboard/icons/` and are loaded from the site itself. `python3 tools/resolve-icons.py .` fills icons that are not committed yet. It does not run as part of `scripts/build-site.py`.
+Icons live in `dashboard/icons/` and are loaded from the site itself. `python3 tools/resolve-icons.py .` fills icons that are not committed yet. It does not run as part of `scripts/build-site.py`. The Pages workflow runs that fill with a 120-second limit, checkpoints resolved icons as they land, and restores the previous run's verified raster cache in `tools/.icon-persist` so later builds can reuse those icons. Desk data is fetched fresh on each build. HTTP response caches are not restored.
 
 ## Publish
 

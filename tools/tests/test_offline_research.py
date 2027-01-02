@@ -87,6 +87,26 @@ class WashRoundTrip(unittest.TestCase):
         self.assertAlmostEqual(sol["flagged_quote"], 19.8)
         self.assertAlmostEqual(sol["adjusted_volume"], 30.2)
 
+    def test_repeated_flagged_tx_does_not_double_summary_counts(self):
+        tx = {
+            "chain": "solana",
+            "tx_id": "tx-repeat",
+            "legs": [
+                {"token": "tok-a", "pool": "pool-a", "side": "buy", "token_amount": 100, "quote_amount": 5},
+                {"token": "tok-a", "pool": "pool-a", "side": "sell", "token_amount": 100, "quote_amount": 5},
+            ],
+        }
+        once = score_transactions([tx])
+        twice = score_transactions([tx, tx])
+        self.assertEqual(once["n_flagged"], 1)
+        self.assertAlmostEqual(once["excluded_quote"], 10)
+        self.assertEqual(twice["n_flagged"], 1)
+        self.assertAlmostEqual(twice["excluded_quote"], 10)
+        payload = {"volumes": [{"chain": "solana", "token": "tok-a", "pool": "pool-a", "volume": 50}]}
+        adjusted = subtract_flagged_volume(twice, payload)
+        self.assertAlmostEqual(adjusted["rows"][0]["flagged_quote"], 10)
+        self.assertAlmostEqual(twice["excluded_quote"], adjusted["rows"][0]["flagged_quote"])
+
     def test_duplicate_volume_rows_fail_closed(self):
         wash = score_transactions(load_records(FIXTURES / "wash.json"))
         payload = {

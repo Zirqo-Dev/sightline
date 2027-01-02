@@ -41,7 +41,8 @@ are not flagged. Flagged quote volume is the buy quote plus the sell quote for
 each matching token-pool pair. Wallet ids on the input are ignored and are not
 copied to the report.
 
-Optional `--volume FILE` writes a separate `adjusted_volume` object. Each
+The top-level `n_flagged` and `excluded_quote` count each chain and
+transaction id once. Optional `--volume FILE` writes a separate `adjusted_volume` object. Each
 supplied volume row keeps its original `volume` and gets `adjusted_volume`
 equal to that volume minus the flagged quote for the same chain, token, and
 pool. The result is floored at 0. A repeated wash transaction is counted
