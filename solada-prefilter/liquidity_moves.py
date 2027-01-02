@@ -19,10 +19,14 @@ Koios call budget per run (default max_calls 36, shared pace): 1 tip, then per t
 marker asset_txs plus tx_info batches under 1 KB. Blockfrost is used only when a Koios read
 returns nothing, and only up to max_bf_calls (default 12). The job stops at its own budget_s,
 measured from when the slice starts, and at the run's late-slice end, whichever is sooner.
-Tokens are scanned least-recently-checked first. The private cache stores each ticker's
-last_checked time. That time moves only after a successful read. A budget skip, or a token
-opened before any page comes back, keeps its previous stamp, so later runs cover it first.
-budget_s and the Koios cap stay where they are.
+Tokens are scanned least-recently-checked first. Each pool is read newest-first so a recent
+liquidity event is seen before an old backlog. A full newest page that does not reach the
+saved height leaves that cursor in place; leftover budget then catches up oldest-first.
+Discovery and catch-up wait until every token has had a newest look. The private cache stores
+each ticker's last_checked time. That time moves only after a complete read, or after at least
+one transaction was applied. A budget skip, an unanswered page, or an incomplete read of 0
+transactions keeps its previous stamp, so later runs cover it first. budget_s and the Koios
+cap stay where they are.
 """
 import hashlib, json, os, sys, time
 from datetime import datetime, timezone
@@ -82,9 +86,9 @@ NOTE = (
 LIMITS = [
     "Koios: at most max_calls per run (default 36), on the shared pre-filter pace. One tip, then one asset_txs page per pool marker and tx_info batches kept under 1 KB.",
     "Blockfrost runs only after a Koios read returns nothing, and only up to max_bf_calls (default 12). An empty BLOCKFROST_PROJECT_ID skips it.",
-    "Minswap V2 markers are the derived LP asset name. Sundae and Splash pools are recognized when a continuing pool UTxO is inside a transaction this job already read. Discovery of those pools rechecks the newest token transactions at most every discover_every_h.",
-    "The job gets budget_s from the moment it starts (default 50s), and still stops before the process kill. A capped pool resumes next run. Nothing here changes desk rules, kill lines, or the webhook.",
-    "Tokens are scanned least-recently-checked first. The private cache stores each ticker's last_checked time. That time is set only after a successful read. A token skipped for budget, or opened before any page comes back, keeps its previous stamp, so the next run reads it first. budget_s and max_calls do not change. tokens[].last_checked is that time in UTC, or null.",
+    "Minswap V2 markers are the derived LP asset name. Sundae and Splash pools are recognized when a continuing pool UTxO is inside a transaction this job already read. Discovery of those pools rechecks the newest token transactions at most every discover_every_h, after every token has had a newest pool page.",
+    "The job gets budget_s from the moment it starts (default 50s), and still stops before the process kill. Pool pages are newest-first, capped at max_txs_per_pool. A full newest page that does not reach the saved height leaves that cursor in place, and leftover budget catches up oldest-first. A capped pool resumes next run. Nothing here changes desk rules, kill lines, or the webhook.",
+    "Tokens are scanned least-recently-checked first. The private cache stores each ticker's last_checked time. That time is set only after a complete read, or after at least one transaction was applied. A token skipped for budget, opened before any page comes back, or left incomplete with 0 transactions read, keeps its previous stamp, so the next run reads it first. budget_s and max_calls do not change. tokens[].last_checked is that time in UTC, or null.",
 ]
 
 
@@ -467,14 +471,15 @@ def _same_party(pull, sell):
     return bool(a) and a == b
 
 
-def mark_dumps(events, open_pulls, bc, now_s):
+def mark_dumps(events, open_pulls, bc, now_s, open_sells=None):
     """Flag a material LP pull followed by same-party sells into the same pool.
 
     A pull counts only when pull_is_material is true. ahead_of_dump is set only when sells
     from that same w- hash or dev/role tag, inside window_h, total at least sell_of_pull_pct
     of the pulled ADA. events and open_pulls use time (unix), pool_key, kind, direction,
-    ada (ADA), reserve_ada, actor_tag, tx_short. Returns (pulls still waiting, pulls that
-    were flagged). Does not copy stakes.
+    ada (ADA), reserve_ada, actor_tag, tx_short. open_sells are tagged sells kept from
+    earlier runs, so a pull found after a newest-first read can still match. Returns
+    (pulls still waiting, pulls that were flagged). Does not copy stakes.
     """
     floors = floors_of(bc)
     window = float(floors["window_h"]) * 3600
@@ -485,14 +490,24 @@ def mark_dumps(events, open_pulls, bc, now_s):
             continue
         if now_s - cleaned["time"] <= window:
             pulls.append(cleaned)
-    for ev in sorted(events or [], key=lambda e: (e.get("time") or 0, e.get("tx_short") or "")):
-        if ev.get("kind") == "lp_remove":
-            if pull_is_material(ev, floors):
-                ev["sold_ada"] = float(ev.get("sold_ada") or 0)
-                pulls.append(ev)
+    sells, seen_sells = [], set()
+    for raw in list(open_sells or []) + [
+        ev for ev in (events or [])
+        if isinstance(ev, dict) and ev.get("kind") == "swap" and ev.get("direction") == "sell"
+    ]:
+        cleaned = raw if isinstance(raw, dict) and raw.get("kind") == "swap" else _sell_state(raw)
+        if not cleaned or not _party_tag(cleaned.get("actor_tag")):
             continue
-        if ev.get("kind") != "swap" or ev.get("direction") != "sell":
+        key = (cleaned.get("tx_short"), cleaned.get("pool_key"), cleaned.get("unit") or cleaned.get("_unit"))
+        if key in seen_sells:
             continue
+        seen_sells.add(key)
+        sells.append(cleaned)
+    for ev in events or []:
+        if isinstance(ev, dict) and ev.get("kind") == "lp_remove" and pull_is_material(ev, floors):
+            ev["sold_ada"] = float(ev.get("sold_ada") or 0)
+            pulls.append(ev)
+    for ev in sorted(sells, key=lambda e: (int(e.get("time") or 0), e.get("tx_short") or "")):
         for p in pulls:
             if p.get("ahead_of_dump") or not _same_pool(p, ev) or not _same_party(p, ev):
                 continue
@@ -680,11 +695,12 @@ def _unix(v):
 
 
 def stamp_checked(cache, checked, tickers, now_s):
-    """Record last_checked for tokens that received a successful read.
+    """Record last_checked for tokens that were actually read.
 
-    `checked` is tickers whose Koios or Blockfrost page came back this run. A budget
-    skip, or a token the slice opened and then did not read, keeps its previous stamp.
-    Keys that are not in this run's top 10 are dropped. The map is ticker to unix time.
+    `checked` is tickers whose scan completed, or that applied at least one transaction.
+    A budget skip, an unanswered page, or an incomplete read of 0 transactions keeps its
+    previous stamp. Keys that are not in this run's top 10 are dropped. The map is
+    ticker to unix time.
     """
     prev = cache.get("last_checked") if isinstance(cache, dict) and isinstance(cache.get("last_checked"), dict) else {}
     stamps = {}
@@ -750,7 +766,7 @@ class Reader:
         return b.get("height"), b.get("time")
 
     def asset_txs(self, unit, after=None, limit=20, newest=False):
-        """(rows, complete) or None when the read was not answered.
+        """(rows, page_done, newest) or None when the read was not answered.
 
         Blockfrost has no after-height filter. Asking it for ascending order returns the
         asset's first transactions, which then look like a finished short page. The fallback
@@ -762,7 +778,7 @@ class Reader:
         order = "desc" if newest else "asc"
         path = (f"/asset_txs?_asset_policy={unit[:56]}&_asset_name={unit[56:]}&_history=true"
                 f"&order=block_height.{order}&limit={int(limit)}")
-        if after is not None and not newest:
+        if after is not None:
             path += f"&_after_block_height={int(after)}"
         r = self.h.req("koios", KOIOS + path, quiet404=False)
         if r is None:
@@ -773,10 +789,12 @@ class Reader:
                 continue
             hgt = t.get("block_height")
             # Keep the cursor height. Already-applied txs there are dropped by the seen set.
-            if after is not None and not newest and hgt is not None and int(hgt) < int(after):
+            if after is not None and hgt is not None and int(hgt) < int(after):
                 continue
             out.append((t["tx_hash"], None if hgt is None else int(hgt), t.get("block_time")))
-        return out, len(out) < int(limit), bool(newest)
+        # page_done uses the provider page, not the filtered count: a newest page that
+        # dropped rows still below the cursor is not a short page.
+        return out, len(r) < int(limit), bool(newest)
 
     def _bf_asset_txs(self, unit, after, limit, newest):
         count = min(100, max(int(limit), 1))
@@ -788,8 +806,10 @@ class Reader:
             hgt = t.get("block_height")
             if not t.get("tx_hash") or hgt is None:
                 continue
-            if after is not None and not newest and int(hgt) < int(after):
+            if after is not None and int(hgt) < int(after):
                 reached = True
+                if newest:
+                    continue
                 break
             rows.append((t["tx_hash"], int(hgt), t.get("block_time")))
             if len(rows) >= int(limit):
@@ -925,14 +945,38 @@ def merge_moves(prev, new_rows, now_s, keep_h):
     return sorted(keep.values(), key=lambda r: (r.get("time") or "", r.get("tx_short") or ""))
 
 
+def _pool_rank(p):
+    """Newest asof wins. Same-block ties use reserve, then qty, so the order is stable."""
+    ada = _ada(p.get("reserve_ada"))
+    qty = p.get("reserve_qty")
+    if isinstance(qty, bool) or not isinstance(qty, (int, float)):
+        qty = 0
+    return (p.get("asof") or "", ada if ada is not None else -1.0, int(qty))
+
+
 def merge_pools(prev, fresh):
     by = {}
     for p in prev or []:
         if isinstance(p, dict) and p.get("pool_key"):
             by[(p.get("pool_key"), p.get("token"))] = dict(p, stale=True)
+    seen = set()
     for p in fresh or []:
-        by[(p.get("pool_key"), p.get("token"))] = dict(p)
-        by[(p.get("pool_key"), p.get("token"))].pop("stale", None)
+        if not isinstance(p, dict) or not p.get("pool_key"):
+            continue
+        key = (p.get("pool_key"), p.get("token"))
+        seen.add(key)
+        row = dict(p)
+        row.pop("stale", None)
+        old = by.get(key)
+        if old is None or _pool_rank(row) >= _pool_rank(old):
+            by[key] = row
+        else:
+            kept = dict(old)
+            kept.pop("stale", None)
+            by[key] = kept
+    for key, row in by.items():
+        if key not in seen:
+            row["stale"] = True
     return sorted(by.values(), key=lambda p: (p.get("ticker") or "", p.get("dex") or "", p.get("pool_key") or ""))
 
 
@@ -1132,7 +1176,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
     names = WL.assign_token_keys([row["unit"] for row in rows])
     seen_list = [h for h in cache.get("seen") or [] if isinstance(h, str)]
     seen = set(seen_list)
-    events, pools, coverage, capped, checked = [], [], {}, [], []
+    events, pools, coverage, capped, checked, visited, served_ok, unread_ok = [], [], {}, [], [], [], {}, {}
     tip = reader.tip() if rows else None
     tip_h = tip[0] if tip else None
     if rows and (reader.late() or tip_h is None):
@@ -1146,38 +1190,110 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
         tk, unit = row["ticker"], row["unit"]
         if reader.late() or reader.koios_left() <= 0:
             coverage[tk] = {"read": 0, "complete": False, "skipped": "budget"}
-            capped.append(tk)
             continue
         try:
-            evs, cov, new_markers, served = _scan_token(
+            evs, cov, new_markers, served, unread = _scan_token(
                 reader, row, cache, scripts, splash_pols, bc, lp_pols or V.lp_policies(cfg), watch, loaded, ex_tags,
-                names, seen, seen_list, window_after, now_s)
+                names, seen, seen_list, window_after, now_s, newest=True, discover=False)
         except (SystemExit, Exception) as e:
             coverage[tk] = {"read": 0, "complete": False, "skipped": type(e).__name__}
             continue
-        # Run 40742102339 stamped STRIKE after the deadline passed with 0 txs read.
-        # A page that came back counts, including an empty one. No page does not.
-        if served:
-            checked.append(tk)
         events.extend(evs)
         coverage[tk] = cov
-        if not cov.get("complete", True):
-            capped.append(tk)
+        served_ok[tk] = bool(served)
+        unread_ok[tk] = bool(unread)
         if new_markers:
             cache["markers"][unit] = new_markers
         cache["units"][tk] = unit
-        for ev in sorted(evs, key=lambda e: e.get("time") or 0):
-            pools.append({
-                "ticker": "LP" if V.lp_dex(unit, lp_pols or {}) else tk,
-                "token": ev["token"], "policy_short": row["policy_short"], "dex": ev["dex"],
-                "pool_key": ev["pool_key"], "reserve_ada": ev["reserve_ada"],
-                "reserve_qty": ev["reserve_qty"], "asof": iso(ev["time"]) if ev.get("time") else iso(now_s),
-            })
+        _note_pools(pools, evs, row, unit, lp_pols, now_s)
+        visited.append(row)
+    # Discovery and oldest-first catch-up wait until every token has had a newest look,
+    # so one busy pool cannot spend the slice before the rest of the top 10 is opened.
+    for row in visited:
+        if reader.late() or reader.koios_left() <= 0:
+            break
+        tk, unit = row["ticker"], row["unit"]
+        try:
+            evs, cov, new_markers, served, unread = _scan_token(
+                reader, row, cache, scripts, splash_pols, bc, lp_pols or V.lp_policies(cfg), watch, loaded, ex_tags,
+                names, seen, seen_list, window_after, now_s, newest=True, discover=True,
+                discover_only=True)
+        except (SystemExit, Exception):
+            continue
+        if evs:
+            events.extend(evs)
+            _note_pools(pools, evs, row, unit, lp_pols, now_s)
+        if new_markers:
+            cache["markers"][unit] = new_markers
+        if served:
+            served_ok[tk] = True
+        unread_ok[tk] = bool(unread_ok.get(tk)) or bool(unread)
+        prev = coverage.get(tk) or {}
+        coverage[tk] = {
+            "read": int(prev.get("read") or 0) + int(cov.get("read") or 0),
+            "complete": bool(prev.get("complete")) and bool(cov.get("complete", True)),
+            "pools": len({e["pool_key"] for e in evs}) + int(prev.get("pools") or 0),
+        }
+    for row in visited:
+        if reader.late() or reader.koios_left() <= 0:
+            break
+        tk, unit = row["ticker"], row["unit"]
+        prev = coverage.get(tk) or {}
+        if prev.get("complete"):
+            continue
+        try:
+            evs, cov, new_markers, served, unread = _scan_token(
+                reader, row, cache, scripts, splash_pols, bc, lp_pols or V.lp_policies(cfg), watch, loaded, ex_tags,
+                names, seen, seen_list, window_after, now_s, newest=False, discover=False)
+        except (SystemExit, Exception):
+            continue
+        if evs:
+            events.extend(evs)
+            _note_pools(pools, evs, row, unit, lp_pols, now_s)
+        if new_markers:
+            cache["markers"][unit] = new_markers
+        if served:
+            served_ok[tk] = True
+        unread_ok[tk] = bool(unread)
+        coverage[tk] = {
+            "read": int(prev.get("read") or 0) + int(cov.get("read") or 0),
+            "complete": bool(cov.get("complete")),
+            "pools": int(prev.get("pools") or 0) + int(cov.get("pools") or 0),
+        }
+    checked, capped = [], []
+    for row in listed:
+        tk = row["ticker"]
+        cov = coverage.get(tk) or {}
+        if cov.get("skipped"):
+            if cov.get("skipped") == "budget":
+                capped.append(tk)
+            continue
+        # A complete scan counts, including an empty page. An empty page that came
+        # back also counts: the pool was checked. An incomplete scan with hashes
+        # that were not applied does not. The 2027-01-02 13:13Z MIN row stamped
+        # last_checked after 0 txs were read.
+        read_n = int(cov.get("read") or 0)
+        if cov.get("complete") or read_n > 0 or (served_ok.get(tk) and not unread_ok.get(tk)):
+            checked.append(tk)
+        if not cov.get("complete", True):
+            capped.append(tk)
     sized = [e for e in events if e.get("kind")]
-    waiting, flagged_pulls = mark_dumps(sized, cache.get("open_pulls"), bc, now_s)
+    waiting, flagged_pulls = mark_dumps(
+        sized, cache.get("open_pulls"), bc, now_s, cache.get("open_sells"))
+    prev_flagged = {
+        (r.get("tx_short"), r.get("pool_key"), r.get("token"))
+        for r in (prev_doc.get("moves") or [])
+        if isinstance(r, dict) and r.get("kind") == "lp_remove" and r.get("ahead_of_dump")
+    }
+    fresh_flags = []
+    for p in flagged_pulls:
+        short = p.get("tx_short") or (p.get("hash") or "")[:10]
+        key = (short, p.get("pool_key"), p.get("token"))
+        if key not in prev_flagged:
+            fresh_flags.append(p)
     try:
         prior = _rb().read_prior(os.path.join(os.path.dirname(path), "last-run.json"))
-        _feed_rugger(cache_dir, os.path.dirname(path), sized, flagged_pulls, now_s, cfg, dry_run, prior)
+        _feed_rugger(cache_dir, os.path.dirname(path), sized, fresh_flags, now_s, cfg, dry_run, prior)
     finally:
         for ev in sized:
             ev.pop("_lp_stake", None)
@@ -1202,6 +1318,13 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
             r["dump_ada"] = hit.get("dump_ada")
     merged = merge_moves(prev_moves, moves, now_s, bc["keep_h"])
     cache["open_pulls"] = [_pull_state(p) for p in waiting]
+    pending = []
+    for row in listed:
+        cov = coverage.get(row["ticker"]) or {}
+        if not cov.get("complete"):
+            pending.append(row["ticker"])
+    cache["open_sells"] = keep_sells(
+        cache.get("open_sells"), sized, pending, now_s, bc["keep_h"])
     cache["seen"] = seen_list[-int(bc["keep_seen"]):]
     if keep_next:
         # Tip or deadline skip: nobody was read, so last_checked and the legacy index stay.
@@ -1319,6 +1442,71 @@ def _pull_state(p):
     return out
 
 
+def _sell_state(s):
+    """One cached sell with a filtered party tag, or None when the row cannot match a pull."""
+    if not isinstance(s, dict) or not s.get("pool_key"):
+        return None
+    raw = s.get("time")
+    if isinstance(raw, bool) or isinstance(raw, float) and not raw.is_integer():
+        return None
+    if isinstance(raw, str):
+        try:
+            raw = int(raw, 10)
+        except ValueError:
+            return None
+    elif isinstance(raw, float):
+        raw = int(raw)
+    if not isinstance(raw, int) or raw <= 0:
+        return None
+    tag = _party_tag(s.get("actor_tag"))
+    if not tag:
+        return None
+    ada = _ada(s.get("ada"))
+    if ada is None or ada <= 0:
+        return None
+    out = {"time": raw, "pool_key": s.get("pool_key"), "ada": ada, "actor_tag": tag,
+           "kind": "swap", "direction": "sell"}
+    for k in ("tx_short", "unit", "token", "ticker"):
+        if s.get(k):
+            out[k] = s.get(k)
+    return out
+
+
+def keep_sells(prev, events, pending_tokens, now_s, keep_h):
+    """Tagged sells that may still match a pull older events have not delivered yet.
+
+    A sell stays while its token still has unread older history, even if the 6h dump
+    window measured from now has already passed. Once that token's backfill is complete,
+    the sell is dropped. Wall-clock age alone does not prune a pending sell. Only the
+    same filtered tags used on public rows are stored.
+    """
+    pending = {str(t).upper() for t in (pending_tokens or []) if t}
+    kept, seen = [], set()
+    for raw in list(prev or []) + list(events or []):
+        if not isinstance(raw, dict):
+            continue
+        if raw.get("kind") not in (None, "swap"):
+            continue
+        if raw.get("kind") == "swap" and raw.get("direction") != "sell":
+            continue
+        if raw.get("direction") not in (None, "sell"):
+            continue
+        cleaned = _sell_state(raw)
+        if not cleaned:
+            continue
+        ticker = str(cleaned.get("ticker") or "").upper()
+        if now_s - cleaned["time"] > float(keep_h) * 3600:
+            continue
+        if ticker and ticker not in pending:
+            continue
+        key = (cleaned.get("tx_short"), cleaned.get("pool_key"), cleaned.get("unit"))
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(cleaned)
+    return kept
+
+
 def _pool_public(p):
     keep = ("ticker", "token", "policy_short", "dex", "pool_key", "reserve_ada", "reserve_qty", "asof")
     return {k: p.get(k) for k in keep}
@@ -1370,6 +1558,8 @@ def _cache_public(cache):
     seen = [h for h in cache.get("seen") or [] if isinstance(h, str)][-4000:] if isinstance(cache.get("seen"), list) else []
     raw_pulls = cache.get("open_pulls") if isinstance(cache.get("open_pulls"), list) else []
     pulls = [row for row in (_pull_state(p) for p in raw_pulls) if row]
+    raw_sells = cache.get("open_sells") if isinstance(cache.get("open_sells"), list) else []
+    sells = [row for row in (_sell_state(s) for s in raw_sells) if row]
     checked = {}
     raw_c = cache.get("last_checked")
     if isinstance(raw_c, dict):
@@ -1381,13 +1571,31 @@ def _cache_public(cache):
                 checked[k.upper()] = n
     return {
         "height": height, "markers": markers, "units": units, "seen": seen, "open_pulls": pulls,
-        "discovered_at": discovered, "misses": misses, "last_checked": checked,
+        "open_sells": sells, "discovered_at": discovered, "misses": misses, "last_checked": checked,
         "capped": cache.get("capped") is True, "next": _safe_int(cache.get("next")),
     }
 
 
+def _note_pools(pools, evs, row, unit, lp_pols, now_s):
+    for ev in sorted(evs, key=lambda e: e.get("time") or 0):
+        pools.append({
+            "ticker": "LP" if V.lp_dex(unit, lp_pols or {}) else row["ticker"],
+            "token": ev["token"], "policy_short": row["policy_short"], "dex": ev["dex"],
+            "pool_key": ev["pool_key"], "reserve_ada": ev["reserve_ada"],
+            "reserve_qty": ev["reserve_qty"], "asof": iso(ev["time"]) if ev.get("time") else iso(now_s),
+        })
+
+
+def _page_reaches_cursor(rows, after):
+    """True when a newest page includes the cursor height or an older row."""
+    heights = [hg for _h, hg, _bt in rows or [] if hg is not None]
+    if not heights:
+        return True
+    return min(int(h) for h in heights) <= int(after)
+
+
 def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, loaded, ex_tags, names, seen, seen_list,
-                window_after, now_s):
+                window_after, now_s, newest=True, discover=False, discover_only=False):
     unit = row["unit"]
     markers = _markers_for(unit, (cache.get("markers") or {}).get(unit))
     height = cache.setdefault("height", {})
@@ -1395,30 +1603,35 @@ def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, lo
     tracked = {m["marker"] for m in markers}
     # Newest-first page that never reaches the cursor must not move the cursor to that page.
     hold_height = set()
-    for m in markers:
-        if reader.late() or reader.koios_left() <= 0:
-            complete = False
-            break
-        after = max(_safe_int(height.get(m["marker"])), int(window_after))
-        page = reader.asset_txs(m["marker"], after=after, limit=bc["max_txs_per_pool"], newest=False)
-        if page is None:
-            complete = False
-            hold_height.add(m["marker"])
-            continue
-        served = True
-        rows, page_done, newest_first = page
-        txs.extend((h, hg, bt, m["marker"]) for h, hg, bt in rows)
-        if not page_done or len(rows) >= int(bc["max_txs_per_pool"]):
-            complete = False
-        # Newest-first and still above the cursor: leave height[marker] where it was.
-        if newest_first and not page_done:
-            hold_height.add(m["marker"])
+    saved_height = {m["marker"]: height.get(m["marker"]) for m in markers}
+    if not discover_only:
+        for m in markers:
+            if reader.late() or reader.koios_left() <= 0:
+                complete = False
+                break
+            after = max(_safe_int(height.get(m["marker"])), int(window_after))
+            page = reader.asset_txs(
+                m["marker"], after=after, limit=bc["max_txs_per_pool"], newest=newest)
+            if page is None:
+                complete = False
+                hold_height.add(m["marker"])
+                continue
+            served = True
+            rows, page_done, newest_first = page
+            txs.extend((h, hg, bt, m["marker"]) for h, hg, bt in rows)
+            if not page_done or len(rows) >= int(bc["max_txs_per_pool"]):
+                complete = False
+            # A full newest page that has not reached the cursor is incomplete.
+            # A short page is complete even when it does not repeat the cursor height.
+            # An uncertain Blockfrost page reports page_done false, so the cursor stays.
+            if newest_first and not page_done and not _page_reaches_cursor(rows, after):
+                hold_height.add(m["marker"])
     discovered = cache.setdefault("discovered_at", {})
     last = _safe_int(discovered.get(unit))
     extra = [m for m in ((cache.get("markers") or {}).get(unit) or [])
              if isinstance(m, dict) and m.get("dex") not in (None, "minswap_v2")]
     due = now_s - last >= float(bc["discover_every_h"]) * 3600
-    if due and not extra and not reader.late() and reader.koios_left() > 0:
+    if discover and due and not extra and not reader.late() and reader.koios_left() > 0:
         page = reader.asset_txs(unit, limit=bc["discover_txs"], newest=True)
         if page is None:
             complete = False
@@ -1482,4 +1695,14 @@ def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, lo
     if len(misses) > 50:
         for old in list(misses)[:-50]:
             misses.pop(old, None)
-    return evs, {"read": read, "complete": complete and not reader.late(), "pools": len({e["pool_key"] for e in evs})}, new_markers, served
+    unread = any(h not in seen for h, _hg, _bt, _src in ordered)
+    if unread:
+        # A page that was not fully applied must not move the cursor past the unread hash.
+        for m in tracked:
+            hold_height.add(m)
+        for m, prev in saved_height.items():
+            if prev is None:
+                height.pop(m, None)
+            else:
+                height[m] = prev
+    return evs, {"read": read, "complete": complete and not reader.late(), "pools": len({e["pool_key"] for e in evs})}, new_markers, served, unread
