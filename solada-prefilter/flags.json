@@ -1,28 +1,20 @@
 {
- "at": "2027-01-02T05:12:19Z",
+ "at": "2027-01-02T07:11:42Z",
  "flag_only": true,
  "note": "Heuristic flags for Snek's review. Not triggers: they do not count toward rules k/y/aa or kill lines and never fire the webhook alone.",
  "baseline": false,
- "new": [],
- "recent": [
+ "new": [
   {
-   "kind": "coordinated_buys",
-   "ticker": "CHAODANO",
-   "wallets": [
-    "w-03f22a75",
-    "w-3de62db6",
-    "w-3fb1ce12",
-    "w-4bb04f1c",
-    "w-4c98cdba",
-    "w-65d31781",
-    "w-7684d807",
-    "w-d06a9beb",
-    "w-eaba9ff6",
-    "w-f1af2243"
-   ],
-   "window_s": 120,
-   "at": "2026-12-21T13:11:59Z"
-  },
+   "kind": "holder_concentration",
+   "ticker": "FEED",
+   "top_addr_pct": 29.1,
+   "top_cluster_pct": 29.1,
+   "top_cluster": "w-27304ad6",
+   "basis": "ex-fe819d",
+   "at": "2027-01-02T07:11:42Z"
+  }
+ ],
+ "recent": [
   {
    "kind": "repeat_early_buyer",
    "wallet": "w-3fb1ce12",
@@ -3556,6 +3548,15 @@
    "qty": -5222.9032,
    "pct": 100.0,
    "at": "2027-01-01T13:12:39Z"
+  },
+  {
+   "kind": "holder_concentration",
+   "ticker": "FEED",
+   "top_addr_pct": 29.1,
+   "top_cluster_pct": 29.1,
+   "top_cluster": "w-27304ad6",
+   "basis": "ex-fe819d",
+   "at": "2027-01-02T07:11:42Z"
   }
  ],
  "api_calls": {
