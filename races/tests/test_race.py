@@ -435,3 +435,156 @@ class EmptyBranchGuard(unittest.TestCase):
             self.assertNotEqual(blocked.returncode, 0, blocked.stdout)
             self.assertIn("identity hash list is empty (PRIVACY_IDENTITY_HASHES)", blocked.stderr)
             self.assertNotIn("privacy-guard: OK", blocked.stdout)
+
+
+MINT_A = "TokA11111111111111111111111111111111111111"
+MINT_B = "TokB11111111111111111111111111111111111111"
+WSOL = "So11111111111111111111111111111111111111112"
+USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+
+
+class MintReload(unittest.TestCase):
+    def test_loaded_public_mints_survive_the_next_rewrite(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        row = {
+            "mint": MINT_A, "symbol": "AAA", "listed_on": "2024-01-01",
+            "source": "binance_vision", "binance_symbol": "AAAUSDT",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            first = Ledger(path, {WSOL, USDC, MINT_A, MINT_B})
+            first.write_json("state.json", {
+                "r3": {"phase": "rank", "roster": [row], "ranked": {MINT_A: {"two_way": True}}, "selected": [], "filled": []},
+                "wallets": {"R1": {"entered": [MINT_B], "positions": [], "cash_sol": 5.0}},
+            })
+            first.append("trades.jsonl", {"wallet": "R1", "action": "buy", "mint": MINT_B})
+            loaded_ledger = Ledger(path, {WSOL, USDC})
+            state = loaded_ledger.read_json("state.json", {})
+            restore_loaded(loaded_ledger, state)
+            loaded_ledger.write_json("state.json", state)
+            saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["r3"]["roster"][0]["mint"], MINT_A)
+        self.assertEqual(saved["wallets"]["R1"]["entered"], [MINT_B])
+        self.assertNotEqual(saved["r3"]["roster"][0]["mint"], "[redacted]")
+
+    def test_redacted_entered_list_recovers_from_trades(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            writer = Ledger(path, {WSOL, USDC, MINT_B})
+            writer.append("trades.jsonl", {"wallet": "R1", "action": "buy", "mint": MINT_B})
+            (path / "state.json").write_text(json.dumps({
+                "wallets": {"R1": {"entered": ["[redacted]"], "positions": [], "cash_sol": 5.0}},
+            }), encoding="utf-8")
+            ledger = Ledger(path, {WSOL, USDC})
+            state = ledger.read_json("state.json", {})
+            restore_loaded(ledger, state)
+            ledger.write_json("state.json", state)
+            saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["wallets"]["R1"]["entered"], [MINT_B])
+
+    def test_redacted_r3_roster_recovers_without_rewriting_history(self):
+        from races.ledger import Ledger
+        from races import recover
+
+        redacted = {
+            "mint": "[redacted]", "symbol": "AAA", "listed_on": "2024-01-01",
+            "source": "binance_vision", "binance_symbol": "AAAUSDT",
+        }
+        history = '{"ts":"2026-11-14T18:42:00Z","wallet":"R3","kind":"decision","action":"scan"}\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            recover_path = path / "recover.json"
+            recover_path.write_text(json.dumps({
+                "schema_version": 1,
+                "roster": [{
+                    "mint": MINT_A, "symbol": "AAA", "listed_on": "2024-01-01",
+                    "source": "binance_vision", "binance_symbol": "AAAUSDT",
+                }],
+            }), encoding="utf-8")
+            (path / "decisions.jsonl").write_text(history, encoding="utf-8")
+            ledger = Ledger(path, {WSOL, USDC})
+            ledger.write_json("r3-roster.json", {"schema_version": 1, "roster": [redacted]})
+            state = {
+                "r3": {
+                    "phase": "off",
+                    "roster": [dict(redacted)],
+                    "ranked": {"[redacted]": {"two_way": False, "source": "no_route"}},
+                    "selected": [],
+                    "filled": [],
+                }
+            }
+            original = recover.RECOVER_PATH
+            recover.RECOVER_PATH = recover_path
+            try:
+                recover.restore_loaded(ledger, state)
+            finally:
+                recover.RECOVER_PATH = original
+            ledger.write_json("state.json", state)
+            saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
+            self.assertEqual((path / "decisions.jsonl").read_text(encoding="utf-8"), history)
+        self.assertEqual(saved["r3"]["roster"][0]["mint"], MINT_A)
+        self.assertEqual(saved["r3"]["phase"], "rank")
+        self.assertEqual(saved["r3"]["ranked"], {})
+
+    def test_wallet_like_values_stay_redacted_after_reload(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        leaked = "1" * 44
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            ledger = Ledger(path, {WSOL, USDC})
+            state = {"note": leaked, "r3": {"roster": [{"mint": MINT_A, "symbol": "AAA"}]}}
+            restore_loaded(ledger, state)
+            ledger.allow_add(MINT_A)
+            ledger.write_json("state.json", state)
+            saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["note"], "[redacted]")
+        self.assertEqual(saved["r3"]["roster"][0]["mint"], MINT_A)
+
+    def test_two_dry_runs_keep_the_r3_roster_mint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            for stamp in ("2026-11-11T12:12:00Z", "2026-11-11T12:42:00Z"):
+                now = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                run_once(path, now, dry_run=True, transport=DryTransport())
+            state = json.loads((path / "state.json").read_text(encoding="utf-8"))
+            roster = (state.get("r3") or {}).get("roster") or []
+            self.assertTrue(roster)
+            for row in roster:
+                self.assertNotEqual(row.get("mint"), "[redacted]")
+                self.assertTrue(row.get("mint"))
+
+
+class SupplySkip(unittest.TestCase):
+    def test_get_token_supply_429_is_not_a_missing_supply_skip(self):
+        from races.chain import Chain, top10_and_dev
+        from races.http import HTTPResult
+
+        class Rpc429:
+            def request(self, method, url, headers=None, body=None):
+                return HTTPResult(429, {"error": "rate"}, None)
+
+        chain = Chain(CFG, Rpc429(), lambda *a: None)
+        self.assertEqual(chain.supply(MINT_A), "temporary")
+        checked = top10_and_dev(chain, MINT_A, None, None, None)
+        self.assertEqual(checked.get("skip"), "429")
+        self.assertNotEqual(checked.get("skip"), "supply")
+
+    def test_missing_supply_stays_a_supply_skip(self):
+        from races.chain import Chain, top10_and_dev
+        from races.http import HTTPResult
+
+        class RpcEmpty:
+            def request(self, method, url, headers=None, body=None):
+                return HTTPResult(200, {"jsonrpc": "2.0", "result": {"value": {}}}, None)
+
+        chain = Chain(CFG, RpcEmpty(), lambda *a: None)
+        self.assertIsNone(chain.supply(MINT_A))
+        checked = top10_and_dev(chain, MINT_A, None, None, None)
+        self.assertEqual(checked.get("skip"), "supply")

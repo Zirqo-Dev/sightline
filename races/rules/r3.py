@@ -11,6 +11,7 @@ from urllib.parse import urlencode
 from races.fills import manage_positions, try_enter
 from races.http import host_of
 from races.impact import buy_impact_bps
+from races.scrub import is_b58
 
 ASOF = "2026-11-11T23:59:59Z"
 LISTING_LIMIT = "2025-11-11T23:59:59Z"
@@ -29,6 +30,9 @@ def on_run(ctx):
         "rebalance_month": None,
         "rebalance_left": [],
     })
+    for row in st.get("roster") or []:
+        if isinstance(row, dict):
+            ctx.ledger.allow_add(row.get("mint"))
     if st["phase"] == "off":
         ctx.log("R3", "decision", {"action": "off"})
         return
@@ -226,18 +230,24 @@ def _as_ms(value):
 
 def _rank(ctx, st, w):
     calls_left = ctx.cfg["jupiter"]["caps"]["R3"] - ctx.jup.budget.used.get("R3", 0)
+    missing_mint = False
     for row in st["roster"]:
         if calls_left < 2:
             break
-        if row["mint"] in st["ranked"]:
+        mint = row.get("mint")
+        if not is_b58(mint or ""):
+            missing_mint = True
+            ctx.log("R3", "decision", {"action": "rank_wait", "reason": "mint_unresolved", "symbol": row.get("symbol")})
             continue
-        reserve = _reserve(ctx, row["mint"])
-        quote = ctx.jup.quote("R3", ctx.cfg["wsol_mint"], row["mint"], int(ctx.cfg["ticket_lamports"]))
+        if mint in st["ranked"]:
+            continue
+        reserve = _reserve(ctx, mint)
+        quote = ctx.jup.quote("R3", ctx.cfg["wsol_mint"], mint, int(ctx.cfg["ticket_lamports"]))
         calls_left = ctx.cfg["jupiter"]["caps"]["R3"] - ctx.jup.budget.used.get("R3", 0)
         if quote is None:
-            st["ranked"][row["mint"]] = {"two_way": False, "impact": None, "source": "no_route"}
+            st["ranked"][mint] = {"two_way": False, "impact": None, "source": "no_route"}
             continue
-        sell = ctx.jup.quote("R3", row["mint"], ctx.cfg["wsol_mint"], quote.out_raw)
+        sell = ctx.jup.quote("R3", mint, ctx.cfg["wsol_mint"], quote.out_raw)
         calls_left = ctx.cfg["jupiter"]["caps"]["R3"] - ctx.jup.budget.used.get("R3", 0)
         impact = buy_impact_bps(float(ctx.cfg["ticket_sol"]), reserve)
         if impact is None and quote.impact_pct is not None:
@@ -249,7 +259,7 @@ def _rank(ctx, st, w):
                 source = "none"
         else:
             source = "cp" if impact is not None else "none"
-        st["ranked"][row["mint"]] = {
+        st["ranked"][mint] = {
             "two_way": sell is not None,
             "impact": impact,
             "source": source,
@@ -257,9 +267,12 @@ def _rank(ctx, st, w):
             "symbol": row["symbol"],
         }
         ctx.log("R3", "decision", {
-            "action": "rank_quote", "mint": row["mint"], "two_way": sell is not None,
+            "action": "rank_quote", "mint": mint, "two_way": sell is not None,
             "rank_impact_source": source, "impact_bps": impact,
         })
+    if missing_mint or not all(is_b58(row.get("mint") or "") for row in st["roster"]):
+        ctx.log("R3", "decision", {"action": "rank_wait", "reason": "mint_unresolved"})
+        return
     if all(row["mint"] in st["ranked"] for row in st["roster"]):
         ranked = [
             (st["ranked"][row["mint"]].get("impact") if st["ranked"][row["mint"]].get("impact") is not None else 1e18,

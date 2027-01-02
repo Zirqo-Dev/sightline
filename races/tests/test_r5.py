@@ -120,6 +120,80 @@ class MondayOrder(unittest.TestCase):
         self.assertEqual(budget.used["R5"], len(kinds))
 
 
+class WeeklyFreeze(unittest.TestCase):
+    def _ctx(self, slot, transport, state, logs):
+        ledger = Ledger(tempfile.mkdtemp(), {WSOL})
+        budget = Budget(CFG)
+        jup = Jupiter(CFG, transport, budget, lambda *a: logs.append(a))
+        ctx = type("Ctx", (), {})()
+        ctx.cfg = CFG
+        ctx.slot = slot
+        ctx.slot_iso = slot.strftime("%Y-%m-%dT%H:%M:00Z")
+        ctx.state = state
+        ctx.jup = jup
+        ctx.ledger = ledger
+        ctx.transport = transport
+        ctx.log = lambda *a: logs.append(a)
+        return ctx, jup
+
+    def _state(self):
+        return {"wallets": {"R5": {
+            "cash_sol": 5.0, "positions": [], "entered": [], "fills_by_day": {}, "cooldowns": {},
+        }}, "r5": {"rr": 0, "tokens": [], "freeze_slot": None, "below_min": True, "week": None}}
+
+    def test_first_run_of_the_week_freezes_when_monday_0012_was_missed(self):
+        passed = _token(id="EntryMint111111111111111111111111111111", symbol="ENTRY")
+        transport = _MondayTransport(passed, "CrashMint111111111111111111111111111111", "HealthMint1111111111111111111111111111")
+        logs = []
+        tuesday = datetime(2026, 11, 17, 3, 12, tzinfo=timezone.utc)
+        state = self._state()
+        ctx, jup = self._ctx(tuesday, transport, state, logs)
+        r5.on_run(ctx)
+        self.assertEqual(state["r5"]["week"], "2026-W47")
+        self.assertEqual(state["r5"]["freeze_slot"], "2026-11-17T03:12:00Z")
+        self.assertTrue(state["r5"]["tokens"])
+        kinds = [row["kind"] for row in jup.calls]
+        self.assertEqual(kinds[:3], ["universe", "universe", "search"])
+        self.assertNotIn("entry_quote", kinds)
+        self.assertTrue(any(isinstance(row[2], dict) and row[2].get("action") == "freeze_late" for row in logs if len(row) > 2))
+
+    def test_later_run_same_week_does_not_freeze_again(self):
+        passed = _token(id="EntryMint111111111111111111111111111111", symbol="ENTRY")
+        transport = _MondayTransport(passed, "CrashMint111111111111111111111111111111", "HealthMint1111111111111111111111111111")
+        logs = []
+        state = self._state()
+        first = datetime(2026, 11, 17, 3, 12, tzinfo=timezone.utc)
+        ctx, _jup = self._ctx(first, transport, state, logs)
+        r5.on_run(ctx)
+        frozen_at = state["r5"]["freeze_slot"]
+        tokens = list(state["r5"]["tokens"])
+        later = datetime(2026, 11, 18, 6, 42, tzinfo=timezone.utc)
+        ctx2, jup2 = self._ctx(later, transport, state, logs)
+        r5.on_run(ctx2)
+        self.assertEqual(state["r5"]["freeze_slot"], frozen_at)
+        self.assertEqual(state["r5"]["tokens"], tokens)
+        kinds = [row["kind"] for row in jup2.calls]
+        self.assertNotIn("universe", kinds)
+        self.assertEqual(kinds[0], "search")
+
+    def test_freeze_uses_the_current_slot_and_does_not_look_ahead(self):
+        created = datetime(2026, 8, 20, 3, 12, tzinfo=timezone.utc)
+        young = _token(
+            id="YoungMint1111111111111111111111111111111",
+            symbol="YOUNG",
+            firstPool={"createdAt": created.strftime("%Y-%m-%dT%H:%M:%SZ")},
+        )
+        tuesday = datetime(2026, 11, 17, 3, 12, tzinfo=timezone.utc)
+        self.assertLess((tuesday - created).days, 90)
+        later = datetime(2026, 11, 20, 3, 12, tzinfo=timezone.utc)
+        self.assertGreaterEqual((later - created).days, 90)
+        ok_now, reason_now = r5.gate(young, CFG, tuesday)
+        ok_later, _reason_later = r5.gate(young, CFG, later)
+        self.assertFalse(ok_now)
+        self.assertEqual(reason_now, "age")
+        self.assertTrue(ok_later)
+
+
 class FrozenLists(unittest.TestCase):
     def test_workflow_and_config_freeze_the_same_denylist_and_tags(self):
         text = (ROOT / ".github/workflows/races.yml").read_text(encoding="utf-8")

@@ -88,18 +88,29 @@ def on_run(ctx):
         "week": None, "tokens": [], "below_min": True, "freeze_slot": None, "rr": 0,
     })
     book = book_of(ctx.state, "R5", ctx.cfg["starting_sol"])
-    monday = ctx.slot.weekday() == 0 and ctx.slot.hour == 0 and ctx.slot.minute == 12
-    if monday:
+    week = ctx.slot.strftime("%G-W%V")
+    freeze_run = not (st.get("week") == week and st.get("freeze_slot"))
+    if freeze_run:
+        late = not (ctx.slot.weekday() == 0 and ctx.slot.hour == 0 and ctx.slot.minute == 12)
         _universe(ctx, st, w)
-        fresh = _search(ctx, st, book)
-        if fresh is None:
-            ctx.log("R5", "decision", {"action": "search_failed", "entries": "deferred"})
-        else:
-            _apply_marks(book, fresh)
-            _exits(ctx, st, book, fresh, w, quote_limit=2)
-        ctx.log("R5", "decision", {"action": "entry_deferred", "until": "00:42"})
-        _calls(ctx)
-        return
+        froze_now = st.get("week") == week and st.get("freeze_slot") == ctx.slot_iso
+        if froze_now:
+            if late:
+                ctx.log("R5", "decision", {"action": "freeze_late", "week": week, "slot": ctx.slot_iso})
+            fresh = _search(ctx, st, book)
+            if fresh is None:
+                ctx.log("R5", "decision", {"action": "search_failed", "entries": "deferred"})
+            else:
+                _apply_marks(book, fresh)
+                _exits(ctx, st, book, fresh, w, quote_limit=2)
+            ctx.log("R5", "decision", {"action": "entry_deferred", "until": "next_run"})
+            _calls(ctx)
+            return
+        if not st.get("freeze_slot"):
+            _search(ctx, st, book)
+            ctx.log("R5", "decision", {"action": "cash", "reason": "no_freeze"})
+            _calls(ctx)
+            return
     if not st.get("freeze_slot"):
         _search(ctx, st, book)
         ctx.log("R5", "decision", {"action": "cash", "reason": "no_freeze"})

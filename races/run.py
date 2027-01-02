@@ -14,6 +14,7 @@ from races.fills import book_of
 from races.http import Transport
 from races.jupiter import Jupiter
 from races.ledger import Ledger
+from races.recover import restore_loaded
 from races.stats import (
     average,
     bootstrap_ci,
@@ -88,6 +89,7 @@ def run_once(data_dir, now, dry_run=False, transport=None):
     slot_iso = slot.strftime("%Y-%m-%dT%H:%M:00Z")
     ledger = Ledger(data_dir, {cfg["wsol_mint"], cfg["usdc_mint"]})
     state = ledger.read_json("state.json", {})
+    restore_loaded(ledger, state)
     # A second run of the same slot must not enter, exit, or close.
     if state.get("last_slot") == slot_iso:
         prereg.check_prereg(cfg)
@@ -103,6 +105,10 @@ def run_once(data_dir, now, dry_run=False, transport=None):
             ledger.allow_add(detail.get("mint"))
         if detail and detail.get("pool_id"):
             ledger.allow_add(detail.get("pool_id"))
+        if detail and detail.get("input_mint"):
+            ledger.allow_add(detail.get("input_mint"))
+        if detail and detail.get("output_mint"):
+            ledger.allow_add(detail.get("output_mint"))
         ledger.append("decisions.jsonl", row)
         lines.append(row)
 
