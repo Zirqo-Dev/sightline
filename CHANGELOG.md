@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The Pages icon fill checkpoints resolved icons, stops before its 120-second limit, and restores the previous run's icon cache. Downloaded SVG or XML is not saved; a previous raster icon or a local monogram is used instead. The offline wash-trading summary counts a repeated transaction once, matching the adjusted-volume report.
+- The Pages icon fill checkpoints resolved icons, stops before its 120-second limit, and restores only verified raster icons from the previous run. HTTP response caches are not restored, so each build reads current desk data. Downloaded SVG or XML is not saved; a previous raster icon or a local monogram is used instead. The offline wash-trading summary counts a repeated transaction once, matching the adjusted-volume report.
 - Solana scanner `tasks.csv` adds trailing `symbol` and `liquidity` columns from the DexScreener pair already fetched. Older files whose header is a prefix keep their earlier cells and gain blank cells. A symbol that starts with `=`, `+`, `-`, or `@` is stored with a leading apostrophe so a spreadsheet does not treat it as a formula. Ordinary tickers are unchanged. Skips, fills, and the frozen books do not read the new columns.
 - Sniper-exit holdings page Koios `account_assets` past the 1000-row cap. A full page is not treated as a zero balance.
 - GeckoTerminal icon lookups wait at least 3 seconds. Third-party SVG files are still written as fetched.

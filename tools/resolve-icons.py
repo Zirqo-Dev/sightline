@@ -8,12 +8,15 @@ When nothing resolves, a monogram SVG (colored circle + initials) is generated.
 
 Usage: resolve-icons.py [--refresh] <repo_or_site_dir>
 
-A committed non-monogram raster icon is kept as-is. Pass --refresh to ask the
-network again; if that fetch fails, the previous file stays. Downloaded SVG or
-XML is not saved. icons.json is checkpointed as icons resolve, and again if the
-process is stopped, so a time-limited run keeps the files it already wrote.
-ICON_BUDGET_SECONDS, when set, makes the resolver stop network work and write
-before that many seconds. The site build does not run this.
+A committed non-monogram raster icon is kept as-is after the same decode check
+used for a fresh download. Pass --refresh to ask the network again; if that
+fetch fails, the previous file stays. Downloaded SVG or XML is not saved.
+icons.json is checkpointed as icons resolve, and again if the process is
+stopped, so a time-limited run keeps the files it already wrote.
+ICON_BUDGET_SECONDS, when set, makes the resolver stop network work, including
+rate-limit waits, and write before that many seconds. Restored icon files are
+verified rasters only. HTTP response caches are not restored or reused. The
+site build does not run this.
 
 Env keys used if present (values never printed): HELIUS_API_KEY, BLOCKFROST_PROJECT_ID,
 OPENSEA_API_KEY, COINGECKO_API_KEY, ICON_BUDGET_SECONDS.
@@ -25,8 +28,11 @@ REFRESH = False
 SITE = None
 OUT = None
 UA = {"User-Agent": "Mozilla/5.0 (sightline-icon-resolver)", "Accept": "application/json"}
-CACHE = pathlib.Path(__file__).with_name(".icon-http-cache")
 PERSIST = pathlib.Path(os.environ.get("ICON_PERSIST_DIR") or pathlib.Path(__file__).with_name(".icon-persist"))
+HTTP_MEMO = {}
+PERSIST_META = "rasters.json"
+PERSIST_MAX_FILES = 800
+PERSIST_MAX_BYTES = 20 * 1024 * 1024
 stats = {}  # source -> {"tried": n, "hit": n, "errors": {...}}
 PRIOR = {}
 PRE = {}  # ticker -> (source, image) filled before resolve(), build time only
@@ -65,7 +71,18 @@ def out_of_time(need=0.5):
 def request_timeout(default):
     left = remaining()
     if left is None: return default
-    return max(1.0, min(float(default), left))
+    if left <= 0: return 0.1
+    return min(float(default), left)
+
+def sleep_budget(seconds):
+    """Sleep only when the remaining budget can absorb the wait."""
+    wait = float(seconds or 0)
+    if wait <= 0: return True
+    left = remaining()
+    if left is not None and left <= wait:
+        return False
+    time.sleep(wait)
+    return not out_of_time(0)
 
 def looks_like_markup(data):
     """True when downloaded bytes are SVG or XML rather than a raster image."""
@@ -80,31 +97,62 @@ def http(url, data=None, headers=None, raw=False, src="?", pause=0.0):
     if OFFLINE: return None
     if out_of_time(pause + 1.0): return None
     key = hashlib.sha1((url + json.dumps(data or "")).encode()).hexdigest()
-    cp = CACHE / key
-    if cp.exists() and not raw:
-        b = cp.read_bytes()
-        return json.loads(b) if b else None
+    if key in HTTP_MEMO and not raw:
+        return HTTP_MEMO[key]
     h = dict(UA); h.update(headers or {})
     body = json.dumps(data).encode() if data is not None else None
     if body: h["Content-Type"] = "application/json"
     for attempt in range(3):
         try:
-            if pause:
-                if out_of_time(pause + 1.0): return None
-                time.sleep(pause)
+            if pause and not sleep_budget(pause):
+                return None
+            if out_of_time(0.2):
+                return None
             with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=h), timeout=request_timeout(20)) as r:
                 b = r.read()
                 if raw: return b
-                cp.write_bytes(b)
-                return json.loads(b) if b else None
+                try:
+                    parsed = json.loads(b) if b else None
+                except Exception:
+                    stat(src, err="JSONDecodeError"); return None
+                HTTP_MEMO[key] = parsed
+                return parsed
         except urllib.error.HTTPError as e:
-            if e.code == 429 and attempt < 2: time.sleep(8 * (attempt + 1)); continue
+            if e.code == 429 and attempt < 2:
+                if not sleep_budget(8 * (attempt + 1)):
+                    stat(src, err="HTTP 429"); return None
+                continue
             stat(src, err=f"HTTP {e.code}"); return None
         except Exception as e:
             stat(src, err=type(e).__name__); return None
 
+def decode_raster(data):
+    """Decode bytes with the same check used for a fresh download."""
+    if not data or looks_like_markup(data):
+        return None
+    try:
+        im = Image.open(io.BytesIO(data))
+        im.load()
+        im = im.convert("RGBA")
+        if min(im.size) < 1:
+            return None
+        return im
+    except Exception:
+        return None
+
+def verified_raster_bytes(path):
+    try:
+        data = path.read_bytes()
+    except Exception:
+        return None
+    if decode_raster(data) is None:
+        return None
+    return data
+
 def raster_png(data, name):
-    im = Image.open(io.BytesIO(data)); im.seek(0); im = im.convert("RGBA")
+    im = decode_raster(data)
+    if im is None:
+        return None
     w, h = im.size; s = min(w, h)
     im = im.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s)).resize((64, 64), Image.LANCZOS)
     p = OUT / f"{name}.png"; im.save(p, optimize=True); return p.name
@@ -129,7 +177,9 @@ def save_image(url, name):
             with urllib.request.urlopen(req, timeout=request_timeout(25)) as r: b = r.read()
             if looks_like_markup(b):
                 continue
-            return raster_png(b, name)
+            saved = raster_png(b, name)
+            if saved:
+                return saved
         except Exception:
             continue
     return None
@@ -354,7 +404,7 @@ def usable_icon(entry):
     src = entry.get("src") or ""
     if str(src).endswith(".svg"): return None
     path = SITE / src
-    if path.is_file() and path.stat().st_size > 0:
+    if path.is_file() and verified_raster_bytes(path) is not None:
         return {"src": src, "source": entry.get("source"), "origin": entry.get("origin")}
     return None
 
@@ -443,18 +493,85 @@ def keep_prior(kind, key, entry):
     if not kept: return None
     return dict(entry)
 
+def persist_entry(entry):
+    if not isinstance(entry, dict) or entry.get("source") == "monogram":
+        return None
+    src = entry.get("src") or ""
+    name = pathlib.Path(src).name
+    if not name.endswith(".png"):
+        return None
+    row = {"src": "dashboard/icons/" + name, "source": entry.get("source"), "origin": entry.get("origin")}
+    if entry.get("chain"): row["chain"] = entry.get("chain")
+    if entry.get("name"): row["name"] = entry.get("name")
+    return row
+
+def prune_persist(keep_names):
+    if not PERSIST.exists():
+        return
+    files = []
+    for path in PERSIST.iterdir():
+        if not path.is_file():
+            continue
+        if path.name == PERSIST_META:
+            continue
+        if path.name not in keep_names or verified_raster_bytes(path) is None:
+            try: path.unlink()
+            except Exception: pass
+            continue
+        files.append(path)
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    total = 0
+    kept = 0
+    for path in files:
+        size = path.stat().st_size
+        if kept >= PERSIST_MAX_FILES or total + size > PERSIST_MAX_BYTES:
+            try: path.unlink()
+            except Exception: pass
+            continue
+        kept += 1
+        total += size
+
 def persist_copy(doc):
-    PERSIST.mkdir(exist_ok=True)
-    (PERSIST / "icons.json").write_text(json.dumps(doc, indent=1))
-    used = set()
-    for bucket in (doc.get("coins") or {}, doc.get("nfts") or {}):
-        for v in bucket.values():
-            name = pathlib.Path(v.get("src") or "").name
-            if name: used.add(name)
-    for name in used:
-        src = OUT / name
-        if src.is_file():
-            (PERSIST / name).write_bytes(src.read_bytes())
+    try:
+        PERSIST.mkdir(exist_ok=True)
+    except Exception:
+        return
+    meta = {"coins": {}, "nfts": {}}
+    keep_names = set()
+    for bucket in ("coins", "nfts"):
+        for key, entry in (doc.get(bucket) or {}).items():
+            row = persist_entry(entry)
+            if not row:
+                continue
+            name = pathlib.Path(row["src"]).name
+            data = verified_raster_bytes(OUT / name)
+            if data is None:
+                continue
+            try:
+                (PERSIST / name).write_bytes(data)
+            except Exception:
+                continue
+            meta[bucket][key] = row
+            keep_names.add(name)
+    try:
+        tmp = PERSIST / (PERSIST_META + ".tmp")
+        tmp.write_text(json.dumps(meta, indent=1))
+        tmp.replace(PERSIST / PERSIST_META)
+    except Exception:
+        pass
+    prune_persist(keep_names)
+    remaining = {p.name for p in PERSIST.glob("*.png")} if PERSIST.exists() else set()
+    for bucket in ("coins", "nfts"):
+        meta[bucket] = {
+            key: row for key, row in meta[bucket].items()
+            if pathlib.Path(row.get("src") or "").name in remaining
+        }
+    try:
+        tmp = PERSIST / (PERSIST_META + ".tmp")
+        tmp.write_text(json.dumps(meta, indent=1))
+        tmp.replace(PERSIST / PERSIST_META)
+    except Exception:
+        pass
 
 def write_icons(doc):
     tmp = OUT / "icons.json.tmp"
@@ -467,30 +584,42 @@ def flush_icons():
         write_icons(STATE["out"])
 
 def restore_persist():
-    persist_json = PERSIST / "icons.json"
-    if not persist_json.exists(): return
-    try: cached = json.loads(persist_json.read_text())
-    except Exception: return
+    persist_json = PERSIST / PERSIST_META
+    if not persist_json.exists():
+        persist_json = PERSIST / "icons.json"
+    if not persist_json.exists():
+        return
+    try:
+        cached = json.loads(persist_json.read_text())
+    except Exception:
+        return
+    if not isinstance(cached, dict):
+        return
     for bucket in ("coins", "nfts"):
-        for key, entry in (cached.get(bucket) or {}).items():
-            if not isinstance(entry, dict) or entry.get("source") == "monogram": continue
-            src = entry.get("src") or ""
-            name = pathlib.Path(src).name
-            if not name or name.endswith(".svg"): continue
+        entries = cached.get(bucket) or {}
+        if not isinstance(entries, dict):
+            continue
+        for key, entry in entries.items():
+            row = persist_entry(entry) if isinstance(entry, dict) else None
+            if not row:
+                continue
+            name = pathlib.Path(row["src"]).name
             cached_file = PERSIST / name
             dest = OUT / name
-            if cached_file.is_file() and cached_file.stat().st_size > 0 and (not dest.exists() or dest.stat().st_size == 0):
-                dest.write_bytes(cached_file.read_bytes())
+            data = verified_raster_bytes(cached_file) if cached_file.is_file() else None
+            if data is None:
+                continue
+            if (not dest.exists()) or verified_raster_bytes(dest) is None:
+                try:
+                    dest.write_bytes(data)
+                except Exception:
+                    continue
             prior_entry = (PRIOR.get(bucket) or {}).get(key)
-            if usable_icon(prior_entry): continue
-            if dest.is_file() and dest.stat().st_size > 0:
-                PRIOR.setdefault(bucket, {})[key] = {
-                    "src": "dashboard/icons/" + name,
-                    "source": entry.get("source"),
-                    "origin": entry.get("origin"),
-                    **({"chain": entry["chain"]} if entry.get("chain") else {}),
-                    **({"name": entry["name"]} if entry.get("name") else {}),
-                }
+            if usable_icon(prior_entry):
+                continue
+            if verified_raster_bytes(dest) is None:
+                continue
+            PRIOR.setdefault(bucket, {})[key] = row
 
 def placeholder(kind, key, label, chain=None, name=None):
     kept = kept_icon(kind, key)
@@ -645,9 +774,9 @@ def configure(site, refresh=False):
     REFRESH = refresh
     SITE = pathlib.Path(site).resolve()
     OUT = SITE / "dashboard" / "icons"; OUT.mkdir(parents=True, exist_ok=True)
-    CACHE.mkdir(exist_ok=True)
-    global PERSIST
+    global PERSIST, HTTP_MEMO
     PERSIST = pathlib.Path(os.environ.get("ICON_PERSIST_DIR") or pathlib.Path(__file__).with_name(".icon-persist"))
+    HTTP_MEMO = {}
     PRIOR = {}
     PRE = {}
     SHOWN = {"coins": set(), "nfts": set()}
@@ -664,8 +793,11 @@ def configure(site, refresh=False):
     OFFLINE = os.environ.get("ICON_OFFLINE") == "1"
     prev_path = OUT / "icons.json"
     if prev_path.exists():
-        try: PRIOR = json.loads(prev_path.read_text())
-        except Exception: PRIOR = {}
+        try:
+            loaded = json.loads(prev_path.read_text())
+            PRIOR = loaded if isinstance(loaded, dict) else {}
+        except Exception:
+            PRIOR = {}
     restore_persist()
 
 def main(argv=None):

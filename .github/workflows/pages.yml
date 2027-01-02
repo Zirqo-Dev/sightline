@@ -57,12 +57,10 @@ jobs:
       - name: Restore resolved icons
         uses: actions/cache/restore@v4
         with:
-          path: |
-            tools/.icon-persist
-            tools/.icon-http-cache
-          key: sightline-icons-${{ github.run_id }}
+          path: tools/.icon-persist
+          key: sightline-icon-rasters-${{ github.run_id }}
           restore-keys: |
-            sightline-icons-
+            sightline-icon-rasters-
       - name: Fill missing icons (best effort)
         continue-on-error: true
         env:
@@ -75,10 +73,8 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
-          path: |
-            tools/.icon-persist
-            tools/.icon-http-cache
-          key: sightline-icons-${{ github.run_id }}
+          path: tools/.icon-persist
+          key: sightline-icon-rasters-${{ github.run_id }}
       - name: Brief publisher tests
         run: |
           python3 scripts/tests/test_publish_briefs.py
