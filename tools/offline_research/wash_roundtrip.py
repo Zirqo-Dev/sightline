@@ -7,7 +7,8 @@ not copied out.
 
 This is a pattern check, not an intent finding. It does not rewrite desk volume.
 `--volume FILE` adds a separate adjusted-volume report. The volume input is
-read and left unchanged.
+read and left unchanged. A repeated chain and transaction id is counted once
+in the top-level summary and in the adjusted-volume report.
 
   python3 -m tools.offline_research wash --in FILE [--config FILE]
       [--net-tol DECIMAL] [--min-token-amount N] [--volume FILE]
@@ -134,12 +135,22 @@ def score_transaction(tx, thresholds=None):
 
 def score_transactions(records, thresholds=None):
     rows = [score_transaction(tx, thresholds) for tx in records]
-    flagged = [row for row in rows if row["flagged"]]
+    seen = set()
+    flagged = []
+    excluded = 0.0
+    for row in rows:
+        key = (row.get("chain"), str(row.get("tx_id") or "").strip())
+        if key in seen:
+            continue
+        seen.add(key)
+        if row["flagged"]:
+            flagged.append(row)
+            excluded += row["excluded_quote"]
     return {
         "card": "SPD-63",
         "n": len(rows),
         "n_flagged": len(flagged),
-        "excluded_quote": sum(row["excluded_quote"] for row in rows),
+        "excluded_quote": excluded,
         "same_signer_required": False,
         "rows": rows,
     }

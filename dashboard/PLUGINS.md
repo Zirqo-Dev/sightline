@@ -179,7 +179,7 @@ Two panels on the same desk with the same `type`, `data` and `path` are drawn on
 
 ## Icons, phone rows, wallet tags
 
-Icons are local files under `dashboard/icons/`, listed in `dashboard/icons/icons.json`. The browser does not call an icon API. `tools/resolve-icons.py` fills anything missing and leaves a committed image in place unless you pass `--refresh`. A failed fetch does not replace a good file, and the site build does not run the resolver. CoinGecko coin search is only used for the platform token SOLADA, matched by name and symbol, not by a generic ticker.
+Icons are local files under `dashboard/icons/`, listed in `dashboard/icons/icons.json`. The browser does not call an icon API. `tools/resolve-icons.py` fills anything missing and leaves a committed raster image in place unless you pass `--refresh`. A failed fetch does not replace a good file. Downloaded SVG or XML is not saved; the resolver keeps the previous raster icon or writes a local monogram. The Pages fill step checkpoints `icons.json` as icons resolve and stops before its 120-second limit. Resolved files are kept in the Actions cache `tools/.icon-persist` so a later build can reuse them. The site build itself does not run the resolver. CoinGecko coin search is only used for the platform token SOLADA, matched by name and symbol, not by a generic ticker.
 
 On a phone (600px and under), tables become two-line rows. Level and status pills stay on one line. Long cells ellipsize; tap the row to read the rest.
 
