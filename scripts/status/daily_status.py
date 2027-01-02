@@ -457,6 +457,121 @@ def is_post_v3(lot, cost_model):
     return bool(labels) and all(label == cost_model for label in labels)
 
 
+def is_twin_post_v3(lot):
+    """Same post-v3 test as random_twin_check.build_closes: every sell cost_model is non-blank."""
+    labels = lot.get("models") or []
+    return bool(labels) and "" not in labels
+
+
+def lot_window(lots):
+    if not lots:
+        return {"opened_first": None, "opened_last": None, "closed_last": None, "n": 0}
+    closed_times = [lot["closed"] for lot in lots if lot.get("closed") is not None]
+    return {
+        "opened_first": fmt_time(min(lot["opened"] for lot in lots)),
+        "opened_last": fmt_time(max(lot["opened"] for lot in lots)),
+        "closed_last": fmt_time(max(closed_times)) if closed_times else None,
+        "n": len(lots),
+    }
+
+
+def twin_books_match(twin, closed, incomplete, trade_err, books=None, cost_model=None):
+    """Compare the twin snapshot window and sample count with the paper books. Diagnostic only."""
+    note = (
+        "Diagnostic only. Compares the twin file's sample count and book window with "
+        "paper-book closes. A mismatch does not drop the twin and does not change scoring."
+    )
+    if not isinstance(twin, dict) or twin.get("value") is None:
+        why = "the twin file was not used, so the twin-to-books match was not checked"
+        if isinstance(twin, dict) and twin.get("reason"):
+            why = twin["reason"]
+        return mark_diagnostic(gap(why), note)
+    if trade_err == "absent":
+        return mark_diagnostic(gap("solana-desk/trades.csv is missing, so the twin-to-books match was not checked"), note)
+    if trade_err:
+        return mark_diagnostic(gap("solana-desk/trades.csv " + trade_err + ", so the twin-to-books match was not checked"), note)
+    if any(incomplete.get(book) for book in BOOKS):
+        return mark_diagnostic(
+            gap("solana-desk/trades.csv is incomplete, so the twin-to-books match was not checked"),
+            note,
+        )
+    doc = twin["value"]
+    sample = doc.get("sample") if isinstance(doc.get("sample"), dict) else {}
+    twin_books = doc.get("books") if isinstance(doc.get("books"), dict) else {}
+    scans = doc.get("scans") if isinstance(doc.get("scans"), dict) else {}
+    paper = {}
+    sample_books = 0
+    n_match = True
+    window_match = True
+    reasons = []
+    for book in BOOKS:
+        lots = [lot for lot in (closed.get(book) or []) if is_twin_post_v3(lot)]
+        paper[book] = lot_window(lots)
+        sample_books += len(lots)
+        twin_book = twin_books.get(book) if isinstance(twin_books.get(book), dict) else {}
+        twin_n = twin_book.get("n")
+        n_ok = isinstance(twin_n, int) and not isinstance(twin_n, bool) and twin_n == len(lots)
+        if not n_ok:
+            n_match = False
+            reasons.append("%s n twin %s books %d" % (book, twin_n, len(lots)))
+        twin_window = {
+            "opened_first": twin_book.get("opened_first"),
+            "opened_last": twin_book.get("opened_last"),
+            "closed_last": twin_book.get("closed_last"),
+        }
+        window_ok = all(twin_window[key] == paper[book][key] for key in ("opened_first", "opened_last", "closed_last"))
+        if not lots and twin_n == 0:
+            window_ok = True
+        if not window_ok:
+            window_match = False
+            reasons.append("%s window does not match the paper book" % book)
+        paper[book]["twin_n"] = twin_n
+        paper[book]["n_match"] = n_ok
+        paper[book]["twin_window"] = twin_window
+        paper[book]["window_match"] = window_ok
+        status_n = None
+        if isinstance(books, dict):
+            post = (books.get(book) or {}).get("post_v3")
+            if isinstance(post, dict) and isinstance(post.get("n"), dict):
+                status_n = post["n"].get("value")
+        paper[book]["status_post_v3_n"] = status_n
+        if cost_model:
+            paper[book]["status_post_v3_lots"] = sum(
+                1 for lot in (closed.get(book) or []) if is_post_v3(lot, cost_model)
+            )
+    twin_sample = sample.get("post_v3")
+    sample_ok = isinstance(twin_sample, int) and not isinstance(twin_sample, bool) and twin_sample == sample_books
+    if not sample_ok:
+        reasons.append("sample.post_v3 twin %s books %d" % (twin_sample, sample_books))
+    scans_last = scans.get("last_t") if isinstance(scans.get("last_t"), str) else None
+    books_closed = None
+    for book in BOOKS:
+        stamp = paper[book]["closed_last"]
+        if stamp and (books_closed is None or stamp > books_closed):
+            books_closed = stamp
+    past_scan = bool(scans_last and books_closed and books_closed > scans_last)
+    match = n_match and window_match and sample_ok
+    return {
+        "diagnostic_only": True,
+        "diagnostic_note": note,
+        "match": match,
+        "n_match": n_match,
+        "window_match": window_match,
+        "sample_match": sample_ok,
+        "reason": None if match else "; ".join(reasons),
+        "twin_sample_post_v3": twin_sample,
+        "books_sample_post_v3": sample_books,
+        "scans": {
+            "first_t": scans.get("first_t"),
+            "last_t": scans_last,
+            "books_closed_last": books_closed,
+            "books_extend_past_scan_end": past_scan,
+        },
+        "books": paper,
+        "source": "reports twin file and solana-desk/trades.csv post-v3 closes with a non-blank cost_model",
+    }
+
+
 def apply_void(lots, window):
     """Same split as day14_verdict.select_closes: void-window entries out, closes after the cutoff out."""
     kept, voided, late = [], [], []
@@ -545,16 +660,29 @@ def post_v3_block(closed, fallback, source, void, cost_model):
     return block
 
 
+def mark_diagnostic(block, note):
+    """Label a status field as diagnostic only. Scoring and frozen studies do not read it."""
+    if not isinstance(block, dict):
+        return block
+    block["diagnostic_only"] = True
+    block["diagnostic_note"] = note
+    return block
+
+
 def not_overlapping_f(f_lots, r_lots, fallback):
     """R closes whose mint and open time are not also an F close. Cheap set difference, not the sampler replay."""
     keys = {(lot["mint"], lot["opened"]) for lot in f_lots}
     kept = [lot for lot in r_lots if (lot["mint"], lot["opened"]) not in keys]
     block = returns_block(
         kept, fallback, "solana-desk/trades.csv",
-        "Realized R closes whose mint and open time are not also an F close. The day-14 void window is not applied.",
+        "Diagnostic only. Realized R closes whose mint and open time are not also an F close. "
+        "The day-14 void window is not applied. This field is not a scored book result.",
     )
     block["overlapping_f"] = measured(len(r_lots) - len(kept), "solana-desk/trades.csv")
-    return block
+    return mark_diagnostic(
+        block,
+        "Diagnostic only. Not used by paper-book trading, frozen studies, or scoring.",
+    )
 
 
 def open_positions(positions, pos_err, book, program):
@@ -879,6 +1007,226 @@ def freshness(report_date, desk_epoch, desk_source):
     body["desk_as_of"] = fmt_time(desk_epoch)
     body["desk_as_of_source"] = desk_source
     return body
+
+
+def usable_diagnostic_epoch(epoch):
+    """True when a diagnostic timestamp is finite and fmt_time can format it."""
+    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)):
+        return False
+    try:
+        number = float(epoch)
+    except OverflowError:
+        return False
+    if number != number or number in (float("inf"), float("-inf")):
+        return False
+    try:
+        time.gmtime(int(number))
+    except (OverflowError, OSError, ValueError):
+        return False
+    return True
+
+
+def diagnostic_epoch(value):
+    """Read a timestamp for a new diagnostic block. Unusable values stay unread."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        try:
+            epoch = float(value)
+        except OverflowError:
+            return None
+    elif isinstance(value, float):
+        epoch = value
+    else:
+        epoch = parse_time(value)
+        if epoch is None:
+            return None
+    if not usable_diagnostic_epoch(epoch):
+        return None
+    return float(epoch)
+
+
+def diagnostic_horizon(explicit_as_of):
+    """Default reports use the current time. An explicit --as-of is the historical cutoff."""
+    if explicit_as_of is None:
+        return time.time()
+    epoch = diagnostic_epoch(explicit_as_of)
+    if epoch is None:
+        return time.time()
+    return epoch
+
+
+def stamp_freshness(report_date, epoch, source, missing_reason, horizon=None):
+    """One input against the same 19:00 America/Toronto evening rule. Diagnostic only."""
+    report = _date(report_date)
+    if report is None:
+        return {
+            "stale": None,
+            "as_of": None,
+            "as_of_source": source,
+            "reason": "report date is not YYYY-MM-DD",
+            "diagnostic_only": True,
+        }
+    evening = expected_evening(report).timestamp()
+    if epoch is None or not usable_diagnostic_epoch(epoch):
+        return {
+            "stale": None,
+            "as_of": None,
+            "as_of_source": source,
+            "reason": missing_reason,
+            "diagnostic_only": True,
+        }
+    limit = time.time() if horizon is None else horizon
+    if epoch > limit:
+        return {
+            "stale": None,
+            "as_of": fmt_time(epoch),
+            "as_of_source": source,
+            "reason": "this input timestamp is in the future and is not treated as fresh",
+            "diagnostic_only": True,
+        }
+    stale = epoch < evening
+    return {
+        "stale": stale,
+        "as_of": fmt_time(epoch),
+        "as_of_source": source,
+        "reason": None if not stale else "this input timestamp is older than the expected evening run",
+        "diagnostic_only": True,
+    }
+
+
+def paper_activity(doc):
+    """Newest opened_at or closed_at on a paper book. Ticket times, not a desk-run clock."""
+    latest = None
+    field = None
+    if not isinstance(doc, dict):
+        return None, None
+    for key in ("open", "closed"):
+        rows = doc.get(key)
+        if not isinstance(rows, list):
+            continue
+        for ticket in rows:
+            if not isinstance(ticket, dict):
+                continue
+            for stamp_key in ("closed_at", "opened_at"):
+                epoch = diagnostic_epoch(ticket.get(stamp_key))
+                if epoch is not None and (latest is None or epoch > latest):
+                    latest = epoch
+                    field = stamp_key
+    return latest, field
+
+
+def read_stamp(roots, rel, field):
+    path = roots.evidence(rel)
+    if not path:
+        return None, rel + " is missing"
+    doc, err = load_json(path)
+    if err or not isinstance(doc, dict):
+        return None, rel + " " + (err or "is not an object")
+    epoch = diagnostic_epoch(doc.get(field))
+    if epoch is None:
+        return None, rel + " " + field + " is missing or not a timestamp"
+    return epoch, None
+
+
+def read_paper_stamp(roots, rel):
+    path = roots.evidence(rel)
+    if not path:
+        return None, None, rel + " is missing"
+    doc, err = load_json(path)
+    if err or not isinstance(doc, dict):
+        return None, None, rel + " " + (err or "is not an object")
+    epoch, field = paper_activity(doc)
+    if epoch is None:
+        return None, None, rel + " has no readable opened_at or closed_at"
+    return epoch, field, None
+
+
+def desk_input_freshness(report_date, rows, horizon=None):
+    """Per-input and desk-level freshness. Desk stale is true when any listed input is stale or unread."""
+    inputs = []
+    unread = False
+    any_stale = False
+    newest = None
+    newest_source = None
+    limit = time.time() if horizon is None else horizon
+    for rel, field, epoch, missing in rows:
+        source = rel if not field else rel + " " + field
+        item = stamp_freshness(report_date, epoch, source, missing or (source + " was not read"), limit)
+        item["path"] = rel
+        item["field"] = field
+        inputs.append(item)
+        if item["stale"] is None:
+            unread = True
+        elif item["stale"]:
+            any_stale = True
+        if usable_diagnostic_epoch(epoch) and epoch <= limit and (newest is None or epoch > newest):
+            newest = epoch
+            newest_source = source
+    if unread:
+        stale = None
+        reason = "a listed input had no readable timestamp, or a timestamp was in the future"
+    elif any_stale:
+        stale = True
+        reason = "at least one listed input is older than the expected evening run"
+    else:
+        stale = False
+        reason = None
+    return {
+        "diagnostic_only": True,
+        "stale": stale,
+        "reason": reason,
+        "as_of": None if newest is None else fmt_time(newest),
+        "as_of_source": newest_source,
+        "rule": (
+            "each input is stale when its timestamp is older than 19:00 America/Toronto "
+            "on the Toronto date of 00:40 UTC on the report date. A future timestamp is "
+            "not treated as fresh. The desk flag is true when any listed input is stale, "
+            "and null when any listed input is unread or in the future."
+        ),
+        "inputs": inputs,
+    }
+
+
+def solada_freshness(roots, report_date, horizon=None):
+    rows = []
+    epoch, missing = read_stamp(roots, "solada/pulse.json", "updated_at")
+    rows.append(("solada/pulse.json", "updated_at", epoch, missing))
+    epoch, missing = read_stamp(roots, "solada/log.json", "asof")
+    rows.append(("solada/log.json", "asof", epoch, missing))
+    epoch, field, missing = read_paper_stamp(roots, "solada/paper.json")
+    rows.append(("solada/paper.json", field, epoch, missing))
+    epoch, field, missing = read_paper_stamp(roots, "solada/pumpfun/paper.json")
+    rows.append(("solada/pumpfun/paper.json", field, epoch, missing))
+    epoch, missing = read_stamp(roots, "solada-prefilter/last-run.json", "at")
+    rows.append(("solada-prefilter/last-run.json", "at", epoch, missing))
+    body = desk_input_freshness(report_date, rows, horizon)
+    body["desk"] = "solada"
+    return body
+
+
+def king_freshness(roots, report_date, horizon=None):
+    rows = []
+    epoch, missing = read_stamp(roots, "nft/pulse.json", "updated_at")
+    rows.append(("nft/pulse.json", "updated_at", epoch, missing))
+    epoch, missing = read_stamp(roots, "nft/log.json", "asof")
+    rows.append(("nft/log.json", "asof", epoch, missing))
+    epoch, field, missing = read_paper_stamp(roots, "nft/paper.json")
+    rows.append(("nft/paper.json", field, epoch, missing))
+    body = desk_input_freshness(report_date, rows, horizon)
+    body["desk"] = "king"
+    return body
+
+
+def diagnostic_block(label, builder):
+    """A diagnostic failure stays null. It does not stop the daily report."""
+    try:
+        return builder()
+    except Exception as exc:
+        return mark_diagnostic(
+            gap(label + " diagnostic failed: " + type(exc).__name__),
+            "Diagnostic only. A diagnostic failure does not stop the daily report.",
+        )
 
 
 def _date(value):
@@ -1238,7 +1586,10 @@ def build(repo, data, date, as_of=None):
     }
     if trade_err or incomplete.get("F") or incomplete.get("R"):
         why = "solana-desk/trades.csv is missing or incomplete, so R-versus-F overlap is not counted"
-        books["R"]["not_overlapping_f"] = gap(why)
+        books["R"]["not_overlapping_f"] = mark_diagnostic(
+            gap(why),
+            "Diagnostic only. Not used by paper-book trading, frozen studies, or scoring.",
+        )
     else:
         books["R"]["not_overlapping_f"] = not_overlapping_f(closed["F"], closed["R"], fallback_ticket(program))
     ledgers = []
@@ -1295,7 +1646,24 @@ def build(repo, data, date, as_of=None):
     else:
         as_of_field = derived_measured
     twin = random_twin(roots)
+    if isinstance(twin, dict):
+        twin["books_match"] = diagnostic_block(
+            "twin-to-books match",
+            lambda: twin_books_match(twin, closed, incomplete, trade_err, books, model),
+        )
     desk_epoch, desk_source = desk_clock(positions, rows, health_raw)
+    fresh = freshness(date, desk_epoch, desk_source)
+    horizon = diagnostic_horizon(as_of)
+    if isinstance(fresh, dict) and "stale" in fresh:
+        fresh["solana_desk"] = {
+            "stale": fresh.get("stale"),
+            "reason": fresh.get("reason"),
+            "as_of": fresh.get("desk_as_of"),
+            "as_of_source": fresh.get("desk_as_of_source"),
+            "diagnostic_only": True,
+        }
+        fresh["solada"] = diagnostic_block("Solada freshness", lambda: solada_freshness(roots, date, horizon))
+        fresh["king"] = diagnostic_block("KING freshness", lambda: king_freshness(roots, date, horizon))
     # evidence() above records misses. Drop duplicate misses that were later found via the other root.
     roots.missing = [item for item in roots.missing if item["path"] not in roots.used]
     doc = {
@@ -1305,7 +1673,7 @@ def build(repo, data, date, as_of=None):
         "date": date if _date(date) else None,
         "date_reason": None if _date(date) else "report date is not YYYY-MM-DD",
         "as_of": as_of_field,
-        "freshness": freshness(date, desk_epoch, desk_source),
+        "freshness": fresh,
         "checkpoints": checkpoints(roots, date),
         "books": books,
         "exit_program": program if program else ticket_gap,
