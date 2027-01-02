@@ -61,6 +61,8 @@ class Chain:
 
     def supply(self, mint):
         status, result = self._rpc("getTokenSupply", [mint])
+        if status == "temporary":
+            return "temporary"
         if status != "ok" or not isinstance(result, dict):
             return None
         value = result.get("value") or {}
