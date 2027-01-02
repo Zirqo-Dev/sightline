@@ -1,5 +1,6 @@
 """Dry runs for the nft-data publish script. No GitHub calls."""
 import base64
+import hashlib
 import os
 import stat
 import subprocess
@@ -9,6 +10,8 @@ import unittest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 SCRIPT = os.path.join(ROOT, "nft", "loop", "publish_nft_data.sh")
 TOKEN = "sekret-value-token"
+# Built at runtime so this source file does not contain the guarded token.
+LEAK = '{"' + "wallet_" + 'snapshot":true}\n'
 
 
 def _env(extra=None):
@@ -23,6 +26,7 @@ def _env(extra=None):
         "GIT_AUTHOR_EMAIL": "nft-snapshot@example.com",
         "GIT_COMMITTER_NAME": "nft-snapshot",
         "GIT_COMMITTER_EMAIL": "nft-snapshot@example.com",
+        "PRIVACY_IDENTITY_HASHES": hashlib.sha256(b"zzsynthetic" + b"identityblocktoken").hexdigest(),
     }
     if extra:
         env.update(extra)
@@ -115,6 +119,41 @@ class PublishTests(unittest.TestCase):
         self.assertIn("nft-pilot/a.txt", files)
         self.assertIn("nft-pilot/b.txt", files)
         self.assertIn("nft-pilot/c.txt", files)
+        self.assertGreaterEqual(combined.count("privacy-guard: OK"), 2)
+
+    def test_privacy_failure_after_rebase_blocks_the_retry(self):
+        _tmp, bare, data = _init_pair()
+        with open(os.path.join(data, "nft-pilot", "a.txt"), "w") as fh:
+            fh.write("a\n")
+        first = _run(data)
+        self.assertEqual(first.returncode, 0, first.stderr)
+        subprocess.run(
+            ["git", "-C", bare, "symbolic-ref", "HEAD", "refs/heads/nft-data"],
+            check=True, capture_output=True, text=True,
+        )
+        other = os.path.join(_tmp, "other")
+        subprocess.run(
+            ["git", "clone", "-b", "nft-data", bare, other],
+            check=True, capture_output=True, text=True,
+        )
+        with open(os.path.join(other, "nft-pilot", "leak.json"), "w") as fh:
+            fh.write(LEAK)
+        _git(other, "add", "nft-pilot/leak.json")
+        _git(other, "-c", "user.name=nft-snapshot", "-c", "user.email=nft-snapshot@example.com", "commit", "-q", "-m", "other")
+        _git(other, "push", "origin", "HEAD:nft-data")
+        blocked = subprocess.check_output(["git", "-C", bare, "rev-parse", "nft-data"], text=True).strip()
+        with open(os.path.join(data, "nft-pilot", "c.txt"), "w") as fh:
+            fh.write("c\n")
+        retried = _run(data)
+        combined = retried.stdout + retried.stderr
+        self.assertNotEqual(retried.returncode, 0, combined)
+        self.assertIn("push rejected, retry 1", combined)
+        self.assertIn("privacy guard failed; not publishing", combined)
+        self.assertNotIn(TOKEN, combined)
+        tip = subprocess.check_output(["git", "-C", bare, "rev-parse", "nft-data"], text=True).strip()
+        self.assertEqual(tip, blocked)
+        files = subprocess.check_output(["git", "-C", bare, "ls-tree", "-r", "--name-only", "nft-data"], text=True)
+        self.assertNotIn("nft-pilot/c.txt", files)
 
     def test_auth_failure_does_not_rebase(self):
         tmp = tempfile.mkdtemp()
@@ -232,6 +271,25 @@ exec "$real" "${args[@]}"
         self.assertEqual(commands.count("CMD push"), 2)
         self.assertEqual(commands.count("CMD pull"), 1)
         self.assertNotIn("CMD rebase", commands)
+
+    def test_commit_step_env_publishes_clean_data_and_token_alone_fails_closed(self):
+        _tmp, bare, data = _init_pair()
+        with open(os.path.join(data, "nft-pilot", "status.json"), "w") as fh:
+            fh.write('{"status":"ok"}\n')
+        blocked = _run(data, {"PRIVACY_IDENTITY_HASHES": ""})
+        self.assertNotEqual(blocked.returncode, 0, blocked.stdout + blocked.stderr)
+        self.assertIn("not publishing", blocked.stdout + blocked.stderr)
+        self.assertFalse(os.path.exists(os.path.join(bare, "refs", "heads", "nft-data")))
+
+        _tmp, bare, data = _init_pair()
+        with open(os.path.join(data, "nft-pilot", "status.json"), "w") as fh:
+            fh.write('{"status":"ok"}\n')
+        published = _run(data)
+        self.assertEqual(published.returncode, 0, published.stdout + published.stderr)
+        shown = subprocess.check_output(
+            ["git", "-C", bare, "show", "nft-data:nft-pilot/status.json"], text=True,
+        )
+        self.assertIn('"status":"ok"', shown)
 
     def test_desk_data_is_refused(self):
         tmp = tempfile.mkdtemp()

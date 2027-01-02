@@ -74,11 +74,7 @@ jobs:
             exit 1
           fi
           git commit -q -m "daily status $(date -u +%Y-%m-%d)"
-          pushed=0
-          for i in 1 2 3 4 5; do
-            git push origin HEAD:desk-data && { pushed=1; break; }
-            echo "push conflict, retry $i"
-            sleep $((i * 5))
-            git pull --rebase origin desk-data || { git rebase --abort; exit 1; }
-          done
-          [ "$pushed" = 1 ]
+          bash "$GITHUB_WORKSPACE/code/scripts/push-guarded.sh" \
+            --root "$GITHUB_WORKSPACE/data" \
+            --guard "$GITHUB_WORKSPACE/code/scripts/privacy-guard.sh" \
+            --refspec HEAD:desk-data

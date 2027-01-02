@@ -141,7 +141,7 @@ _CRON_LINE = re.compile(
     r"""^[ \t]*(?:-\s*)?cron:\s*(?:'([^']+)'|"([^"]+)"|(\S+))\s*(?:#.*)?$"""
 )
 _PUSH_LITERAL = re.compile(
-    r'git push origin (?:HEAD:(desk-data|races-data|ua-f1-data)\b'
+    r'(?:git push origin |--refspec )(?:HEAD:(desk-data|races-data|ua-f1-data)\b'
     r'|"HEAD:(desk-data|races-data|ua-f1-data)")'
 )
 _PUSH_TARGET_VAR = re.compile(

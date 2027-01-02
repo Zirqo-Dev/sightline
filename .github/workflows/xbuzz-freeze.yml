@@ -121,4 +121,10 @@ jobs:
         working-directory: data
         env:
           TOKEN: ${{ github.token }}
+          # Step env does not inherit the previous privacy-guard step.
+          # The publish script reruns that guard before every push.
+          PRIVACY_GUARD_PATTERNS: ${{ secrets.PRIVACY_GUARD_PATTERNS }}
+          PRIVACY_IDENTITY_HASHES: ${{ secrets.PRIVACY_IDENTITY_HASHES }}
+          SIGHTLINE_PRIVATE_TOKEN: ${{ secrets.SIGHTLINE_PRIVATE_TOKEN }}
+          RUGGER_ID_PEPPER: ${{ secrets.RUGGER_ID_PEPPER }}
         run: bash "$GITHUB_WORKSPACE/code/nft/loop/publish_nft_data.sh"
