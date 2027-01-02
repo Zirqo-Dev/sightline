@@ -136,27 +136,12 @@ def assigned(path, name):
     return None
 
 
-def usable_epoch(value):
-    """True when epoch is a finite timestamp that fmt_time can format."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return False
-    epoch = float(value)
-    if epoch != epoch or epoch in (float("inf"), float("-inf")):
-        return False
-    try:
-        time.gmtime(int(epoch))
-    except (OverflowError, OSError, ValueError):
-        return False
-    return True
-
-
 def parse_time(value):
     """UTC epoch seconds, or None when the cell is not a time we can read."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        epoch = float(value)
-        return epoch if usable_epoch(epoch) else None
+        return float(value)
     if not isinstance(value, str):
         return None
     text = value.strip()
@@ -180,8 +165,7 @@ def parse_time(value):
     hours = int(match.group(2))
     minutes = int(match.group(3))
     offset = hours * 3600 + (minutes if hours >= 0 else -minutes) * 60
-    epoch = base - offset
-    return epoch if usable_epoch(epoch) else None
+    return base - offset
 
 
 def _gm(text, fmt):
@@ -1008,13 +992,8 @@ def freshness(report_date, desk_epoch, desk_source):
     body = {
         "expected_evening": expected,
         "expected_evening_local": evening.isoformat(),
-        "rule": (
-            "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto "
-            "on the Toronto date of 00:40 UTC on the report date. Solada and KING inputs are "
-            "reported separately and do not change this Solana stale flag."
-        ),
+        "rule": "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto on the Toronto date of 00:40 UTC on the report date",
         "source": "scripts/status/daily_status.py expected evening; Solana desk files for the timestamp",
-        "diagnostic_only": True,
     }
     if desk_epoch is None:
         body["stale"] = None
@@ -1030,14 +1009,51 @@ def freshness(report_date, desk_epoch, desk_source):
     return body
 
 
-def freshness_horizon(as_of_field):
-    """Latest instant a diagnostic timestamp may claim. Future stamps are not fresh."""
-    now = time.time()
-    if isinstance(as_of_field, dict):
-        epoch = parse_time(as_of_field.get("value"))
-        if epoch is not None:
-            return min(epoch, now)
-    return now
+def usable_diagnostic_epoch(epoch):
+    """True when a diagnostic timestamp is finite and fmt_time can format it."""
+    if isinstance(epoch, bool) or not isinstance(epoch, (int, float)):
+        return False
+    try:
+        number = float(epoch)
+    except OverflowError:
+        return False
+    if number != number or number in (float("inf"), float("-inf")):
+        return False
+    try:
+        time.gmtime(int(number))
+    except (OverflowError, OSError, ValueError):
+        return False
+    return True
+
+
+def diagnostic_epoch(value):
+    """Read a timestamp for a new diagnostic block. Unusable values stay unread."""
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        try:
+            epoch = float(value)
+        except OverflowError:
+            return None
+    elif isinstance(value, float):
+        epoch = value
+    else:
+        epoch = parse_time(value)
+        if epoch is None:
+            return None
+    if not usable_diagnostic_epoch(epoch):
+        return None
+    return float(epoch)
+
+
+def diagnostic_horizon(explicit_as_of):
+    """Default reports use the current time. An explicit --as-of is the historical cutoff."""
+    if explicit_as_of is None:
+        return time.time()
+    epoch = diagnostic_epoch(explicit_as_of)
+    if epoch is None:
+        return time.time()
+    return epoch
 
 
 def stamp_freshness(report_date, epoch, source, missing_reason, horizon=None):
@@ -1052,7 +1068,7 @@ def stamp_freshness(report_date, epoch, source, missing_reason, horizon=None):
             "diagnostic_only": True,
         }
     evening = expected_evening(report).timestamp()
-    if epoch is None or not usable_epoch(epoch):
+    if epoch is None or not usable_diagnostic_epoch(epoch):
         return {
             "stale": None,
             "as_of": None,
@@ -1093,7 +1109,7 @@ def paper_activity(doc):
             if not isinstance(ticket, dict):
                 continue
             for stamp_key in ("closed_at", "opened_at"):
-                epoch = parse_time(ticket.get(stamp_key))
+                epoch = diagnostic_epoch(ticket.get(stamp_key))
                 if epoch is not None and (latest is None or epoch > latest):
                     latest = epoch
                     field = stamp_key
@@ -1107,7 +1123,7 @@ def read_stamp(roots, rel, field):
     doc, err = load_json(path)
     if err or not isinstance(doc, dict):
         return None, rel + " " + (err or "is not an object")
-    epoch = parse_time(doc.get(field))
+    epoch = diagnostic_epoch(doc.get(field))
     if epoch is None:
         return None, rel + " " + field + " is missing or not a timestamp"
     return epoch, None
@@ -1144,7 +1160,7 @@ def desk_input_freshness(report_date, rows, horizon=None):
             unread = True
         elif item["stale"]:
             any_stale = True
-        if usable_epoch(epoch) and epoch <= limit and (newest is None or epoch > newest):
+        if usable_diagnostic_epoch(epoch) and epoch <= limit and (newest is None or epoch > newest):
             newest = epoch
             newest_source = source
     if unread:
@@ -1637,11 +1653,8 @@ def build(repo, data, date, as_of=None):
         )
     desk_epoch, desk_source = desk_clock(positions, rows, health_raw)
     fresh = freshness(date, desk_epoch, desk_source)
-    horizon = freshness_horizon(as_of_field)
+    horizon = diagnostic_horizon(as_of)
     if isinstance(fresh, dict) and "stale" in fresh:
-        if usable_epoch(desk_epoch) and desk_epoch > horizon:
-            fresh["stale"] = None
-            fresh["reason"] = "the newest Solana desk timestamp is in the future and is not treated as fresh"
         fresh["solana_desk"] = {
             "stale": fresh.get("stale"),
             "reason": fresh.get("reason"),

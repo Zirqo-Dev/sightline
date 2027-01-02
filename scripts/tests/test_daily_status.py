@@ -172,7 +172,10 @@ class DailyStatusTest(unittest.TestCase):
         self.assertEqual(doc["random_twin"]["checked"]["cost_model"], "v3-exit-aware")
         self.assertEqual(doc["random_twin"]["checked"]["date"], "2026-11-02")
         self.assertFalse(doc["freshness"]["stale"])
-        self.assertTrue(doc["freshness"]["diagnostic_only"])
+        self.assertEqual(
+            doc["freshness"]["rule"],
+            "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto on the Toronto date of 00:40 UTC on the report date",
+        )
         self.assertIn("solada", doc["freshness"])
         self.assertIn("king", doc["freshness"])
         self.assertTrue(doc["freshness"]["solada"]["diagnostic_only"])
@@ -528,9 +531,17 @@ class DailyStatusTest(unittest.TestCase):
         self.assertIsNone(king_log["stale"])
         self.assertIsNone(solada_log["as_of"])
         self.assertIsNone(king_log["as_of"])
-        self.assertIsNone(status.parse_time(10 ** 20))
-        self.assertIsNone(status.parse_time(float("inf")))
-        self.assertIsNone(status.parse_time(float("nan")))
+        self.assertEqual(status.parse_time(10 ** 20), float(10 ** 20))
+        self.assertIsNone(status.diagnostic_epoch(10 ** 20))
+        self.assertIsNone(status.diagnostic_epoch(float("inf")))
+        self.assertIsNone(status.diagnostic_epoch(float("nan")))
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({"asof": 10 ** 400}))
+        huge = self.build()
+        self.assertEqual(huge["kind"], "sightline_daily_status")
+        huge_log = next(row for row in huge["freshness"]["solada"]["inputs"] if row["path"] == "solada/log.json")
+        self.assertIsNone(huge_log["stale"])
+        self.assertIsNone(huge_log["as_of"])
+        self.assertIsNone(status.diagnostic_epoch(10 ** 400))
 
     def test_future_timestamps_are_not_treated_as_fresh(self):
         self.fixture()
@@ -552,6 +563,78 @@ class DailyStatusTest(unittest.TestCase):
         self.assertIn("future", king_log["reason"])
         self.assertNotEqual(doc["freshness"]["solada"]["as_of"], "2099-01-01T00:00:00Z")
         self.assertNotEqual(doc["freshness"]["king"]["as_of"], "2099-01-01T00:00:00Z")
+
+    def test_default_cutoff_accepts_a_log_five_minutes_after_other_evidence(self):
+        self.fixture()
+        self._fresh_side_inputs()
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({
+            "asof": "2026-11-02T04:05:00Z",
+        }))
+        write(os.path.join(self.data, "nft", "log.json"), json.dumps({
+            "asof": "2026-11-02T04:05:00Z",
+        }))
+        doc = self.build()
+        self.assertIsNone(doc["as_of"]["reason"])
+        solada_log = next(row for row in doc["freshness"]["solada"]["inputs"] if row["path"] == "solada/log.json")
+        king_log = next(row for row in doc["freshness"]["king"]["inputs"] if row["path"] == "nft/log.json")
+        self.assertFalse(solada_log["stale"])
+        self.assertFalse(king_log["stale"])
+        self.assertIsNone(solada_log["reason"])
+        self.assertIsNone(king_log["reason"])
+        self.assertEqual(solada_log["as_of"], "2026-11-02T04:05:00Z")
+        self.assertEqual(king_log["as_of"], "2026-11-02T04:05:00Z")
+
+    def test_explicit_historical_as_of_is_the_future_cutoff(self):
+        self.fixture()
+        self._fresh_side_inputs()
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({
+            "asof": "2026-11-02T04:05:00Z",
+        }))
+        write(os.path.join(self.data, "nft", "log.json"), json.dumps({
+            "asof": "2026-11-02T04:05:00Z",
+        }))
+        doc = self.build(as_of="2026-11-02T04:00:00Z")
+        self.assertEqual(doc["as_of"]["source"], "cli --as-of")
+        solada_log = next(row for row in doc["freshness"]["solada"]["inputs"] if row["path"] == "solada/log.json")
+        king_log = next(row for row in doc["freshness"]["king"]["inputs"] if row["path"] == "nft/log.json")
+        self.assertIsNot(solada_log["stale"], False)
+        self.assertIsNot(king_log["stale"], False)
+        self.assertIn("future", solada_log["reason"])
+        self.assertIn("future", king_log["reason"])
+
+    def test_injected_diagnostic_exception_does_not_stop_the_report(self):
+        self.fixture()
+        original = status.solada_freshness
+
+        def boom(*_args, **_kwargs):
+            raise RuntimeError("injected diagnostic failure")
+
+        status.solada_freshness = boom
+        self.addCleanup(setattr, status, "solada_freshness", original)
+        doc = self.build()
+        self.assertEqual(doc["kind"], "sightline_daily_status")
+        self.assertEqual(doc["books"]["F"]["all_closes"]["n"]["value"], 2)
+        self.assertIsNone(doc["freshness"]["solada"]["value"])
+        self.assertIn("diagnostic failed", doc["freshness"]["solada"]["reason"])
+        self.assertTrue(doc["freshness"]["solada"]["diagnostic_only"])
+        self.assertIn("king", doc["freshness"])
+
+    def test_solana_freshness_matches_main_behavior(self):
+        self.fixture()
+        doc = self.build()
+        self.assertFalse(doc["freshness"]["stale"])
+        self.assertIsNone(doc["freshness"]["reason"])
+        self.assertEqual(doc["freshness"]["desk_as_of"], "2026-11-02T04:00:00Z")
+        self.assertEqual(doc["freshness"]["desk_as_of_source"], "solana-desk/health.json last_run_utc")
+        self.assertEqual(
+            doc["freshness"]["rule"],
+            "stale when the newest Solana desk timestamp is older than 19:00 America/Toronto on the Toronto date of 00:40 UTC on the report date",
+        )
+        self.assertEqual(status.parse_time(1762051200), 1762051200.0)
+        self.assertEqual(status.parse_time(float("inf")), float("inf"))
+        later = self.build(date="2026-11-03")
+        self.assertTrue(later["freshness"]["stale"])
+        self.assertEqual(later["freshness"]["reason"], "the newest Solana desk timestamp is older than the expected evening run")
 
     def test_offline_twin_n_matches_f_post_v3_39(self):
         """Synthetic stand-in for the first-run check. Does not dispatch a workflow."""
