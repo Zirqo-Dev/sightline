@@ -1,0 +1,52 @@
+{
+  "transactions": [
+    {
+      "chain": "solana",
+      "tx_id": "tx-sol-round",
+      "legs": [
+        {"token": "tok-a", "pool": "pool-a", "side": "buy", "token_amount": 100, "quote_amount": 10, "wallet": "buyer-a"},
+        {"token": "tok-a", "pool": "pool-a", "side": "sell", "token_amount": 98, "quote_amount": 9.8, "wallet": "seller-b"}
+      ]
+    },
+    {
+      "chain": "cardano",
+      "tx_id": "tx-ada-round",
+      "legs": [
+        {"token": "tok-c", "pool": "pool-c", "side": "buy", "token_amount": 50, "quote_amount": 20},
+        {"token": "tok-c", "pool": "pool-c", "side": "sell", "token_amount": 50, "quote_amount": 20}
+      ]
+    },
+    {
+      "chain": "solana",
+      "tx_id": "tx-sol-one-way",
+      "legs": [
+        {"token": "tok-a", "pool": "pool-a", "side": "buy", "token_amount": 100, "quote_amount": 10}
+      ]
+    },
+    {
+      "chain": "solana",
+      "tx_id": "tx-sol-other-pool",
+      "legs": [
+        {"token": "tok-a", "pool": "pool-a", "side": "buy", "token_amount": 100, "quote_amount": 10},
+        {"token": "tok-a", "pool": "pool-b", "side": "sell", "token_amount": 100, "quote_amount": 10}
+      ]
+    },
+    {
+      "chain": "cardano",
+      "tx_id": "tx-ada-net",
+      "legs": [
+        {"token": "tok-c", "pool": "pool-c", "side": "buy", "token_amount": 100, "quote_amount": 20},
+        {"token": "tok-c", "pool": "pool-c", "side": "sell", "token_amount": 40, "quote_amount": 8}
+      ]
+    },
+    {
+      "chain": "solana",
+      "tx_id": "tx-sol-failed",
+      "failed": true,
+      "legs": [
+        {"token": "tok-a", "pool": "pool-a", "side": "buy", "token_amount": 100, "quote_amount": 10},
+        {"token": "tok-a", "pool": "pool-a", "side": "sell", "token_amount": 100, "quote_amount": 10}
+      ]
+    }
+  ]
+}

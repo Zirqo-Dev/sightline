@@ -1,0 +1,24 @@
+{
+  "wash": {
+    "net_tol": 0.05,
+    "min_token_amount": 0.0
+  },
+  "bundle": {
+    "min_wallets": 8,
+    "strong_wallets": 31,
+    "early_slots": 2
+  },
+  "pit": {
+    "horizon_s": 86400,
+    "fee_bps_per_side": 25.0,
+    "slippage_bps_per_side": 50.0,
+    "haircut_bps_per_side": 60.0
+  },
+  "rug": {
+    "min_lp_locked_pct": 90.0,
+    "max_dev_pct": 10.0,
+    "max_bundled_wallets": 7,
+    "max_delegated_drain_pct": 50.0,
+    "max_top10_pct": 35.0
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "signals": [
+    {
+      "id": "sig-long",
+      "chain": "solana",
+      "side": "long",
+      "decision_ts": 1000,
+      "inputs": {
+        "price": {"value": 1.0, "as_of": 1000},
+        "volume": {"value": 40, "as_of": 990}
+      },
+      "marks": [
+        {"ts": 1000, "price": 1.0},
+        {"ts": 87400, "price": 1.2}
+      ]
+    },
+    {
+      "id": "sig-lookahead",
+      "chain": "cardano",
+      "side": "long",
+      "decision_ts": 1000,
+      "inputs": {
+        "price": {"value": 1.0, "as_of": 1000},
+        "future_volume": {"value": 99, "as_of": 1500}
+      },
+      "marks": [
+        {"ts": 87400, "price": 2.0}
+      ]
+    },
+    {
+      "id": "sig-open",
+      "chain": "solana",
+      "side": "short",
+      "decision_ts": 1000,
+      "inputs": {
+        "price": {"value": 2.0, "as_of": 1000}
+      },
+      "marks": [
+        {"ts": 2000, "price": 1.5}
+      ]
+    }
+  ]
+}
