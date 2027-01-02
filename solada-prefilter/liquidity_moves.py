@@ -471,14 +471,15 @@ def _same_party(pull, sell):
     return bool(a) and a == b
 
 
-def mark_dumps(events, open_pulls, bc, now_s):
+def mark_dumps(events, open_pulls, bc, now_s, open_sells=None):
     """Flag a material LP pull followed by same-party sells into the same pool.
 
     A pull counts only when pull_is_material is true. ahead_of_dump is set only when sells
     from that same w- hash or dev/role tag, inside window_h, total at least sell_of_pull_pct
     of the pulled ADA. events and open_pulls use time (unix), pool_key, kind, direction,
-    ada (ADA), reserve_ada, actor_tag, tx_short. Returns (pulls still waiting, pulls that
-    were flagged). Does not copy stakes.
+    ada (ADA), reserve_ada, actor_tag, tx_short. open_sells are tagged sells kept from
+    earlier runs, so a pull found after a newest-first read can still match. Returns
+    (pulls still waiting, pulls that were flagged). Does not copy stakes.
     """
     floors = floors_of(bc)
     window = float(floors["window_h"]) * 3600
@@ -489,14 +490,24 @@ def mark_dumps(events, open_pulls, bc, now_s):
             continue
         if now_s - cleaned["time"] <= window:
             pulls.append(cleaned)
-    for ev in sorted(events or [], key=lambda e: (e.get("time") or 0, e.get("tx_short") or "")):
-        if ev.get("kind") == "lp_remove":
-            if pull_is_material(ev, floors):
-                ev["sold_ada"] = float(ev.get("sold_ada") or 0)
-                pulls.append(ev)
+    sells, seen_sells = [], set()
+    for raw in list(open_sells or []) + [
+        ev for ev in (events or [])
+        if isinstance(ev, dict) and ev.get("kind") == "swap" and ev.get("direction") == "sell"
+    ]:
+        cleaned = raw if isinstance(raw, dict) and raw.get("kind") == "swap" else _sell_state(raw)
+        if not cleaned or not _party_tag(cleaned.get("actor_tag")):
             continue
-        if ev.get("kind") != "swap" or ev.get("direction") != "sell":
+        key = (cleaned.get("tx_short"), cleaned.get("pool_key"), cleaned.get("unit") or cleaned.get("_unit"))
+        if key in seen_sells:
             continue
+        seen_sells.add(key)
+        sells.append(cleaned)
+    for ev in events or []:
+        if isinstance(ev, dict) and ev.get("kind") == "lp_remove" and pull_is_material(ev, floors):
+            ev["sold_ada"] = float(ev.get("sold_ada") or 0)
+            pulls.append(ev)
+    for ev in sorted(sells, key=lambda e: (int(e.get("time") or 0), e.get("tx_short") or "")):
         for p in pulls:
             if p.get("ahead_of_dump") or not _same_pool(p, ev) or not _same_party(p, ev):
                 continue
@@ -934,14 +945,38 @@ def merge_moves(prev, new_rows, now_s, keep_h):
     return sorted(keep.values(), key=lambda r: (r.get("time") or "", r.get("tx_short") or ""))
 
 
+def _pool_rank(p):
+    """Newest asof wins. Same-block ties use reserve, then qty, so the order is stable."""
+    ada = _ada(p.get("reserve_ada"))
+    qty = p.get("reserve_qty")
+    if isinstance(qty, bool) or not isinstance(qty, (int, float)):
+        qty = 0
+    return (p.get("asof") or "", ada if ada is not None else -1.0, int(qty))
+
+
 def merge_pools(prev, fresh):
     by = {}
     for p in prev or []:
         if isinstance(p, dict) and p.get("pool_key"):
             by[(p.get("pool_key"), p.get("token"))] = dict(p, stale=True)
+    seen = set()
     for p in fresh or []:
-        by[(p.get("pool_key"), p.get("token"))] = dict(p)
-        by[(p.get("pool_key"), p.get("token"))].pop("stale", None)
+        if not isinstance(p, dict) or not p.get("pool_key"):
+            continue
+        key = (p.get("pool_key"), p.get("token"))
+        seen.add(key)
+        row = dict(p)
+        row.pop("stale", None)
+        old = by.get(key)
+        if old is None or _pool_rank(row) >= _pool_rank(old):
+            by[key] = row
+        else:
+            kept = dict(old)
+            kept.pop("stale", None)
+            by[key] = kept
+    for key, row in by.items():
+        if key not in seen:
+            row["stale"] = True
     return sorted(by.values(), key=lambda p: (p.get("ticker") or "", p.get("dex") or "", p.get("pool_key") or ""))
 
 
@@ -1243,10 +1278,22 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
         if not cov.get("complete", True):
             capped.append(tk)
     sized = [e for e in events if e.get("kind")]
-    waiting, flagged_pulls = mark_dumps(sized, cache.get("open_pulls"), bc, now_s)
+    waiting, flagged_pulls = mark_dumps(
+        sized, cache.get("open_pulls"), bc, now_s, cache.get("open_sells"))
+    prev_flagged = {
+        (r.get("tx_short"), r.get("pool_key"), r.get("token"))
+        for r in (prev_doc.get("moves") or [])
+        if isinstance(r, dict) and r.get("kind") == "lp_remove" and r.get("ahead_of_dump")
+    }
+    fresh_flags = []
+    for p in flagged_pulls:
+        short = p.get("tx_short") or (p.get("hash") or "")[:10]
+        key = (short, p.get("pool_key"), p.get("token"))
+        if key not in prev_flagged:
+            fresh_flags.append(p)
     try:
         prior = _rb().read_prior(os.path.join(os.path.dirname(path), "last-run.json"))
-        _feed_rugger(cache_dir, os.path.dirname(path), sized, flagged_pulls, now_s, cfg, dry_run, prior)
+        _feed_rugger(cache_dir, os.path.dirname(path), sized, fresh_flags, now_s, cfg, dry_run, prior)
     finally:
         for ev in sized:
             ev.pop("_lp_stake", None)
@@ -1271,6 +1318,13 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
             r["dump_ada"] = hit.get("dump_ada")
     merged = merge_moves(prev_moves, moves, now_s, bc["keep_h"])
     cache["open_pulls"] = [_pull_state(p) for p in waiting]
+    pending = []
+    for row in listed:
+        cov = coverage.get(row["ticker"]) or {}
+        if not cov.get("complete"):
+            pending.append(row["ticker"])
+    cache["open_sells"] = keep_sells(
+        cache.get("open_sells"), sized, pending, now_s, bc["keep_h"])
     cache["seen"] = seen_list[-int(bc["keep_seen"]):]
     if keep_next:
         # Tip or deadline skip: nobody was read, so last_checked and the legacy index stay.
@@ -1388,6 +1442,71 @@ def _pull_state(p):
     return out
 
 
+def _sell_state(s):
+    """One cached sell with a filtered party tag, or None when the row cannot match a pull."""
+    if not isinstance(s, dict) or not s.get("pool_key"):
+        return None
+    raw = s.get("time")
+    if isinstance(raw, bool) or isinstance(raw, float) and not raw.is_integer():
+        return None
+    if isinstance(raw, str):
+        try:
+            raw = int(raw, 10)
+        except ValueError:
+            return None
+    elif isinstance(raw, float):
+        raw = int(raw)
+    if not isinstance(raw, int) or raw <= 0:
+        return None
+    tag = _party_tag(s.get("actor_tag"))
+    if not tag:
+        return None
+    ada = _ada(s.get("ada"))
+    if ada is None or ada <= 0:
+        return None
+    out = {"time": raw, "pool_key": s.get("pool_key"), "ada": ada, "actor_tag": tag,
+           "kind": "swap", "direction": "sell"}
+    for k in ("tx_short", "unit", "token", "ticker"):
+        if s.get(k):
+            out[k] = s.get(k)
+    return out
+
+
+def keep_sells(prev, events, pending_tokens, now_s, keep_h):
+    """Tagged sells that may still match a pull older events have not delivered yet.
+
+    A sell stays while its token still has unread older history, even if the 6h dump
+    window measured from now has already passed. Once that token's backfill is complete,
+    the sell is dropped. Wall-clock age alone does not prune a pending sell. Only the
+    same filtered tags used on public rows are stored.
+    """
+    pending = {str(t).upper() for t in (pending_tokens or []) if t}
+    kept, seen = [], set()
+    for raw in list(prev or []) + list(events or []):
+        if not isinstance(raw, dict):
+            continue
+        if raw.get("kind") not in (None, "swap"):
+            continue
+        if raw.get("kind") == "swap" and raw.get("direction") != "sell":
+            continue
+        if raw.get("direction") not in (None, "sell"):
+            continue
+        cleaned = _sell_state(raw)
+        if not cleaned:
+            continue
+        ticker = str(cleaned.get("ticker") or "").upper()
+        if now_s - cleaned["time"] > float(keep_h) * 3600:
+            continue
+        if ticker and ticker not in pending:
+            continue
+        key = (cleaned.get("tx_short"), cleaned.get("pool_key"), cleaned.get("unit"))
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(cleaned)
+    return kept
+
+
 def _pool_public(p):
     keep = ("ticker", "token", "policy_short", "dex", "pool_key", "reserve_ada", "reserve_qty", "asof")
     return {k: p.get(k) for k in keep}
@@ -1439,6 +1558,8 @@ def _cache_public(cache):
     seen = [h for h in cache.get("seen") or [] if isinstance(h, str)][-4000:] if isinstance(cache.get("seen"), list) else []
     raw_pulls = cache.get("open_pulls") if isinstance(cache.get("open_pulls"), list) else []
     pulls = [row for row in (_pull_state(p) for p in raw_pulls) if row]
+    raw_sells = cache.get("open_sells") if isinstance(cache.get("open_sells"), list) else []
+    sells = [row for row in (_sell_state(s) for s in raw_sells) if row]
     checked = {}
     raw_c = cache.get("last_checked")
     if isinstance(raw_c, dict):
@@ -1450,7 +1571,7 @@ def _cache_public(cache):
                 checked[k.upper()] = n
     return {
         "height": height, "markers": markers, "units": units, "seen": seen, "open_pulls": pulls,
-        "discovered_at": discovered, "misses": misses, "last_checked": checked,
+        "open_sells": sells, "discovered_at": discovered, "misses": misses, "last_checked": checked,
         "capped": cache.get("capped") is True, "next": _safe_int(cache.get("next")),
     }
 
@@ -1482,6 +1603,7 @@ def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, lo
     tracked = {m["marker"] for m in markers}
     # Newest-first page that never reaches the cursor must not move the cursor to that page.
     hold_height = set()
+    saved_height = {m["marker"]: height.get(m["marker"]) for m in markers}
     if not discover_only:
         for m in markers:
             if reader.late() or reader.koios_left() <= 0:
@@ -1499,8 +1621,10 @@ def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, lo
             txs.extend((h, hg, bt, m["marker"]) for h, hg, bt in rows)
             if not page_done or len(rows) >= int(bc["max_txs_per_pool"]):
                 complete = False
-            # Newest-first and still above the cursor: leave height[marker] where it was.
-            if newest_first and not _page_reaches_cursor(rows, after):
+            # A full newest page that has not reached the cursor is incomplete.
+            # A short page is complete even when it does not repeat the cursor height.
+            # An uncertain Blockfrost page reports page_done false, so the cursor stays.
+            if newest_first and not page_done and not _page_reaches_cursor(rows, after):
                 hold_height.add(m["marker"])
     discovered = cache.setdefault("discovered_at", {})
     last = _safe_int(discovered.get(unit))
@@ -1572,4 +1696,13 @@ def _scan_token(reader, row, cache, scripts, splash_pols, bc, lp_pols, watch, lo
         for old in list(misses)[:-50]:
             misses.pop(old, None)
     unread = any(h not in seen for h, _hg, _bt, _src in ordered)
+    if unread:
+        # A page that was not fully applied must not move the cursor past the unread hash.
+        for m in tracked:
+            hold_height.add(m)
+        for m, prev in saved_height.items():
+            if prev is None:
+                height.pop(m, None)
+            else:
+                height[m] = prev
     return evs, {"read": read, "complete": complete and not reader.late(), "pools": len({e["pool_key"] for e in evs})}, new_markers, served, unread
