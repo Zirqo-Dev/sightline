@@ -216,6 +216,12 @@ class FetchFailReason(unittest.TestCase):
         self.assertEqual(rows[1]["symbol"], "ABC")
         self.assertEqual(rows[1]["liquidity"], "12.5")
 
+    def test_symbol_formula_prefix_is_stored_as_text(self):
+        self.assertEqual(run.task_market({"baseToken": {"symbol": "ABC"}, "liquidity": {"quote": 1}})[0], "ABC")
+        for raw in ("=CMD()", "+1+1", "-2+3", "@SUM(A1)", "  =1+1"):
+            symbol = run.task_market({"baseToken": {"symbol": raw}})[0]
+            self.assertEqual(symbol, "'" + raw.strip()[:32])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -54,6 +54,10 @@ def task_market(pair):
     base = pair.get("baseToken") if isinstance(pair.get("baseToken"), dict) else {}
     raw = base.get("symbol")
     symbol = raw.strip()[:32] if isinstance(raw, str) else ""
+    # A spreadsheet treats a leading = + - or @ as a formula. Prefix those
+    # symbols with an apostrophe so the cell stays text. Ordinary tickers are unchanged.
+    if symbol[:1] in ("=", "+", "-", "@"):
+        symbol = "'" + symbol
     liq = pair.get("liquidity") if isinstance(pair.get("liquidity"), dict) else {}
     quote = liq.get("quote")
     try:

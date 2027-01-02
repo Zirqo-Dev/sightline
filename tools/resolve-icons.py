@@ -16,17 +16,14 @@ Env keys used if present (values never printed): HELIUS_API_KEY, BLOCKFROST_PROJ
 OPENSEA_API_KEY, COINGECKO_API_KEY.
 """
 import hashlib, io, json, os, pathlib, re, sys, time, urllib.parse, urllib.request
-import xml.etree.ElementTree as ET
+from PIL import Image
 
 args = [a for a in sys.argv[1:] if a != "--refresh"]
 REFRESH = "--refresh" in sys.argv[1:]
-SITE = None
-OUT = None
-if __name__ == "__main__":
-    if len(args) != 1:
-        sys.exit("usage: resolve-icons.py [--refresh] <repo_or_site_dir>")
-    SITE = pathlib.Path(args[0]).resolve()
-    OUT = SITE / "dashboard" / "icons"; OUT.mkdir(parents=True, exist_ok=True)
+if len(args) != 1:
+    sys.exit("usage: resolve-icons.py [--refresh] <repo_or_site_dir>")
+SITE = pathlib.Path(args[0]).resolve()
+OUT = SITE / "dashboard" / "icons"; OUT.mkdir(parents=True, exist_ok=True)
 UA = {"User-Agent": "Mozilla/5.0 (sightline-icon-resolver)", "Accept": "application/json"}
 CACHE = pathlib.Path(__file__).with_name(".icon-http-cache"); CACHE.mkdir(exist_ok=True)
 stats = {}  # source -> {"tried": n, "hit": n, "errors": {...}}
@@ -60,46 +57,6 @@ def http(url, data=None, headers=None, raw=False, src="?", pause=0.0):
         except Exception as e:
             stat(src, err=type(e).__name__); return None
 
-_SVG_DROP = {"script", "foreignobject", "iframe", "object", "embed", "handler"}
-
-
-def sanitize_svg(raw):
-    """Drop script, event handlers, and javascript URLs from a third-party SVG.
-
-    Unreadable markup is rejected. The caller then tries the next image URL.
-    """
-    if not raw:
-        return None
-    try:
-        root = ET.fromstring(raw)
-    except ET.ParseError:
-        return None
-    if root.tag.split("}")[-1].lower() != "svg":
-        return None
-
-    def walk(el):
-        for child in list(el):
-            if child.tag.split("}")[-1].lower() in _SVG_DROP:
-                el.remove(child)
-                continue
-            walk(child)
-        for attr in list(el.attrib):
-            local = attr.split("}")[-1].lower()
-            if local.startswith("on"):
-                del el.attrib[attr]
-                continue
-            if local == "href" or attr.endswith("}href"):
-                val = (el.attrib.get(attr) or "").strip().lower()
-                if val.startswith("javascript:") or val.startswith("data:text/html"):
-                    del el.attrib[attr]
-
-    walk(root)
-    text = ET.tostring(root, encoding="unicode")
-    if re.search(r"<\s*script|javascript:", text, re.I):
-        return None
-    return text.encode("utf-8")
-
-
 def save_image(url, name):
     if not url: return None
     if url.startswith("ipfs://"): url = "https://gateway.pinata.cloud/ipfs/" + re.sub(r"^ipfs/", "", url[7:])
@@ -116,13 +73,8 @@ def save_image(url, name):
         try:
             req = urllib.request.Request(u, headers={"User-Agent": UA["User-Agent"]})
             with urllib.request.urlopen(req, timeout=25) as r: b = r.read()
-            head = b.lstrip()[:5]
-            if head in (b"<svg ", b"<?xml") or b.lstrip()[:4].lower() == b"<svg":
-                clean = sanitize_svg(b)
-                if not clean:
-                    continue
-                p = OUT / f"{name}.svg"; p.write_bytes(clean); return p.name
-            from PIL import Image
+            if b.lstrip()[:5] in (b"<svg ", b"<?xml"):
+                p = OUT / f"{name}.svg"; p.write_bytes(b); return p.name
             im = Image.open(io.BytesIO(b)); im.seek(0); im = im.convert("RGBA")
             w, h = im.size; s = min(w, h)
             im = im.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s)).resize((64, 64), Image.LANCZOS)
@@ -187,50 +139,49 @@ def add_coin(t, shown=False, **kw):
         return
     for k, v in kw.items():
         if v and not c.get(k): c[k] = v
+for book in ("solada/paper.json", "solada/pumpfun/paper.json"):
+    j = load(book) or {}
+    for t in (j.get("open") or []) + (j.get("closed") or []):
+        add_coin(t.get("ticker"), chain=t.get("side") or j.get("chain"), asset_id=t.get("asset_id"), mint=t.get("mint"))
+log = load_desk("solada/log.json") or {}
+for src in ("kill_lines", "levels"):
+    for k, v in (log.get(src) or {}).items():
+        if str(k).startswith("new_"): continue
+        add_coin(k, chain="solana-side" if re.search(r"Solana side|\(Solana\)", str(v)) else "cardano")
+for r in log.get("cardano_top10") or []:
+    if not isinstance(r, dict): continue
+    add_coin(r.get("ticker"), shown=True, chain="cardano", policy_prefix=(r.get("policy_short") or "")[:16])
+for r in log.get("verdicts") or []:
+    if not isinstance(r, dict): continue
+    pad = str(r.get("launchpad") or "").lower()
+    add_coin(r.get("ticker"), shown=True, chain="solana" if "solana" in pad else "cardano")
+for r in ((log.get("cardano_v2") or {}).get("launches") or []):
+    if isinstance(r, dict): add_coin(r.get("ticker"), shown=True, chain="cardano")
+pulse = load_desk("solada/pulse.json") or {}
+for p in pulse.get("points") or []:
+    if isinstance(p, dict) and p.get("ticker") and p.get("asset_id"):
+        add_coin(p.get("ticker"), chain=p.get("chain") or "cardano", asset_id=p.get("asset_id"))
+positions = load_desk("solana-desk/positions.json") or {}
+for book in (positions.get("books") or {}).values():
+    if not isinstance(book, dict): continue
+    rows = list(book.get("closed") or []) + list((book.get("open") or {}).values())
+    for row in rows:
+        if not isinstance(row, dict): continue
+        add_coin(row.get("symbol"), shown=True, chain="solana", mint=row.get("mint"))
 nfts = {}
+nlog = load_desk("nft/log.json") or {}
+watch_runs = [r for r in (nlog.get("runs") or []) if isinstance(r, dict) and r.get("watchlist")]
+watch_runs.sort(key=lambda r: str(r.get("asof") or ""))
+for w in (watch_runs[-1].get("watchlist") if watch_runs else []):
+    nfts[w["slug"]] = {"label": w["name"], "chain": w.get("chain")}
+    SHOWN["nfts"].add(w["slug"])
+for t in (load("nft/paper.json") or {}).get("open", []) + (load("nft/paper.json") or {}).get("closed", []):
+    nfts.setdefault(t["ticker"], {"label": t.get("name") or t["ticker"], "chain": t.get("chain")})
+    SHOWN["nfts"].add(t["ticker"])
+# legacy NFT site watchlist: extra slug aliases (OpenSea slugs) by name
 legacy = {}
-if __name__ == "__main__":
-    for book in ("solada/paper.json", "solada/pumpfun/paper.json"):
-        j = load(book) or {}
-        for t in (j.get("open") or []) + (j.get("closed") or []):
-            add_coin(t.get("ticker"), chain=t.get("side") or j.get("chain"), asset_id=t.get("asset_id"), mint=t.get("mint"))
-    log = load_desk("solada/log.json") or {}
-    for src in ("kill_lines", "levels"):
-        for k, v in (log.get(src) or {}).items():
-            if str(k).startswith("new_"): continue
-            add_coin(k, chain="solana-side" if re.search(r"Solana side|\(Solana\)", str(v)) else "cardano")
-    for r in log.get("cardano_top10") or []:
-        if not isinstance(r, dict): continue
-        add_coin(r.get("ticker"), shown=True, chain="cardano", policy_prefix=(r.get("policy_short") or "")[:16])
-    for r in log.get("verdicts") or []:
-        if not isinstance(r, dict): continue
-        pad = str(r.get("launchpad") or "").lower()
-        add_coin(r.get("ticker"), shown=True, chain="solana" if "solana" in pad else "cardano")
-    for r in ((log.get("cardano_v2") or {}).get("launches") or []):
-        if isinstance(r, dict): add_coin(r.get("ticker"), shown=True, chain="cardano")
-    pulse = load_desk("solada/pulse.json") or {}
-    for p in pulse.get("points") or []:
-        if isinstance(p, dict) and p.get("ticker") and p.get("asset_id"):
-            add_coin(p.get("ticker"), chain=p.get("chain") or "cardano", asset_id=p.get("asset_id"))
-    positions = load_desk("solana-desk/positions.json") or {}
-    for book in (positions.get("books") or {}).values():
-        if not isinstance(book, dict): continue
-        rows = list(book.get("closed") or []) + list((book.get("open") or {}).values())
-        for row in rows:
-            if not isinstance(row, dict): continue
-            add_coin(row.get("symbol"), shown=True, chain="solana", mint=row.get("mint"))
-    nlog = load_desk("nft/log.json") or {}
-    watch_runs = [r for r in (nlog.get("runs") or []) if isinstance(r, dict) and r.get("watchlist")]
-    watch_runs.sort(key=lambda r: str(r.get("asof") or ""))
-    for w in (watch_runs[-1].get("watchlist") if watch_runs else []):
-        nfts[w["slug"]] = {"label": w["name"], "chain": w.get("chain")}
-        SHOWN["nfts"].add(w["slug"])
-    for t in (load("nft/paper.json") or {}).get("open", []) + (load("nft/paper.json") or {}).get("closed", []):
-        nfts.setdefault(t["ticker"], {"label": t.get("name") or t["ticker"], "chain": t.get("chain")})
-        SHOWN["nfts"].add(t["ticker"])
-    # legacy NFT site watchlist: extra slug aliases (OpenSea slugs) by name
-    for c in (load("nft/site/watchlist.json") or {}).get("collections", []):
-        legacy[c["name"].lower()] = c
+for c in (load("nft/site/watchlist.json") or {}).get("collections", []):
+    legacy[c["name"].lower()] = c
 
 # ---------------- coin sources ----------------
 # Fetched only when an icon is actually missing, so a full local set never calls out.
@@ -316,7 +267,6 @@ def coin_sources(t, c):
 
 def save_data_uri(uri, name):
     import base64
-    from PIL import Image
     try:
         im = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).convert("RGBA").resize((64, 64), Image.LANCZOS)
         p = OUT / f"{name}.png"; im.save(p); return p.name
@@ -351,11 +301,10 @@ def nft_sources(slug, n):
     yield "reservoir", (((j or {}).get("collections") or [{}])[0] or {}).get("image")
 
 PRIOR = {}
-if __name__ == "__main__":
-    prev_path = OUT / "icons.json"
-    if prev_path.exists():
-        try: PRIOR = json.loads(prev_path.read_text())
-        except Exception: PRIOR = {}
+prev_path = OUT / "icons.json"
+if prev_path.exists():
+    try: PRIOR = json.loads(prev_path.read_text())
+    except Exception: PRIOR = {}
 
 def kept_icon(kind, key):
     bucket = "coins" if kind == "coin" else "nfts"
@@ -518,52 +467,51 @@ def keep_prior(kind, key, entry):
         return dict(entry)
     return None
 
-if __name__ == "__main__":
-    prefetch_coins()
-    out = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "note": "Built by tools/resolve-icons.py. Browser loads local files only.",
-           "coins": {}, "nfts": {}, "chains": {}}
-    for t, c in sorted(coins.items()):
-        out["coins"][t] = {"chain": c.get("chain"), **resolve("coin", t, t, coin_sources(t, c))}
-        print(f"coin {t:10s} -> {out['coins'][t]['source']}")
-    for t, entry in (PRIOR.get("coins") or {}).items():
-        if t in out["coins"]: continue
-        kept = keep_prior("coin", t, entry)
-        if kept:
-            out["coins"][t] = kept
-            print(f"coin {t:10s} -> kept")
-    for slug, n in nfts.items():
-        out["nfts"][slug] = {"name": n["label"], "chain": n.get("chain"), **resolve("nft", slug, n["label"], nft_sources(slug, n))}
-        print(f"nft  {slug:26s} -> {out['nfts'][slug]['source']}")
-    # names → slug aliases so panels can look up by display name too
-    out["nft_names"] = {v["name"].lower(): k for k, v in out["nfts"].items()}
-    for ch in ("ethereum", "polygon", "solana", "base", "cardano", "bitcoin", "multi"):
-        out["chains"][ch] = f"dashboard/icons/chains/{ch}.svg"
-    hits = lambda d: sum(1 for v in d.values() if v["source"] != "monogram")
-    def listed_coverage(bucket, keys):
-        real, fallback = [], []
-        for k in sorted(keys):
-            src = (bucket.get(k) or {}).get("source")
-            (real if src and src != "monogram" else fallback).append(k)
-        return real, fallback
-    coin_real, coin_fb = listed_coverage(out["coins"], SHOWN["coins"])
-    nft_real, nft_fb = listed_coverage(out["nfts"], SHOWN["nfts"])
-    out["summary"] = {
-        "coins": f"{hits(out['coins'])}/{len(out['coins'])}",
-        "nfts": f"{hits(out['nfts'])}/{len(out['nfts'])}",
-        "listed_coins": f"{len(coin_real)} real / {len(coin_fb)} fallback / {len(SHOWN['coins'])}",
-        "listed_nfts": f"{len(nft_real)} real / {len(nft_fb)} fallback / {len(SHOWN['nfts'])}",
-        "listed_coin_fallback": coin_fb,
-        "listed_nft_fallback": nft_fb,
-        "sources": stats,
-    }
-    tmp = OUT / "icons.json.tmp"
-    tmp.write_text(json.dumps(out, indent=1))
-    tmp.replace(OUT / "icons.json")
-    used = set()
-    for bucket in (out["coins"], out["nfts"]):
-        for v in bucket.values():
-            used.add(pathlib.Path(v["src"]).name)
-    for p in OUT.iterdir():
-        if p.is_file() and p.name.startswith(("coin-", "nft-")) and p.suffix in (".png", ".svg") and p.name not in used:
-            p.unlink()
-    print(json.dumps({k: v for k, v in out["summary"].items() if k != "sources"}, indent=1))
+prefetch_coins()
+out = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "note": "Built by tools/resolve-icons.py. Browser loads local files only.",
+       "coins": {}, "nfts": {}, "chains": {}}
+for t, c in sorted(coins.items()):
+    out["coins"][t] = {"chain": c.get("chain"), **resolve("coin", t, t, coin_sources(t, c))}
+    print(f"coin {t:10s} -> {out['coins'][t]['source']}")
+for t, entry in (PRIOR.get("coins") or {}).items():
+    if t in out["coins"]: continue
+    kept = keep_prior("coin", t, entry)
+    if kept:
+        out["coins"][t] = kept
+        print(f"coin {t:10s} -> kept")
+for slug, n in nfts.items():
+    out["nfts"][slug] = {"name": n["label"], "chain": n.get("chain"), **resolve("nft", slug, n["label"], nft_sources(slug, n))}
+    print(f"nft  {slug:26s} -> {out['nfts'][slug]['source']}")
+# names → slug aliases so panels can look up by display name too
+out["nft_names"] = {v["name"].lower(): k for k, v in out["nfts"].items()}
+for ch in ("ethereum", "polygon", "solana", "base", "cardano", "bitcoin", "multi"):
+    out["chains"][ch] = f"dashboard/icons/chains/{ch}.svg"
+hits = lambda d: sum(1 for v in d.values() if v["source"] != "monogram")
+def listed_coverage(bucket, keys):
+    real, fallback = [], []
+    for k in sorted(keys):
+        src = (bucket.get(k) or {}).get("source")
+        (real if src and src != "monogram" else fallback).append(k)
+    return real, fallback
+coin_real, coin_fb = listed_coverage(out["coins"], SHOWN["coins"])
+nft_real, nft_fb = listed_coverage(out["nfts"], SHOWN["nfts"])
+out["summary"] = {
+    "coins": f"{hits(out['coins'])}/{len(out['coins'])}",
+    "nfts": f"{hits(out['nfts'])}/{len(out['nfts'])}",
+    "listed_coins": f"{len(coin_real)} real / {len(coin_fb)} fallback / {len(SHOWN['coins'])}",
+    "listed_nfts": f"{len(nft_real)} real / {len(nft_fb)} fallback / {len(SHOWN['nfts'])}",
+    "listed_coin_fallback": coin_fb,
+    "listed_nft_fallback": nft_fb,
+    "sources": stats,
+}
+tmp = OUT / "icons.json.tmp"
+tmp.write_text(json.dumps(out, indent=1))
+tmp.replace(OUT / "icons.json")
+used = set()
+for bucket in (out["coins"], out["nfts"]):
+    for v in bucket.values():
+        used.add(pathlib.Path(v["src"]).name)
+for p in OUT.iterdir():
+    if p.is_file() and p.name.startswith(("coin-", "nft-")) and p.suffix in (".png", ".svg") and p.name not in used:
+        p.unlink()
+print(json.dumps({k: v for k, v in out["summary"].items() if k != "sources"}, indent=1))
