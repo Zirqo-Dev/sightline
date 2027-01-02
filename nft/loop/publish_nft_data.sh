@@ -35,6 +35,19 @@ if git diff --cached --quiet; then
 fi
 git commit -q -m "nft snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+guard="${PRIVACY_GUARD_SCRIPT:-$script_dir/../../scripts/privacy-guard.sh}"
+run_guard() {
+  if [ ! -f "$guard" ] || [ ! -r "$guard" ]; then
+    echo "privacy guard is missing; not publishing" >&2
+    exit 1
+  fi
+  if ! bash "$guard" --root "$(pwd)"; then
+    echo "privacy guard failed; not publishing" >&2
+    exit 1
+  fi
+}
+
 # A header left by checkout plus this one is a duplicate Authorization.
 git config --local --unset-all http.extraheader 2>/dev/null || true
 git config --local --unset-all "http.https://github.com/.extraheader" 2>/dev/null || true
@@ -56,6 +69,7 @@ is_rejected() {
 }
 
 for i in 1 2 3 4 5; do
+  run_guard
   err=$(mktemp)
   if git_auth push origin "HEAD:${dest}" 2>"$err"; then
     rm -f "$err"

@@ -579,15 +579,48 @@ class Redispatch(unittest.TestCase):
         mod._git = fake_git
         self.addCleanup(setattr, mod, "_git", original)
         self.assertEqual(
-            push_desk_data(Path("."), rebase=True, sleep_fn=sleeps.append),
+            push_desk_data(Path("."), rebase=True, sleep_fn=sleeps.append, guard_fn=lambda: True),
             "pushed",
         )
         self.assertEqual(sleeps, [2])
         calls.clear()
         sleeps.clear()
-        self.assertEqual(push_desk_data(Path("."), rebase=False, sleep_fn=sleeps.append), "failed")
+        self.assertEqual(
+            push_desk_data(Path("."), rebase=False, sleep_fn=sleeps.append, guard_fn=lambda: True),
+            "failed",
+        )
         self.assertEqual(sleeps, [])
         self.assertFalse(any(item and item[0] == "pull" for item in calls))
+
+    def test_retry_reruns_the_guard_and_a_failed_guard_does_not_push(self):
+        import tools.slot_redispatch as mod
+        calls = []
+        guards = []
+
+        def fake_git(_repo, *args):
+            calls.append(args)
+            class Result:
+                returncode = 0
+                stdout = ""
+                stderr = ""
+            if args and args[0] == "push":
+                Result.returncode = 1
+            return Result()
+
+        def guard():
+            guards.append(len(calls))
+            return len(guards) == 1
+
+        original = mod._git
+        mod._git = fake_git
+        self.addCleanup(setattr, mod, "_git", original)
+        self.assertEqual(
+            push_desk_data(Path("."), rebase=True, sleep_fn=lambda _s: None, guard_fn=guard),
+            "abort-guard",
+        )
+        self.assertEqual(len(guards), 2)
+        self.assertEqual(sum(1 for item in calls if item and item[0] == "push"), 1)
+        self.assertTrue(any(item and item[0] == "pull" for item in calls))
 
     def test_scan_env_strips_guard_secrets_and_cap_is_a_count(self):
         env = scan_env({

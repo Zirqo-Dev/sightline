@@ -379,17 +379,21 @@ def _commit(repo: Path, message: str) -> bool:
     return _git(repo, "commit", "-q", "-m", message).returncode == 0
 
 
-def push_desk_data(repo: Path, *, rebase=False, deadline_fn=None, sleep_fn=None) -> str:
+def push_desk_data(repo: Path, *, rebase=False, deadline_fn=None, sleep_fn=None, guard_fn=None) -> str:
     """Push HEAD to desk-data. Git stderr is not printed (it can carry a remote URL).
 
     Rebase and the bounded back-off run only before the scan. After the scan
     has started, one push is tried and a failure is not rebased.
+    The privacy guard runs before every push attempt, including a retry after
+    a rebase. A failed or missing guard does not push.
     """
     sleep = time.sleep if sleep_fn is None else sleep_fn
     attempts = 1 + (len(_PRE_SCAN_BACKOFF_S) if rebase else 0)
     for i in range(attempts):
         if deadline_fn and deadline_fn():
             return "abort-deadline"
+        if guard_fn is None or not guard_fn():
+            return "abort-guard"
         proc = _git(repo, "push", "origin", "HEAD:desk-data")
         if proc.returncode == 0:
             return "pushed"
@@ -431,11 +435,15 @@ def commit_files(repo: Path, paths, message: str, guard_fn, push: bool, *, rebas
         return "committed"
     if deadline_fn and deadline_fn():
         return "abort-deadline"
-    pushed = push_desk_data(repo, rebase=rebase, deadline_fn=deadline_fn, sleep_fn=sleep_fn)
+    pushed = push_desk_data(
+        repo, rebase=rebase, deadline_fn=deadline_fn, sleep_fn=sleep_fn, guard_fn=guard_fn,
+    )
     if pushed == "pushed":
         return "committed"
     if pushed == "abort-deadline":
         return "abort-deadline"
+    if pushed == "abort-guard":
+        return "abort-guard"
     return "push-failed" if rebase else "abort-moved"
 
 
@@ -466,7 +474,7 @@ def _probe_v2(repo: Path, guard_fn, deadline_fn) -> str:
     return "ready" if passed else "drop"
 
 
-def _push_scan(repo: Path, n_local: int, push: bool, deadline_fn, sleep_fn) -> str:
+def _push_scan(repo: Path, n_local: int, push: bool, deadline_fn, sleep_fn, guard_fn=None) -> str:
     """Push the local scan commits once. A failure rewinds them and does not retry."""
     if n_local <= 0:
         return "commit-failed"
@@ -475,12 +483,16 @@ def _push_scan(repo: Path, n_local: int, push: bool, deadline_fn, sleep_fn) -> s
     if deadline_fn and deadline_fn():
         _rewind(repo, n_local)
         return "abort-deadline"
-    pushed = push_desk_data(repo, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn)
+    pushed = push_desk_data(
+        repo, rebase=False, deadline_fn=deadline_fn, sleep_fn=sleep_fn, guard_fn=guard_fn,
+    )
     if pushed == "pushed":
         return "committed"
     _rewind(repo, n_local)
     if pushed == "abort-deadline":
         return "abort-deadline"
+    if pushed == "abort-guard":
+        return "abort-guard"
     return "abort-moved"
 
 
@@ -534,7 +546,7 @@ def commit_scan(repo: Path, guard_fn, scan_subject: str, v2_subject: str, push: 
             _rewind(repo, n_local)
             return "v2-dropped"
         n_local = 2
-    pushed = _push_scan(repo, n_local, push, deadline_fn, sleep_fn)
+    pushed = _push_scan(repo, n_local, push, deadline_fn, sleep_fn, guard_fn)
     if pushed != "committed":
         return pushed
     return "v2-dropped" if v2_status == "drop" else "committed"

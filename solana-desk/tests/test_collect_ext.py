@@ -1313,12 +1313,25 @@ class Workflow(_Env):
         )
         added = [line[1:] for line in diff.splitlines() if line.startswith("+") and not line.startswith("+++")]
         removed = [line[1:] for line in diff.splitlines() if line.startswith("-") and not line.startswith("---")]
-        # After this line is on main the diff is empty. A later change must
-        # still be exactly one added line and no deletions.
+        # After the collect-ext line is on main the diff is empty. A later
+        # privacy retry change may edit only the desk-data commit step.
         if diff.strip():
-            self.assertEqual(removed, [])
-            self.assertEqual(len(added), 1)
-            self.assertIn(needle, added[0])
+            scanner = text.split("- name: Run scanner", 1)[1].split("- name:", 1)[0]
+            self.assertIn(needle, scanner)
+            changed = added + removed
+            self.assertTrue(changed)
+            for line in changed:
+                self.assertTrue(
+                    any(mark in line for mark in (
+                        "privacy-guard", "push-guarded", "HEAD:desk-data",
+                        "git push", "git pull --rebase", "push conflict",
+                        "v2 push", "v2 log push", "pushed=0", "for i in",
+                        "sleep $((i * 5))", "git rebase --abort",
+                        "[ \"$pushed\" = 1 ]", "exit 0", "exit 1",
+                        "--root", "--guard", "--refspec", "then", "fi", "done",
+                    )),
+                    line,
+                )
         else:
             self.assertEqual(added, [])
             self.assertEqual(removed, [])

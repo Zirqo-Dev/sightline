@@ -224,10 +224,7 @@ jobs:
             exit 1
           fi
           git commit -q -m "Update sol_forensics reports $(date -u +%Y-%m-%dT%H:%MZ)"
-          for i in 1 2 3 4 5; do
-            git push origin HEAD:desk-data && exit 0
-            echo "push conflict, retry $i. Not force-pushing."; sleep $((i * 5))
-            git pull --rebase origin desk-data || { git rebase --abort; exit 1; }
-          done
-          echo "Push failed after rebase retries. No force-push was used."
-          exit 1
+          bash "$GITHUB_WORKSPACE/scripts/push-guarded.sh" \
+            --root "$GITHUB_WORKSPACE/data" \
+            --guard "$GITHUB_WORKSPACE/scripts/privacy-guard.sh" \
+            --refspec HEAD:desk-data
