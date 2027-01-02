@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Solana scanner `tasks.csv` adds trailing `symbol` and `liquidity` columns from the DexScreener pair already fetched. Older files whose header is a prefix keep their earlier cells and gain blank cells. Skips, fills, and the frozen books do not read the new columns.
+- Sniper-exit holdings page Koios `account_assets` past the 1000-row cap. A full page is not treated as a zero balance.
+- Third-party SVG logos are sanitized before they are written. GeckoTerminal icon lookups wait at least 3 seconds.
+- Desk validation reads `desks.json` from the script's repo and checks it against `schema/desks.schema.json`. A stale index on `desk-data` is ignored. `health.json` `day` defaults to the UTC date.
 - Solana forensics public reports and the desk panel publish aggregate totals only: slot-0 counts, supply and cluster percentages rounded to one decimal, and flag codes. A count under 3 suppresses the slot-0 supply percentage, cluster percentages, and flag codes. Per-wallet ids, transaction signatures, and the public funding cache are not written. The raw funding cache still goes to the private repo when `SIGHTLINE_PRIVATE_TOKEN` is set. Token mints stay.
 - CI checks long hex in fixtures and committed data or docs, checks that site and report field names exist on the writer's output, and checks that a data error is not reported as a real result. JSON rules use the key path and the whole value's shape. One desk-data tasks.csv cell stays deferred with no expiry: file, column, run id, and a digest. The owner ruled on Nov 20, 2026 that the value is not the owner's wallet, and that its origin is unexplained. The value is not allowlisted. A hold that still has an until date applies through that UTC date and fails after it. No desk, score, or schedule change.
 - The public shell adds KING desk (2) from Hoodscout's nft_discover.json, tightens the section tabs into a 4 by 2 grid, and drops example figures where a live file or an empty state belongs. Hoodscout age follows that file's twice-daily schedule, and the volume line names the listed collections.

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Validate every desk file listed in desks.json against schema/. Needs: pip install jsonschema
-Usage: validate-desks.py [DATA_DIR]  DATA_DIR (default: repo root) holds desks.json and desk files;
-schemas always come from this script's repo schema/. x_buzz.json, x_buzz_history.jsonl,
-buzz_outcomes.jsonl and buzz_outcomes_summary.json are checked when present. JSONL files:
-each non-empty line is one record. Outcome lines also get a privacy check."""
+Usage: validate-desks.py [DATA_DIR] [--desks PATH]
+DATA_DIR (default: repo root) holds the desk files. desks.json and schemas always
+come from this script's repo unless --desks names another index. A desk-data
+checkout can carry a stale desks.json; that copy is not the index.
+x_buzz.json, x_buzz_history.jsonl, buzz_outcomes.jsonl and buzz_outcomes_summary.json
+are checked when present. JSONL files: each non-empty line is one record.
+Outcome lines also get a privacy check."""
 import json,os,sys,glob
 from jsonschema import Draft202012Validator
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..")
@@ -30,11 +33,23 @@ def risk_maps(doc):
         take(item, "history ")
     return found
 
-os.chdir(sys.argv[1] if len(sys.argv)>1 else ROOT)
-S={k:Draft202012Validator(json.load(open(f"{SCHEMA}/{k}.schema.json"))) for k in("paper-book","run-log","brief","pulse","solada-vetoes","solana-rugger-log","x-buzz","x-buzz-history","buzz-outcomes","buzz-outcomes-summary","whale-roster","scan-timing","slot-redispatch","v2-manifest","v2-pool-snap","v2-death")}
+_argv=sys.argv[1:]
+_desks=os.path.join(os.path.abspath(ROOT),"desks.json")
+if "--desks" in _argv:
+    _i=_argv.index("--desks")
+    if _i+1>=len(_argv):
+        sys.exit("usage: validate-desks.py [DATA_DIR] [--desks PATH]")
+    _desks=_argv[_i+1]
+    del _argv[_i:_i+2]
+os.chdir(_argv[0] if _argv else ROOT)
+S={k:Draft202012Validator(json.load(open(f"{SCHEMA}/{k}.schema.json"))) for k in("desks","paper-book","run-log","brief","pulse","solada-vetoes","solana-rugger-log","x-buzz","x-buzz-history","buzz-outcomes","buzz-outcomes-summary","whale-roster","scan-timing","slot-redispatch","v2-manifest","v2-pool-snap","v2-death")}
 for v in S.values(): v.check_schema(v.schema)
 jobs=[]
-for d in json.load(open("desks.json"))["desks"]:
+_desks_doc=json.load(open(_desks))
+_desk_errs=list(S["desks"].iter_errors(_desks_doc))
+for e in _desk_errs[:20]: print(f"INVALID desks.json (desks) at /{'/'.join(map(str,e.path))}: {e.message[:200]}")
+if not _desk_errs: print("ok desks.json (desks)")
+for d in _desks_doc["desks"]:
     if d.get("log"): jobs.append((d["log"],"run-log"))
     for b in d.get("books",[]): jobs.append((b["paper"],"paper-book"))
     if d.get("briefs"): jobs+= [(f,"brief") for f in sorted(glob.glob(os.path.join(d["briefs"],"*.json"))) if not f.endswith("index.json") and not f.endswith("manifest.json")]
@@ -105,7 +120,7 @@ for stem, kind in V2_LOGS:
     if os.path.exists(fix): found.append(fix)
     elif not found: print(f"skip {fix} (not written yet)")
     v2_files.append((kind, found))
-bad=0
+bad=1 if _desk_errs else 0
 risk_schema=S["run-log"].schema["properties"]["risk_check"]
 risk_check=Draft202012Validator(risk_schema)
 for f,k in jobs:

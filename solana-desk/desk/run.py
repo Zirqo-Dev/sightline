@@ -43,6 +43,28 @@ def solana_address(text):
 _OX40 = re.compile(r"^0[xX][0-9a-fA-F]{40}$")
 
 
+def task_market(pair):
+    """Symbol and SOL-side liquidity from the DexScreener pair already fetched.
+
+    Logging only. A missing pair or a non-numeric quote leaves the cells blank.
+    These cells are not a skip, entry, exit, or fill input.
+    """
+    if not isinstance(pair, dict):
+        return "", ""
+    base = pair.get("baseToken") if isinstance(pair.get("baseToken"), dict) else {}
+    raw = base.get("symbol")
+    symbol = raw.strip()[:32] if isinstance(raw, str) else ""
+    liq = pair.get("liquidity") if isinstance(pair.get("liquidity"), dict) else {}
+    quote = liq.get("quote")
+    try:
+        liquidity = "" if quote is None or quote == "" else str(float(quote))
+    except (TypeError, ValueError):
+        liquidity = ""
+    if liquidity in ("nan", "inf", "-inf"):
+        liquidity = ""
+    return symbol, liquidity
+
+
 def rejected_mint_tag(text):
     """Shape label for a tokenAddress that is not a Solana address.
 
@@ -864,7 +886,7 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
                 time=int(now), run_id=run_id, agent="scanner", task="scan", mint=label, book="",
                 result="skip", skip_type="data", reason="invalid_mint", source=src,
                 check_delay_s=0, cfg_version=C.CFG_VERSION, seed=seed, error_src="",
-                fail_reason=_skip_fail_reason("invalid_mint"),
+                fail_reason=_skip_fail_reason("invalid_mint"), symbol="", liquidity="",
             ))
             continue
         if i: sleep(QUOTE_GAP_S)  # pace Jupiter (and RugCheck) instead of bursting 12 calls
@@ -902,11 +924,12 @@ def scan(data_dir, get=http_json, key=None, now=None, mode="scan", sleep=None, c
             fail_cell = ";".join([part for part in [fail_cell] + extra if part])
         if stype and not fail_cell:
             fail_cell = _skip_fail_reason(reason)
+        symbol, liquidity = task_market(pair)
         ledger.task(data_dir, dict(time=int(now), run_id=run_id, agent="scanner", task="scan", mint=mint, book="",
                     result="pass" if stype is None else "skip", skip_type=stype or "", reason=reason or "",
                     source=src, check_delay_s=round(time.time() - t0, 2), cfg_version=C.CFG_VERSION, seed=seed,
                     error_src=";".join(sorted(ERR_NAMES[e] for e in errs)),
-                    fail_reason=fail_cell))
+                    fail_reason=fail_cell, symbol=symbol, liquidity=liquidity))
         # Log-only. stype, reason, and run_leads are already fixed. Fills do not read this.
         # The 5s budget is time inside this hook only. Quote pacing and HTTP are not counted.
         hook_t0 = time.monotonic()

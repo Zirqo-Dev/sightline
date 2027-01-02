@@ -454,8 +454,8 @@ class Guard(unittest.TestCase):
         self.assertIn("skip buzz_outcomes_summary.json (not written yet)", repo.stdout)
 
         with tempfile.TemporaryDirectory() as d:
-            _write(os.path.join(d, "desks.json"), {"desks": []})
-            missing = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            _write(os.path.join(d, "desks.json"), {"schema_version": 2, "desks": []})
+            missing = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertEqual(missing.returncode, 0, missing.stdout + missing.stderr)
             self.assertIn("skip buzz_outcomes.jsonl (not written yet)", missing.stdout)
 
@@ -463,7 +463,7 @@ class Guard(unittest.TestCase):
                 fh.write(src.read())
             with open(VALID_SUM, encoding="utf-8") as src, open(os.path.join(d, "buzz_outcomes_summary.json"), "w", encoding="utf-8") as fh:
                 fh.write(src.read())
-            ok = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            ok = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
 
             handle = "@" + "alice"
@@ -471,7 +471,7 @@ class Guard(unittest.TestCase):
             leaked[0]["at_spike"]["reason"] = "see " + handle
             with open(os.path.join(d, "buzz_outcomes.jsonl"), "w", encoding="utf-8") as fh:
                 fh.write(json.dumps(leaked[0]) + "\n")
-            rejected = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            rejected = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn("privacy", rejected.stdout)
             self.assertNotIn(handle, rejected.stdout)
@@ -481,7 +481,7 @@ class Guard(unittest.TestCase):
             leaked[0]["at_spike"]["reason"] = stake
             with open(os.path.join(d, "buzz_outcomes.jsonl"), "w", encoding="utf-8") as fh:
                 fh.write(json.dumps(leaked[0]) + "\n")
-            rejected = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            rejected = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode, 0)
             self.assertNotIn(stake, rejected.stdout + rejected.stderr)
 

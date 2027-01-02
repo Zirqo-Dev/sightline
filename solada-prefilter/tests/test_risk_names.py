@@ -67,10 +67,10 @@ class RiskNames(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "solada"))
             with open(os.path.join(d, "desks.json"), "w") as fh:
-                json.dump({"desks": [{"id": "solada", "log": "solada/log.json"}]}, fh)
+                json.dump({"schema_version": 2, "desks": [{"id": "solada", "name": "Solada", "log": "solada/log.json"}]}, fh)
             with open(os.path.join(d, "solada", "log.json"), "w") as fh:
                 json.dump(log, fh)
-            r = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("ok solada/log.json (run-log)", r.stdout)
             self.assertNotIn(RETIRED, r.stdout + r.stderr)
@@ -85,9 +85,9 @@ class RiskNames(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "solada"))
             with open(os.path.join(d, "desks.json"), "w") as fh:
-                json.dump({"desks": [{"id": "solada", "log": "solada/log.json"}]}, fh)
+                json.dump({"schema_version": 2, "desks": [{"id": "solada", "name": "Solada", "log": "solada/log.json"}]}, fh)
             with open(os.path.join(d, "solada", "log.json"), "w") as fh:
                 json.dump(log, fh)
-            r = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            r = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertNotEqual(r.returncode, 0, r.stdout + r.stderr)
             self.assertIn("INVALID", r.stdout)

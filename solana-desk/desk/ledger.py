@@ -1,6 +1,6 @@
 """tasks.csv, trades.csv, health.json, lock file."""
 import calendar, csv, json, os, time, fcntl
-TASK_COLS = ["time","run_id","agent","task","mint","book","result","skip_type","reason","source","check_delay_s","cfg_version","seed","error_src","fail_reason"]  # error_src: APIs that failed (dexscreener/rugcheck/jupiter), ";"-joined. fail_reason: source:code for each failed fetch, ";"-joined. Log only.
+TASK_COLS = ["time","run_id","agent","task","mint","book","result","skip_type","reason","source","check_delay_s","cfg_version","seed","error_src","fail_reason","symbol","liquidity"]  # error_src: APIs that failed (dexscreener/rugcheck/jupiter), ";"-joined. fail_reason: source:code for each failed fetch, ";"-joined. symbol and liquidity are the DexScreener pair already fetched. Log only.
 FAIL_SOURCES = ("rugcheck", "jupiter", "dexscreener")
 # pnl stays the net SOL result (sells and partial exits). gross_pnl / net_pnl are appended so
 # older trades.csv files (header is a prefix of this list) keep their pnl cell and gain blank cells.
@@ -57,7 +57,7 @@ def fail_tallies(d, day):
     return sources, {k: reasons[k] for k in sorted(reasons)}
 
 def health(d, runs, expected_runs, checks, errors, data_failures, day=None):
-    h = dict(day=day or time.strftime("%Y-%m-%d"), loop_ran=runs > 0, runs=runs, expected_runs=expected_runs,
+    h = dict(day=day or time.strftime("%Y-%m-%d", time.gmtime()), loop_ran=runs > 0, runs=runs, expected_runs=expected_runs,
              checks=checks, error_rate=round(errors / checks, 4) if checks else None,
              data_failure_rate=round(data_failures / checks, 4) if checks else None,
              void_day=(data_failures / checks > 0.10) if checks else False, ai=False)
