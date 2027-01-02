@@ -147,18 +147,41 @@ class FlagChain:
         return r[0]["block_height"] if r else 0
 
     def holdings(self, stakes, units):
-        """{stake: {unit: qty}} for the given units. 1 Koios call per 25 stakes."""
+        """{stake: {unit: qty}} for the given units. Koios caps a page at 1000 rows.
+
+        A full page is not the end of the list. Stopping there would treat a
+        still-held token as quantity 0 and flag a sniper exit that did not happen.
+        """
         out = {}
+        page = 1000
         for i in range(0, len(stakes), 25):
-            r = self.h.req("koios", f"{KOIOS}/account_assets", method="POST", body={"_stake_addresses": stakes[i:i + 25]})
-            if r is None:
-                return None
-            for s in stakes[i:i + 25]:
+            batch = stakes[i:i + 25]
+            for s in batch:
                 out[s] = {u: 0 for u in units}
-            for a in r:
-                u = a["policy_id"] + a["asset_name"]
-                if u in units:
-                    out[a["stake_address"]][u] = out[a["stake_address"]].get(u, 0) + int(a["quantity"])
+            off = 0
+            for _ in range(20):
+                r = self.h.req(
+                    "koios",
+                    f"{KOIOS}/account_assets?offset={off}&limit={page}",
+                    method="POST",
+                    body={"_stake_addresses": batch},
+                )
+                if r is None or not isinstance(r, list):
+                    return None
+                for a in r:
+                    if not isinstance(a, dict):
+                        continue
+                    stake = a.get("stake_address")
+                    if stake not in out:
+                        continue
+                    u = (a.get("policy_id") or "") + (a.get("asset_name") or "")
+                    if u in units:
+                        out[stake][u] = out[stake].get(u, 0) + int(a.get("quantity") or 0)
+                if len(r) < page:
+                    break
+                off += page
+            else:
+                return None
         return out
 
 

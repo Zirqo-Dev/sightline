@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zirqo-dev.github.io/sightline/schema/desks.schema.json",
+  "title": "Sightline desk index",
+  "type": "object",
+  "required": ["schema_version", "desks"],
+  "properties": {
+    "schema_version": {"const": 2},
+    "note": {"type": "string"},
+    "desks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "name": {"type": "string", "minLength": 1},
+          "bot": {"type": "string"},
+          "status": {"type": "string"},
+          "log": {"type": "string"},
+          "briefs": {"type": "string"},
+          "pulse": {"type": "string"},
+          "health": {"type": "string"},
+          "run": {"type": "object"},
+          "books": {"type": "array"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

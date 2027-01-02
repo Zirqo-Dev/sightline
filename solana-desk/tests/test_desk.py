@@ -139,6 +139,10 @@ class Runner(unittest.TestCase):
             self.assertEqual(self.urls[0][1], {"x-api-key": "k"})
             self.assertFalse(os.path.exists(os.path.join(d, "trades.csv")))
             self.assertEqual(sum(1 for _ in open(os.path.join(d, "tasks.csv"))), 3)
+            import csv
+            rows = list(csv.DictReader(open(os.path.join(d, "tasks.csv"))))
+            self.assertEqual(rows[0]["symbol"], "Annautaq")
+            self.assertEqual(float(rows[0]["liquidity"]), 6.3429)
             self.assertEqual((len(h["run_times_utc"]), h["max_gap_min"]), (2, 30.0))
             h = run.scan(d, self.fake(), key="k", now=NOW + 1801)  # same slot -> no-op
             self.assertTrue(h["duplicate"]); self.assertEqual(sum(1 for _ in open(os.path.join(d, "tasks.csv"))), 3)
@@ -169,7 +173,7 @@ class ErrorSource(unittest.TestCase):
         import csv, os
         from desk import ledger
         d = tempfile.mkdtemp(); p = os.path.join(d, "tasks.csv")
-        old = [c for c in ledger.TASK_COLS if c not in ("error_src", "fail_reason")]
+        old = [c for c in ledger.TASK_COLS if c not in ("error_src", "fail_reason", "symbol", "liquidity")]
         with open(p, "w", newline="") as f:
             w = csv.writer(f); w.writerow(old); w.writerow(["1"] * len(old))
         ledger.task(d, dict(time=2, result="skip", error_src="rugcheck", fail_reason="rugcheck:429"))
@@ -177,3 +181,11 @@ class ErrorSource(unittest.TestCase):
         self.assertEqual(list(rows[0].keys()), ledger.TASK_COLS)
         self.assertEqual(rows[0]["error_src"], ""); self.assertEqual(rows[0]["fail_reason"], "")
         self.assertEqual(rows[1]["error_src"], "rugcheck"); self.assertEqual(rows[1]["fail_reason"], "rugcheck:429")
+        self.assertEqual(rows[0]["symbol"], ""); self.assertEqual(rows[0]["liquidity"], "")
+
+    def test_health_day_defaults_to_utc(self):
+        import time
+        from desk import ledger
+        d = tempfile.mkdtemp()
+        h = ledger.health(d, 1, 48, 1, 0, 0)
+        self.assertEqual(h["day"], time.strftime("%Y-%m-%d", time.gmtime()))

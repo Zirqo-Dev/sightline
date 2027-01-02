@@ -122,6 +122,38 @@ class FlagTests(unittest.TestCase):
             self.assertEqual(posted, [])
             F.assert_public(doc)
 
+    def test_holdings_pages_past_the_koios_1000_row_cap(self):
+        stake = "stake1" + ("q" * 20)
+        unit = UNIT
+        calls = []
+
+        class Http:
+            def req(self, src, url, method="GET", body=None, headers=None, quiet404=True):
+                calls.append(url)
+                off = 0
+                if "offset=" in url:
+                    off = int(url.split("offset=")[1].split("&")[0])
+                if off == 0:
+                    return [{"stake_address": stake, "policy_id": "aa" * 28, "asset_name": "00", "quantity": "1"}] * 1000
+                return [{"stake_address": stake, "policy_id": unit[:56], "asset_name": unit[56:], "quantity": "7"}]
+
+        hold = F.FlagChain(Http(), None).holdings([stake], {unit})
+        self.assertEqual(hold[stake][unit], 7)
+        self.assertTrue(any("offset=1000" in url for url in calls))
+
+    def test_a_full_first_page_is_not_treated_as_a_zero_balance(self):
+        stake = "stake1" + ("q" * 20)
+        unit = UNIT
+
+        class Http:
+            def req(self, src, url, method="GET", body=None, headers=None, quiet404=True):
+                if "offset=0" in url or "offset=" not in url:
+                    return [{"stake_address": stake, "policy_id": "bb" * 28, "asset_name": "11", "quantity": "1"}] * 1000
+                return []
+
+        hold = F.FlagChain(Http(), None).holdings([stake], {unit})
+        self.assertEqual(hold[stake][unit], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

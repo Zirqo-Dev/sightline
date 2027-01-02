@@ -186,7 +186,7 @@ class FetchFailReason(unittest.TestCase):
     def test_header_upgrade_keeps_error_src_and_blanks_fail_reason(self):
         d = tempfile.mkdtemp()
         p = os.path.join(d, "tasks.csv")
-        old = [c for c in ledger.TASK_COLS if c != "fail_reason"]
+        old = [c for c in ledger.TASK_COLS if c not in ("fail_reason", "symbol", "liquidity")]
         with open(p, "w", newline="") as fh:
             w = csv.writer(fh)
             w.writerow(old)
@@ -197,6 +197,30 @@ class FetchFailReason(unittest.TestCase):
         self.assertEqual(rows[0]["error_src"], "1")
         self.assertEqual(rows[0]["fail_reason"], "")
         self.assertEqual(rows[1]["fail_reason"], "jupiter:timeout")
+        self.assertEqual(rows[0]["symbol"], "")
+        self.assertEqual(rows[0]["liquidity"], "")
+
+    def test_live_header_upgrade_adds_symbol_and_liquidity(self):
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, "tasks.csv")
+        old = [c for c in ledger.TASK_COLS if c not in ("symbol", "liquidity")]
+        with open(p, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(old)
+            w.writerow(["1"] * len(old))
+        ledger.task(d, dict(time=2, result="skip", symbol="ABC", liquidity="12.5"))
+        rows = _rows(d)
+        self.assertEqual(list(rows[0].keys()), ledger.TASK_COLS)
+        self.assertEqual(rows[0]["symbol"], "")
+        self.assertEqual(rows[0]["liquidity"], "")
+        self.assertEqual(rows[1]["symbol"], "ABC")
+        self.assertEqual(rows[1]["liquidity"], "12.5")
+
+    def test_symbol_formula_prefix_is_stored_as_text(self):
+        self.assertEqual(run.task_market({"baseToken": {"symbol": "ABC"}, "liquidity": {"quote": 1}})[0], "ABC")
+        for raw in ("=CMD()", "+1+1", "-2+3", "@SUM(A1)", "  =1+1"):
+            symbol = run.task_market({"baseToken": {"symbol": raw}})[0]
+            self.assertEqual(symbol, "'" + raw.strip()[:32])
 
 
 if __name__ == "__main__":

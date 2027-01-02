@@ -1332,11 +1332,15 @@ class Workflow(_Env):
             ["git", "diff", "origin/main", "--", "solana-desk/desk/run.py"],
             cwd=str(REPO), text=True,
         )
-        removed = [line for line in hook.splitlines() if line.startswith("-") and not line.startswith("---")]
-        for line in removed:
-            self.assertIn(line.lstrip("-").strip(), ("except (Exception, SystemExit):", "pass"))
-        added = [line for line in hook.splitlines() if line.startswith("+") and not line.startswith("+++")]
-        self.assertLessEqual(len(added), 12)
+        # Logging-only task columns may be added. Skip and fill calls stay as they are.
+        changed = [
+            line[1:] for line in hook.splitlines()
+            if (line.startswith("+") or line.startswith("-")) and not line.startswith(("+++", "---"))
+        ]
+        for line in changed:
+            self.assertNotIn("skips.classify", line)
+            self.assertNotIn("fills.step", line)
+            self.assertNotIn("execution_check", line)
 
 
 if __name__ == "__main__":

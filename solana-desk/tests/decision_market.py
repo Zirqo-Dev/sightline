@@ -228,7 +228,7 @@ def _strip(node, keys):
 
 
 # Logging only. The golden file is the decision record; these keys are not inputs.
-_TASK_LOG = {"check_delay_s", "fail_reason"}
+_TASK_LOG = {"check_delay_s", "fail_reason", "symbol", "liquidity"}
 _HEALTH_LOG = ("data_fail_by_source", "data_fail_by_reason")
 
 

@@ -226,11 +226,11 @@ def coin_sources(t, c):
     yield "solada.fun", (x or {}).get("imageUri")
     unit = c.get("asset_id")
     if unit:
-        j = http(f"https://api.geckoterminal.com/api/v2/networks/cardano/tokens/{unit}", src="geckoterminal", pause=2.1)
+        j = http(f"https://api.geckoterminal.com/api/v2/networks/cardano/tokens/{unit}", src="geckoterminal", pause=3.0)
         yield "geckoterminal", (((j or {}).get("data") or {}).get("attributes") or {}).get("image_url")
     mint = c.get("mint") or c.get("solana_mint")
     if mint:
-        j = http(f"https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}", src="geckoterminal", pause=2.1)
+        j = http(f"https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}", src="geckoterminal", pause=3.0)
         yield "geckoterminal", (((j or {}).get("data") or {}).get("attributes") or {}).get("image_url")
     for chain, addr in (("cardano", unit), ("solana", mint)):
         if not addr: continue
@@ -256,7 +256,7 @@ def coin_sources(t, c):
         j = http("https://api.coingecko.com/api/v3/search?query=solada", headers={"x-cg-demo-api-key": CG_KEY} if CG_KEY else None, src="coingecko")
         hit = next((x for x in (j or {}).get("coins", []) if x.get("symbol", "").upper() == "SOLADA"), None)
         yield "coingecko", (hit or {}).get("large")
-        j = http("https://api.geckoterminal.com/api/v2/search/pools?query=SOLADA&network=cardano&include=base_token", src="geckoterminal", pause=2.1)
+        j = http("https://api.geckoterminal.com/api/v2/search/pools?query=SOLADA&network=cardano&include=base_token", src="geckoterminal", pause=3.0)
         img = next((i["attributes"].get("image_url") for i in (j or {}).get("included", []) if i["attributes"].get("symbol", "").upper() == "SOLADA" and i["attributes"].get("image_url")), None)
         yield "geckoterminal", img
         j = http("https://api.dexscreener.com/latest/dex/search?q=SOLADA", src="dexscreener")
@@ -381,7 +381,7 @@ def dex_search(symbol, chain, prefix):
     return best or (None, None)
 
 def gecko_symbol(symbol, network, prefix):
-    j = http("https://api.geckoterminal.com/api/v2/search/pools?query=" + urllib.parse.quote(symbol) + "&network=" + network + "&include=base_token", src="geckoterminal", pause=2.1)
+    j = http("https://api.geckoterminal.com/api/v2/search/pools?query=" + urllib.parse.quote(symbol) + "&network=" + network + "&include=base_token", src="geckoterminal", pause=3.0)
     for inc in (j or {}).get("included") or []:
         attr = inc.get("attributes") or {}
         if (attr.get("symbol") or "").upper() != symbol: continue

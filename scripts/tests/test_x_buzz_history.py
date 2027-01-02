@@ -97,20 +97,20 @@ class XBuzzHistorySchema(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as d:
             with open(os.path.join(d, "desks.json"), "w") as fh:
-                json.dump({"desks": []}, fh)
-            missing = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+                json.dump({"schema_version": 2, "desks": []}, fh)
+            missing = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertEqual(missing.returncode, 0, missing.stdout + missing.stderr)
             self.assertIn("skip x_buzz_history.jsonl (not written yet)", missing.stdout)
 
             with open(VALID, encoding="utf-8") as src, open(os.path.join(d, "x_buzz_history.jsonl"), "w", encoding="utf-8") as fh:
                 fh.write(src.read())
-            ok = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            ok = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
             self.assertIn("ok x_buzz_history.jsonl (x-buzz-history)", ok.stdout)
 
             with open(INVALID, encoding="utf-8") as src, open(os.path.join(d, "x_buzz_history.jsonl"), "w", encoding="utf-8") as fh:
                 fh.write(src.read().rstrip("\n") + "\nnot-json\n")
-            rejected = subprocess.run([sys.executable, script, d], capture_output=True, text=True)
+            rejected = subprocess.run([sys.executable, script, d, "--desks", os.path.join(d, "desks.json")], capture_output=True, text=True)
             self.assertNotEqual(rejected.returncode, 0, rejected.stdout + rejected.stderr)
             self.assertIn("INVALID x_buzz_history.jsonl (x-buzz-history) line 1", rejected.stdout)
             self.assertIn("INVALID x_buzz_history.jsonl (x-buzz-history) line 2", rejected.stdout)
