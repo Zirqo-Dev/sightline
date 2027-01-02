@@ -1,5 +1,5 @@
 {
- "at": "2027-01-02T07:13:06Z",
+ "at": "2027-01-02T09:12:41Z",
  "phase": 1,
  "window_h": 24,
  "keep_h": 72,
@@ -9,54 +9,6 @@
  },
  "note": "Research data for Snek. next_hop is phase 2 (null). ada = the mover's net ADA when it is the only token against ADA in the tx (ada_basis tx), else qty x price (ada_basis price). LP = liquidity token.",
  "moves": [
-  {
-   "tag": "m-60d8007d",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 1992.88,
-   "qty": 1653046,
-   "qty_basis": "raw",
-   "tx_short": "f29c050747",
-   "time": "2026-12-30T08:31:42Z",
-   "window_ada": 2072.9,
-   "pool_pct": 26.0,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-60d8007d",
-   "ticker": "SOLADA",
-   "direction": "out",
-   "ada": 80.02,
-   "qty": 67080,
-   "qty_basis": "raw",
-   "tx_short": "e3debc4647",
-   "time": "2026-12-30T08:31:42Z",
-   "window_ada": 2072.9,
-   "pool_pct": 26.0,
-   "lp": false,
-   "unit_short": "e7c77b2784",
-   "ada_basis": "tx",
-   "next_hop": null
-  },
-  {
-   "tag": "m-f3186187",
-   "ticker": "COCK",
-   "direction": "out",
-   "ada": 1401.13,
-   "qty": 500000.0,
-   "qty_basis": "whole",
-   "tx_short": "91082904b8",
-   "time": "2026-12-30T08:43:56Z",
-   "window_ada": 15383.46,
-   "pool_pct": 11.4,
-   "lp": false,
-   "unit_short": "49e423161e",
-   "ada_basis": "price",
-   "next_hop": null
-  },
   {
    "tag": "m-c6f64a25",
    "ticker": "COCK",
@@ -1659,14 +1611,9 @@
   }
  ],
  "units_scanned": 12,
- "txs_read": 30,
+ "txs_read": 20,
  "capped": [],
  "coverage": {
-  "VAMP": {
-   "read": 1,
-   "complete": true,
-   "pages": 1
-  },
   "HOWDY": {
    "read": 0,
    "complete": true,
@@ -1678,17 +1625,17 @@
    "pages": 1
   },
   "SER": {
-   "read": 2,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "GOLFY": {
-   "read": 2,
+   "read": 1,
    "complete": true,
    "pages": 1
   },
   "COCK": {
-   "read": 6,
+   "read": 3,
    "complete": true,
    "pages": 1
   },
@@ -1698,12 +1645,12 @@
    "pages": 1
   },
   "SOLADA": {
-   "read": 8,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
   "BOLT": {
-   "read": 3,
+   "read": 4,
    "complete": true,
    "pages": 1
   },
@@ -1718,10 +1665,15 @@
    "pages": 1
   },
   "FEED": {
-   "read": 3,
+   "read": 1,
+   "complete": true,
+   "pages": 1
+  },
+  "VAMP": {
+   "read": 1,
    "complete": true,
    "pages": 1
   }
  },
- "koios_calls": 25
+ "koios_calls": 24
 }
