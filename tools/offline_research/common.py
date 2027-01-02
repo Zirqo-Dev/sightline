@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 BANNED_NAMES = frozenset({
@@ -46,9 +47,26 @@ def refuse_path(path) -> Path:
     return resolved
 
 
+def _stat_id(path):
+    """Return (st_dev, st_ino) when the path exists, else None."""
+    try:
+        info = os.stat(path)
+    except OSError:
+        return None
+    return (info.st_dev, info.st_ino)
+
+
 def refuse_log_path(path, *protected):
-    """Resolve a log path. Refuse book files, desk-data, and any protected input."""
+    """Resolve a log path. Refuse book files, desk-data, hard links, and protected inputs."""
     resolved = refuse_path(path)
+    log_id = _stat_id(resolved)
+    if log_id is not None:
+        try:
+            nlink = os.stat(resolved).st_nlink
+        except OSError as exc:
+            raise ResearchError(f"cannot stat {resolved}") from exc
+        if nlink > 1:
+            raise ResearchError("refused log path: hard link")
     for other in protected:
         if other is None:
             continue
@@ -58,6 +76,9 @@ def refuse_log_path(path, *protected):
             raise ResearchError(f"cannot resolve {other}") from exc
         if resolved == other_resolved:
             raise ResearchError("refused log path: same as input or protected file")
+        other_id = _stat_id(other_resolved)
+        if log_id is not None and other_id is not None and log_id == other_id:
+            raise ResearchError("refused log path: hard link to input or protected file")
     return resolved
 
 
@@ -106,7 +127,7 @@ def _as_records(payload):
     if isinstance(payload, list):
         return payload
     if isinstance(payload, dict):
-        for key in ("records", "transactions", "signals", "candidates", "launches"):
+        for key in ("records", "transactions", "signals", "candidates", "launches", "volumes"):
             value = payload.get(key)
             if isinstance(value, list):
                 return value
@@ -117,7 +138,8 @@ def _as_records(payload):
 def load_config(path, defaults, section=None):
     """Merge a JSON object of thresholds onto documented defaults.
 
-    A combined file may nest one object per tool under wash, bundle, pit, or rug.
+    A combined file may nest one object per tool under wash, bundle, pit, rug,
+    liquidity, or whale.
     """
     merged = dict(defaults)
     if path is None:

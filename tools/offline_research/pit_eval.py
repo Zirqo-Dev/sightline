@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 from .common import ResearchError, finite_number, load_config, load_records, refuse_log_path, require_keys
@@ -169,10 +170,35 @@ def evaluate_signals(records, thresholds=None):
     }
 
 
+def _ensure_final_newline(path):
+    """If an existing log has no final newline, add one before the next append."""
+    if not path.exists():
+        return
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        raise ResearchError(f"cannot stat {path}") from exc
+    if size <= 0:
+        return
+    try:
+        with path.open("rb") as handle:
+            handle.seek(-1, os.SEEK_END)
+            last = handle.read(1)
+    except OSError as exc:
+        raise ResearchError(f"cannot read {path}") from exc
+    if last != b"\n":
+        try:
+            with path.open("ab") as handle:
+                handle.write(b"\n")
+        except OSError as exc:
+            raise ResearchError(f"cannot write {path}") from exc
+
+
 def write_log(path, rows, protected=()):
     """Append one JSON line per signal. Never overwrite a previous log."""
     resolved = refuse_log_path(path, *protected)
     resolved.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_final_newline(resolved)
     with resolved.open("a", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, sort_keys=True) + "\n")
