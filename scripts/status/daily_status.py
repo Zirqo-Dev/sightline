@@ -136,12 +136,27 @@ def assigned(path, name):
     return None
 
 
+def usable_epoch(value):
+    """True when epoch is a finite timestamp that fmt_time can format."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    epoch = float(value)
+    if epoch != epoch or epoch in (float("inf"), float("-inf")):
+        return False
+    try:
+        time.gmtime(int(epoch))
+    except (OverflowError, OSError, ValueError):
+        return False
+    return True
+
+
 def parse_time(value):
     """UTC epoch seconds, or None when the cell is not a time we can read."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        epoch = float(value)
+        return epoch if usable_epoch(epoch) else None
     if not isinstance(value, str):
         return None
     text = value.strip()
@@ -165,7 +180,8 @@ def parse_time(value):
     hours = int(match.group(2))
     minutes = int(match.group(3))
     offset = hours * 3600 + (minutes if hours >= 0 else -minutes) * 60
-    return base - offset
+    epoch = base - offset
+    return epoch if usable_epoch(epoch) else None
 
 
 def _gm(text, fmt):
@@ -1014,7 +1030,17 @@ def freshness(report_date, desk_epoch, desk_source):
     return body
 
 
-def stamp_freshness(report_date, epoch, source, missing_reason):
+def freshness_horizon(as_of_field):
+    """Latest instant a diagnostic timestamp may claim. Future stamps are not fresh."""
+    now = time.time()
+    if isinstance(as_of_field, dict):
+        epoch = parse_time(as_of_field.get("value"))
+        if epoch is not None:
+            return min(epoch, now)
+    return now
+
+
+def stamp_freshness(report_date, epoch, source, missing_reason, horizon=None):
     """One input against the same 19:00 America/Toronto evening rule. Diagnostic only."""
     report = _date(report_date)
     if report is None:
@@ -1026,12 +1052,21 @@ def stamp_freshness(report_date, epoch, source, missing_reason):
             "diagnostic_only": True,
         }
     evening = expected_evening(report).timestamp()
-    if epoch is None:
+    if epoch is None or not usable_epoch(epoch):
         return {
             "stale": None,
             "as_of": None,
             "as_of_source": source,
             "reason": missing_reason,
+            "diagnostic_only": True,
+        }
+    limit = time.time() if horizon is None else horizon
+    if epoch > limit:
+        return {
+            "stale": None,
+            "as_of": fmt_time(epoch),
+            "as_of_source": source,
+            "reason": "this input timestamp is in the future and is not treated as fresh",
             "diagnostic_only": True,
         }
     stale = epoch < evening
@@ -1091,16 +1126,17 @@ def read_paper_stamp(roots, rel):
     return epoch, field, None
 
 
-def desk_input_freshness(report_date, rows):
+def desk_input_freshness(report_date, rows, horizon=None):
     """Per-input and desk-level freshness. Desk stale is true when any listed input is stale or unread."""
     inputs = []
     unread = False
     any_stale = False
     newest = None
     newest_source = None
+    limit = time.time() if horizon is None else horizon
     for rel, field, epoch, missing in rows:
         source = rel if not field else rel + " " + field
-        item = stamp_freshness(report_date, epoch, source, missing or (source + " was not read"))
+        item = stamp_freshness(report_date, epoch, source, missing or (source + " was not read"), limit)
         item["path"] = rel
         item["field"] = field
         inputs.append(item)
@@ -1108,12 +1144,12 @@ def desk_input_freshness(report_date, rows):
             unread = True
         elif item["stale"]:
             any_stale = True
-        if epoch is not None and (newest is None or epoch > newest):
+        if usable_epoch(epoch) and epoch <= limit and (newest is None or epoch > newest):
             newest = epoch
             newest_source = source
     if unread:
         stale = None
-        reason = "a listed input had no readable timestamp"
+        reason = "a listed input had no readable timestamp, or a timestamp was in the future"
     elif any_stale:
         stale = True
         reason = "at least one listed input is older than the expected evening run"
@@ -1128,14 +1164,15 @@ def desk_input_freshness(report_date, rows):
         "as_of_source": newest_source,
         "rule": (
             "each input is stale when its timestamp is older than 19:00 America/Toronto "
-            "on the Toronto date of 00:40 UTC on the report date. The desk flag is true "
-            "when any listed input is stale, and null when any listed input is unread."
+            "on the Toronto date of 00:40 UTC on the report date. A future timestamp is "
+            "not treated as fresh. The desk flag is true when any listed input is stale, "
+            "and null when any listed input is unread or in the future."
         ),
         "inputs": inputs,
     }
 
 
-def solada_freshness(roots, report_date):
+def solada_freshness(roots, report_date, horizon=None):
     rows = []
     epoch, missing = read_stamp(roots, "solada/pulse.json", "updated_at")
     rows.append(("solada/pulse.json", "updated_at", epoch, missing))
@@ -1147,12 +1184,12 @@ def solada_freshness(roots, report_date):
     rows.append(("solada/pumpfun/paper.json", field, epoch, missing))
     epoch, missing = read_stamp(roots, "solada-prefilter/last-run.json", "at")
     rows.append(("solada-prefilter/last-run.json", "at", epoch, missing))
-    body = desk_input_freshness(report_date, rows)
+    body = desk_input_freshness(report_date, rows, horizon)
     body["desk"] = "solada"
     return body
 
 
-def king_freshness(roots, report_date):
+def king_freshness(roots, report_date, horizon=None):
     rows = []
     epoch, missing = read_stamp(roots, "nft/pulse.json", "updated_at")
     rows.append(("nft/pulse.json", "updated_at", epoch, missing))
@@ -1160,9 +1197,20 @@ def king_freshness(roots, report_date):
     rows.append(("nft/log.json", "asof", epoch, missing))
     epoch, field, missing = read_paper_stamp(roots, "nft/paper.json")
     rows.append(("nft/paper.json", field, epoch, missing))
-    body = desk_input_freshness(report_date, rows)
+    body = desk_input_freshness(report_date, rows, horizon)
     body["desk"] = "king"
     return body
+
+
+def diagnostic_block(label, builder):
+    """A diagnostic failure stays null. It does not stop the daily report."""
+    try:
+        return builder()
+    except Exception as exc:
+        return mark_diagnostic(
+            gap(label + " diagnostic failed: " + type(exc).__name__),
+            "Diagnostic only. A diagnostic failure does not stop the daily report.",
+        )
 
 
 def _date(value):
@@ -1583,10 +1631,17 @@ def build(repo, data, date, as_of=None):
         as_of_field = derived_measured
     twin = random_twin(roots)
     if isinstance(twin, dict):
-        twin["books_match"] = twin_books_match(twin, closed, incomplete, trade_err, books, model)
+        twin["books_match"] = diagnostic_block(
+            "twin-to-books match",
+            lambda: twin_books_match(twin, closed, incomplete, trade_err, books, model),
+        )
     desk_epoch, desk_source = desk_clock(positions, rows, health_raw)
     fresh = freshness(date, desk_epoch, desk_source)
+    horizon = freshness_horizon(as_of_field)
     if isinstance(fresh, dict) and "stale" in fresh:
+        if usable_epoch(desk_epoch) and desk_epoch > horizon:
+            fresh["stale"] = None
+            fresh["reason"] = "the newest Solana desk timestamp is in the future and is not treated as fresh"
         fresh["solana_desk"] = {
             "stale": fresh.get("stale"),
             "reason": fresh.get("reason"),
@@ -1594,8 +1649,8 @@ def build(repo, data, date, as_of=None):
             "as_of_source": fresh.get("desk_as_of_source"),
             "diagnostic_only": True,
         }
-        fresh["solada"] = solada_freshness(roots, date)
-        fresh["king"] = king_freshness(roots, date)
+        fresh["solada"] = diagnostic_block("Solada freshness", lambda: solada_freshness(roots, date, horizon))
+        fresh["king"] = diagnostic_block("KING freshness", lambda: king_freshness(roots, date, horizon))
     # evidence() above records misses. Drop duplicate misses that were later found via the other root.
     roots.missing = [item for item in roots.missing if item["path"] not in roots.used]
     doc = {

@@ -478,6 +478,81 @@ class DailyStatusTest(unittest.TestCase):
         self.assertTrue(solada_pulse["stale"])
         self.assertTrue(king_pulse["stale"])
 
+    def _fresh_side_inputs(self):
+        write(os.path.join(self.data, "solada", "pulse.json"), json.dumps({
+            "updated_at": "2026-11-02T03:00:00Z",
+        }))
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({
+            "asof": "2026-11-02T03:00:00Z",
+        }))
+        write(os.path.join(self.data, "solada", "pumpfun", "paper.json"), json.dumps({
+            "open": [],
+            "closed": [{"id": "P1", "status": "closed", "opened_at": "2026-11-02T02:00:00Z", "closed_at": "2026-11-02T03:10:00Z"}],
+        }))
+        write(os.path.join(self.data, "solada-prefilter", "last-run.json"), json.dumps({
+            "at": "2026-11-02T03:20:00Z", "data_failures": {},
+        }))
+        write(os.path.join(self.data, "nft", "pulse.json"), json.dumps({
+            "updated_at": "2026-11-02T03:00:00Z",
+        }))
+        write(os.path.join(self.data, "nft", "log.json"), json.dumps({
+            "asof": "2026-11-02T03:00:00Z",
+        }))
+        write(os.path.join(self.data, "nft", "paper.json"), json.dumps({
+            "open": [],
+            "closed": [{"id": "N1", "status": "closed", "opened_at": "2026-11-02T02:00:00Z", "closed_at": "2026-11-02T03:05:00Z", "result": {"pct": -1}}],
+        }))
+        write(os.path.join(self.data, "solada", "paper.json"), json.dumps({
+            "schema_version": 2, "desk": "solada", "book": "solada", "unit": "ADA",
+            "open": [],
+            "closed": [{
+                "id": "T1", "ticker": "AAA", "status": "closed",
+                "opened_at": "2026-11-02T02:00:00Z", "closed_at": "2026-11-02T03:00:00Z",
+                "result": {"pct": -10, "pnl": -10},
+            }],
+        }))
+
+    def test_out_of_range_log_timestamp_does_not_crash_the_report(self):
+        self.fixture()
+        self._fresh_side_inputs()
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({"asof": 10 ** 20}))
+        write(os.path.join(self.data, "nft", "log.json"), json.dumps({"asof": -(10 ** 20)}))
+        doc = self.build()
+        self.assertEqual(doc["kind"], "sightline_daily_status")
+        self.assertEqual(doc["books"]["F"]["all_closes"]["n"]["value"], 2)
+        self.assertIsNone(doc["freshness"]["solada"]["stale"])
+        self.assertIsNone(doc["freshness"]["king"]["stale"])
+        solada_log = next(row for row in doc["freshness"]["solada"]["inputs"] if row["path"] == "solada/log.json")
+        king_log = next(row for row in doc["freshness"]["king"]["inputs"] if row["path"] == "nft/log.json")
+        self.assertIsNone(solada_log["stale"])
+        self.assertIsNone(king_log["stale"])
+        self.assertIsNone(solada_log["as_of"])
+        self.assertIsNone(king_log["as_of"])
+        self.assertIsNone(status.parse_time(10 ** 20))
+        self.assertIsNone(status.parse_time(float("inf")))
+        self.assertIsNone(status.parse_time(float("nan")))
+
+    def test_future_timestamps_are_not_treated_as_fresh(self):
+        self.fixture()
+        self._fresh_side_inputs()
+        write(os.path.join(self.data, "solada", "log.json"), json.dumps({
+            "asof": "2099-01-01T00:00:00Z",
+        }))
+        write(os.path.join(self.data, "nft", "log.json"), json.dumps({
+            "asof": "2099-01-01T00:00:00Z",
+        }))
+        doc = self.build(as_of="2026-11-02T04:00:00Z")
+        self.assertIsNot(doc["freshness"]["solada"]["stale"], False)
+        self.assertIsNot(doc["freshness"]["king"]["stale"], False)
+        solada_log = next(row for row in doc["freshness"]["solada"]["inputs"] if row["path"] == "solada/log.json")
+        king_log = next(row for row in doc["freshness"]["king"]["inputs"] if row["path"] == "nft/log.json")
+        self.assertIsNot(solada_log["stale"], False)
+        self.assertIsNot(king_log["stale"], False)
+        self.assertIn("future", solada_log["reason"])
+        self.assertIn("future", king_log["reason"])
+        self.assertNotEqual(doc["freshness"]["solada"]["as_of"], "2099-01-01T00:00:00Z")
+        self.assertNotEqual(doc["freshness"]["king"]["as_of"], "2099-01-01T00:00:00Z")
+
     def test_offline_twin_n_matches_f_post_v3_39(self):
         """Synthetic stand-in for the first-run check. Does not dispatch a workflow."""
         alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZ"
