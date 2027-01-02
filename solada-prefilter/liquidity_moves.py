@@ -76,6 +76,10 @@ DEFAULTS = {
     "ahead_of_dump": dict(AHEAD_OF_DUMP),
     "keep_h": 72, "keep_rows": 400, "keep_seen": 4000,
 }
+# Per-token pending-sell cap. 72h of default reads is 15 txs/pool/run across
+# about 36 runs; 2000 leaves room for more than one pool and cannot let one
+# busy token evict another token's sells. Not a config knob.
+KEEP_OPEN_SELLS = 2000
 
 NOTE = (
     "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, "
@@ -1177,6 +1181,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
     seen_list = [h for h in cache.get("seen") or [] if isinstance(h, str)]
     seen = set(seen_list)
     events, pools, coverage, capped, checked, visited, served_ok, unread_ok = [], [], {}, [], [], [], {}, {}
+    unit_done = {}
     tip = reader.tip() if rows else None
     tip_h = tip[0] if tip else None
     if rows and (reader.late() or tip_h is None):
@@ -1197,9 +1202,11 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
                 names, seen, seen_list, window_after, now_s, newest=True, discover=False)
         except (SystemExit, Exception) as e:
             coverage[tk] = {"read": 0, "complete": False, "skipped": type(e).__name__}
+            unit_done[unit] = False
             continue
         events.extend(evs)
         coverage[tk] = cov
+        unit_done[unit] = bool(cov.get("complete"))
         served_ok[tk] = bool(served)
         unread_ok[tk] = bool(unread)
         if new_markers:
@@ -1219,6 +1226,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
                 names, seen, seen_list, window_after, now_s, newest=True, discover=True,
                 discover_only=True)
         except (SystemExit, Exception):
+            unit_done[unit] = False
             continue
         if evs:
             events.extend(evs)
@@ -1234,6 +1242,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
             "complete": bool(prev.get("complete")) and bool(cov.get("complete", True)),
             "pools": len({e["pool_key"] for e in evs}) + int(prev.get("pools") or 0),
         }
+        unit_done[unit] = bool(unit_done.get(unit)) and bool(cov.get("complete", True))
     for row in visited:
         if reader.late() or reader.koios_left() <= 0:
             break
@@ -1246,6 +1255,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
                 reader, row, cache, scripts, splash_pols, bc, lp_pols or V.lp_policies(cfg), watch, loaded, ex_tags,
                 names, seen, seen_list, window_after, now_s, newest=False, discover=False)
         except (SystemExit, Exception):
+            unit_done[unit] = False
             continue
         if evs:
             events.extend(evs)
@@ -1260,6 +1270,7 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
             "complete": bool(cov.get("complete")),
             "pools": int(prev.get("pools") or 0) + int(cov.get("pools") or 0),
         }
+        unit_done[unit] = bool(cov.get("complete"))
     checked, capped = [], []
     for row in listed:
         tk = row["ticker"]
@@ -1318,13 +1329,13 @@ def _run(http, cfg, bc, top10, units_by_ticker, meta, lp_pols, path, cache_dir, 
             r["dump_ada"] = hit.get("dump_ada")
     merged = merge_moves(prev_moves, moves, now_s, bc["keep_h"])
     cache["open_pulls"] = [_pull_state(p) for p in waiting]
-    pending = []
-    for row in listed:
-        cov = coverage.get(row["ticker"]) or {}
-        if not cov.get("complete"):
-            pending.append(row["ticker"])
+    listed_units = [_hex(row.get("unit")) for row in listed if _hex(row.get("unit"))]
+    pending = [unit for unit in listed_units if not unit_done.get(unit)]
+    sell_stats = {}
     cache["open_sells"] = keep_sells(
-        cache.get("open_sells"), sized, pending, now_s, bc["keep_h"])
+        cache.get("open_sells"), sized, pending, now_s, bc["keep_h"],
+        listed_units, KEEP_OPEN_SELLS, sell_stats)
+    cache["open_sells_dropped"] = _safe_int(sell_stats.get("dropped"))
     cache["seen"] = seen_list[-int(bc["keep_seen"]):]
     if keep_next:
         # Tip or deadline skip: nobody was read, so last_checked and the legacy index stay.
@@ -1466,21 +1477,67 @@ def _sell_state(s):
         return None
     out = {"time": raw, "pool_key": s.get("pool_key"), "ada": ada, "actor_tag": tag,
            "kind": "swap", "direction": "sell"}
-    for k in ("tx_short", "unit", "token", "ticker"):
+    for k in ("tx_short", "token", "ticker"):
         if s.get(k):
             out[k] = s.get(k)
+    unit = _sell_unit(s)
+    if unit:
+        out["unit"] = unit
     return out
 
 
-def keep_sells(prev, events, pending_tokens, now_s, keep_h):
+def _sell_unit(row):
+    """Full token unit for a cached sell, or '' when the row has none."""
+    if not isinstance(row, dict):
+        return ""
+    raw = row.get("unit") or row.get("_unit")
+    h = _hex(raw) if isinstance(raw, str) else ""
+    return h if len(h) >= 56 else ""
+
+
+def _cap_open_sells(rows, per_token):
+    """Keep the newest per_token sells for each unit. Returns (kept, dropped_count)."""
+    cap = _safe_int(per_token, KEEP_OPEN_SELLS)
+    grouped, loose = {}, []
+    for row in rows or []:
+        unit = _sell_unit(row)
+        if unit:
+            grouped.setdefault(unit, []).append(row)
+        else:
+            loose.append(row)
+    kept, dropped = [], 0
+
+    def take(group):
+        nonlocal dropped
+        group = sorted(group, key=lambda s: (int(s.get("time") or 0), s.get("tx_short") or ""))
+        if cap > 0 and len(group) > cap:
+            dropped += len(group) - cap
+            group = group[-cap:]
+        kept.extend(group)
+
+    for unit in sorted(grouped):
+        take(grouped[unit])
+    take(loose)
+    kept.sort(key=lambda s: (int(s.get("time") or 0), s.get("tx_short") or ""))
+    return kept, dropped
+
+
+def keep_sells(prev, events, pending_units, now_s, keep_h, listed_units=None, keep_n=None, stats=None):
     """Tagged sells that may still match a pull older events have not delivered yet.
 
     A sell stays while its token still has unread older history, even if the 6h dump
-    window measured from now has already passed. Once that token's backfill is complete,
-    the sell is dropped. Wall-clock age alone does not prune a pending sell. Only the
-    same filtered tags used on public rows are stored.
+    window measured from now has already passed, and while that token is temporarily
+    outside the top 10. Tokens are identified by full unit, so two tokens that share a
+    ticker stay separate. Once that token's backfill is complete, the sell is dropped.
+    Sells older than keep_h (the existing 72-hour retention) are dropped. Each token
+    keeps at most keep_n pending sells (default KEEP_OPEN_SELLS). Only the same
+    filtered tags used on public rows are stored. stats, if a dict, receives dropped:
+    the aggregate count of pending sells removed by that per-token cap.
     """
-    pending = {str(t).upper() for t in (pending_tokens or []) if t}
+    pending = {_hex(u) for u in (pending_units or []) if isinstance(u, str) and len(_hex(u)) >= 56}
+    listed = None
+    if listed_units is not None:
+        listed = {_hex(u) for u in listed_units if isinstance(u, str) and len(_hex(u)) >= 56}
     kept, seen = [], set()
     for raw in list(prev or []) + list(events or []):
         if not isinstance(raw, dict):
@@ -1494,16 +1551,26 @@ def keep_sells(prev, events, pending_tokens, now_s, keep_h):
         cleaned = _sell_state(raw)
         if not cleaned:
             continue
-        ticker = str(cleaned.get("ticker") or "").upper()
         if now_s - cleaned["time"] > float(keep_h) * 3600:
             continue
-        if ticker and ticker not in pending:
-            continue
+        unit = _sell_unit(cleaned) or _sell_unit(raw)
+        if unit:
+            cleaned["unit"] = unit
+            # Drop only when this unit is in the current book and its backfill is done.
+            # A token that left the top 10 is absent from listed, so its sells stay.
+            if listed is not None and unit not in listed:
+                pass
+            elif unit not in pending:
+                continue
         key = (cleaned.get("tx_short"), cleaned.get("pool_key"), cleaned.get("unit"))
         if key in seen:
             continue
         seen.add(key)
         kept.append(cleaned)
+    cap = KEEP_OPEN_SELLS if keep_n is None else keep_n
+    kept, dropped = _cap_open_sells(kept, cap)
+    if isinstance(stats, dict):
+        stats["dropped"] = dropped
     return kept
 
 
@@ -1559,7 +1626,11 @@ def _cache_public(cache):
     raw_pulls = cache.get("open_pulls") if isinstance(cache.get("open_pulls"), list) else []
     pulls = [row for row in (_pull_state(p) for p in raw_pulls) if row]
     raw_sells = cache.get("open_sells") if isinstance(cache.get("open_sells"), list) else []
+    # Load every valid pending sell. Matching runs before keep_sells applies the
+    # per-token cap, so a cache larger than the old global 400 is not trimmed here.
     sells = [row for row in (_sell_state(s) for s in raw_sells) if row]
+    sells.sort(key=lambda s: (int(s.get("time") or 0), s.get("tx_short") or ""))
+    dropped = _safe_int(cache.get("open_sells_dropped"))
     checked = {}
     raw_c = cache.get("last_checked")
     if isinstance(raw_c, dict):
@@ -1571,7 +1642,8 @@ def _cache_public(cache):
                 checked[k.upper()] = n
     return {
         "height": height, "markers": markers, "units": units, "seen": seen, "open_pulls": pulls,
-        "open_sells": sells, "discovered_at": discovered, "misses": misses, "last_checked": checked,
+        "open_sells": sells, "open_sells_dropped": dropped,
+        "discovered_at": discovered, "misses": misses, "last_checked": checked,
         "capped": cache.get("capped") is True, "next": _safe_int(cache.get("next")),
     }
 
