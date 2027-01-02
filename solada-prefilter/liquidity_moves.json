@@ -1,14 +1,14 @@
 {
- "at": "2027-01-02T13:13:55Z",
+ "at": "2027-01-02T15:14:40Z",
  "phase": 1,
  "source": "snek_cardano_top10",
  "note": "Research only, for Snek. Swaps are read at pool level: the batcher signs the transaction, so a sell is tagged only when a key wallet in that transaction spent the token. actor_tag is a w- hash or a role label, on a liquidity add or pull and on such a sell. ADA is the pool reserve's ADA leg, not raw quantity times price. LP tokens are labelled LP.",
  "limits": [
   "Koios: at most max_calls per run (default 36), on the shared pre-filter pace. One tip, then one asset_txs page per pool marker and tx_info batches kept under 1 KB.",
   "Blockfrost runs only after a Koios read returns nothing, and only up to max_bf_calls (default 12). An empty BLOCKFROST_PROJECT_ID skips it.",
-  "Minswap V2 markers are the derived LP asset name. Sundae and Splash pools are recognized when a continuing pool UTxO is inside a transaction this job already read. Discovery of those pools rechecks the newest token transactions at most every discover_every_h.",
-  "The job gets budget_s from the moment it starts (default 50s), and still stops before the process kill. A capped pool resumes next run. Nothing here changes desk rules, kill lines, or the webhook.",
-  "Tokens are scanned least-recently-checked first. The private cache stores each ticker's last_checked time. That time is set only after a successful read. A token skipped for budget, or opened before any page comes back, keeps its previous stamp, so the next run reads it first. budget_s and max_calls do not change. tokens[].last_checked is that time in UTC, or null."
+  "Minswap V2 markers are the derived LP asset name. Sundae and Splash pools are recognized when a continuing pool UTxO is inside a transaction this job already read. Discovery of those pools rechecks the newest token transactions at most every discover_every_h, after every token has had a newest pool page.",
+  "The job gets budget_s from the moment it starts (default 50s), and still stops before the process kill. Pool pages are newest-first, capped at max_txs_per_pool. A full newest page that does not reach the saved height leaves that cursor in place, and leftover budget catches up oldest-first. A capped pool resumes next run. Nothing here changes desk rules, kill lines, or the webhook.",
+  "Tokens are scanned least-recently-checked first. The private cache stores each ticker's last_checked time. That time is set only after a complete read, or after at least one transaction was applied. A token skipped for budget, opened before any page comes back, or left incomplete with 0 transactions read, keeps its previous stamp, so the next run reads it first. budget_s and max_calls do not change. tokens[].last_checked is that time in UTC, or null."
  ],
  "level": "pool",
  "thresholds": {
@@ -939,15 +939,10 @@
   }
  ],
  "coverage": {
-  "MIN": {
-   "read": 0,
-   "complete": false,
-   "pools": 0
-  },
   "SNEK": {
    "read": 0,
    "complete": false,
-   "skipped": "budget"
+   "pools": 0
   },
   "ASCEND": {
    "read": 0,
@@ -983,16 +978,21 @@
    "read": 0,
    "complete": false,
    "skipped": "budget"
+  },
+  "MIN": {
+   "read": 0,
+   "complete": false,
+   "skipped": "budget"
   }
  },
  "capped": [
-  "MIN",
-  "SNEK",
   "ASCEND",
   "NIGHT",
+  "STRIKE",
+  "MIN",
+  "SNEK",
   "IAG",
   "COCK",
-  "STRIKE",
   "SOLADA",
   "CLOVE"
  ],
