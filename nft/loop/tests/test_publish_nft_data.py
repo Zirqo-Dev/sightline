@@ -272,6 +272,25 @@ exec "$real" "${args[@]}"
         self.assertEqual(commands.count("CMD pull"), 1)
         self.assertNotIn("CMD rebase", commands)
 
+    def test_commit_step_env_publishes_clean_data_and_token_alone_fails_closed(self):
+        _tmp, bare, data = _init_pair()
+        with open(os.path.join(data, "nft-pilot", "status.json"), "w") as fh:
+            fh.write('{"status":"ok"}\n')
+        blocked = _run(data, {"PRIVACY_IDENTITY_HASHES": ""})
+        self.assertNotEqual(blocked.returncode, 0, blocked.stdout + blocked.stderr)
+        self.assertIn("not publishing", blocked.stdout + blocked.stderr)
+        self.assertFalse(os.path.exists(os.path.join(bare, "refs", "heads", "nft-data")))
+
+        _tmp, bare, data = _init_pair()
+        with open(os.path.join(data, "nft-pilot", "status.json"), "w") as fh:
+            fh.write('{"status":"ok"}\n')
+        published = _run(data)
+        self.assertEqual(published.returncode, 0, published.stdout + published.stderr)
+        shown = subprocess.check_output(
+            ["git", "-C", bare, "show", "nft-data:nft-pilot/status.json"], text=True,
+        )
+        self.assertIn('"status":"ok"', shown)
+
     def test_desk_data_is_refused(self):
         tmp = tempfile.mkdtemp()
         data = os.path.join(tmp, "data")

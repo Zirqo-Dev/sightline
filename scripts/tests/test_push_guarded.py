@@ -166,10 +166,124 @@ class PushGuardedTests(unittest.TestCase):
         self.assertEqual(_tip(bare), before)
 
 
+REQUIRED_PRIVACY_ENV = (
+    "PRIVACY_GUARD_PATTERNS",
+    "PRIVACY_IDENTITY_HASHES",
+    "SIGHTLINE_PRIVATE_TOKEN",
+    "RUGGER_ID_PEPPER",
+)
+GUARD_MARKS = (
+    "privacy-guard.sh",
+    "push-guarded.sh",
+    "publish_nft_data.sh",
+    "tools.slot_redispatch",
+)
+CHANGED_PUBLISHERS = (
+    ".github/workflows/daily-status.yml",
+    ".github/workflows/run-forensics.yml",
+    ".github/workflows/solana-desk-scan.yml",
+    ".github/workflows/solada-prefilter.yml",
+    ".github/workflows/nft-snapshot.yml",
+    ".github/workflows/xbuzz-freeze.yml",
+    ".github/workflows/solana-desk-redispatch.yml",
+)
+
+
+def _workflow_steps(text):
+    """Return (job, step name, env keys) for each named step.
+
+    Job-level env is merged in. Step-level env does not inherit a previous step.
+    """
+    jobs = []
+    job = None
+    job_env = set()
+    step = None
+    section = None
+    in_jobs = False
+    for raw in text.splitlines():
+        if raw.startswith("jobs:"):
+            in_jobs = True
+            continue
+        if not in_jobs:
+            continue
+        if raw.startswith("  ") and not raw.startswith("   ") and raw.rstrip().endswith(":") and not raw.strip().startswith("#"):
+            if step is not None:
+                jobs.append(step)
+                step = None
+            job = raw.strip()[:-1]
+            job_env = set()
+            section = "job"
+            continue
+        if job is None:
+            continue
+        if raw.startswith("    env:"):
+            section = "job-env"
+            continue
+        if raw.startswith("    steps:"):
+            section = "steps"
+            continue
+        if section == "job-env":
+            stripped = raw.strip()
+            if stripped and not stripped.startswith("#") and ":" in stripped and raw.startswith("      "):
+                job_env.add(stripped.split(":", 1)[0])
+            elif raw.startswith("    ") and not raw.startswith("     "):
+                section = "job"
+            continue
+        if raw.startswith("      - "):
+            if step is not None:
+                jobs.append(step)
+            name = raw[8:].strip()
+            if name.startswith("name:"):
+                name = name.split(":", 1)[1].strip()
+            step = {"job": job, "name": name, "env": set(job_env), "run": ""}
+            section = "step"
+            continue
+        if step is None:
+            continue
+        if raw.startswith("        env:"):
+            section = "step-env"
+            continue
+        if raw.startswith("        run:"):
+            section = "step-run"
+            rest = raw.split(":", 1)[1].strip()
+            if rest and rest != "|":
+                step["run"] += rest + "\n"
+            continue
+        if section == "step-env":
+            stripped = raw.strip()
+            if stripped and not stripped.startswith("#") and ":" in stripped and raw.startswith("          "):
+                step["env"].add(stripped.split(":", 1)[0])
+            elif raw.startswith("        ") and not raw.startswith("         "):
+                section = "step"
+                if raw.startswith("        run:"):
+                    section = "step-run"
+            continue
+        if section == "step-run" and (raw.startswith("          ") or raw.strip() == ""):
+            step["run"] += raw + "\n"
+    if step is not None:
+        jobs.append(step)
+    return jobs
+
+
 class PublisherWorkflowTests(unittest.TestCase):
     def _text(self, rel):
         with open(os.path.join(ROOT, rel), encoding="utf-8") as handle:
             return handle.read()
+
+    def test_guarded_publishing_steps_define_privacy_env(self):
+        missing = []
+        seen = 0
+        for rel in CHANGED_PUBLISHERS:
+            for step in _workflow_steps(self._text(rel)):
+                blob = step["name"] + "\n" + step["run"]
+                if not any(mark in blob for mark in GUARD_MARKS):
+                    continue
+                seen += 1
+                absent = [key for key in REQUIRED_PRIVACY_ENV if key not in step["env"]]
+                if absent:
+                    missing.append("%s :: %s missing %s" % (rel, step["name"], ", ".join(absent)))
+        self.assertGreater(seen, 0)
+        self.assertEqual(missing, [])
 
     def test_retry_publishers_rerun_the_guard_before_each_push(self):
         publishers = (
