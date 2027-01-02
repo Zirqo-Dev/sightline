@@ -14,7 +14,7 @@ from races.fills import book_of
 from races.http import Transport
 from races.jupiter import Jupiter
 from races.ledger import Ledger
-from races.recover import restore_loaded
+from races.recover import allow_state_public_ids, restore_loaded
 from races.stats import (
     average,
     bootstrap_ci,
@@ -263,6 +263,7 @@ def _snapshots(ctx, budget, locked, dry_run, data_dir):
     ctx.ledger.write_json("positions.json", {"schema_version": 1, "asof": ctx.slot_iso, "positions": positions})
     ctx.ledger.write_json("summary.json", summary)
     ctx.state["last_slot"] = ctx.slot_iso
+    allow_state_public_ids(ctx.ledger, ctx.state)
     ctx.ledger.write_json("state.json", ctx.state)
     ctx.ledger.append("runs.jsonl", {"ts": ctx.slot_iso, "calls": calls, "wallets": {k: calls[k] for k in ("R1", "R2", "R3", "R4", "SOL", "R5")}})
     if not dry_run and not locked:

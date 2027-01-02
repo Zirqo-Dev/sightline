@@ -30,9 +30,6 @@ def on_run(ctx):
         "rebalance_month": None,
         "rebalance_left": [],
     })
-    for row in st.get("roster") or []:
-        if isinstance(row, dict):
-            ctx.ledger.allow_add(row.get("mint"))
     if st["phase"] == "off":
         ctx.log("R3", "decision", {"action": "off"})
         return

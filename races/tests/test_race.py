@@ -463,6 +463,8 @@ class MintReload(unittest.TestCase):
             loaded_ledger = Ledger(path, {WSOL, USDC})
             state = loaded_ledger.read_json("state.json", {})
             restore_loaded(loaded_ledger, state)
+            from races.recover import allow_state_public_ids
+            allow_state_public_ids(loaded_ledger, state)
             loaded_ledger.write_json("state.json", state)
             saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["r3"]["roster"][0]["mint"], MINT_A)
@@ -483,6 +485,8 @@ class MintReload(unittest.TestCase):
             ledger = Ledger(path, {WSOL, USDC})
             state = ledger.read_json("state.json", {})
             restore_loaded(ledger, state)
+            from races.recover import allow_state_public_ids
+            allow_state_public_ids(ledger, state)
             ledger.write_json("state.json", state)
             saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["wallets"]["R1"]["entered"], [MINT_B])
@@ -524,6 +528,8 @@ class MintReload(unittest.TestCase):
                 recover.restore_loaded(ledger, state)
             finally:
                 recover.RECOVER_PATH = original
+            from races.recover import allow_state_public_ids
+            allow_state_public_ids(ledger, state)
             ledger.write_json("state.json", state)
             saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
             self.assertEqual((path / "decisions.jsonl").read_text(encoding="utf-8"), history)
@@ -588,3 +594,131 @@ class SupplySkip(unittest.TestCase):
         self.assertIsNone(chain.supply(MINT_A))
         checked = top10_and_dev(chain, MINT_A, None, None, None)
         self.assertEqual(checked.get("skip"), "supply")
+
+
+MARKER = "Mark11111111111111111111111111111111111111"
+
+
+class RecoverPrivacy(unittest.TestCase):
+    def test_cooldown_marker_is_not_allow_listed(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            ledger = Ledger(path, {WSOL, USDC})
+            state = {
+                "wallets": {"R5": {"cooldowns": {"note": MARKER}, "entered": [], "positions": []}},
+                "r3": {"roster": [{"mint": MINT_A, "symbol": "AAA"}]},
+            }
+            restore_loaded(ledger, state)
+            self.assertNotIn(MARKER, ledger.allow)
+            ledger.write_json("probe.json", {"mint": MARKER, "note": MARKER})
+            saved = json.loads((path / "probe.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["mint"], "[redacted]")
+        self.assertEqual(saved["note"], "[redacted]")
+
+    def test_unexpected_recovery_field_does_not_spread(self):
+        from races.ledger import Ledger
+        from races import recover
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            recover_path = path / "recover.json"
+            recover_path.write_text(json.dumps({
+                "schema_version": 1,
+                "wallet": MARKER,
+                "debug": {"mint": MARKER},
+                "roster": [{
+                    "mint": MINT_A, "symbol": "AAA", "listed_on": "2024-01-01",
+                    "source": "binance_vision", "binance_symbol": "AAAUSDT",
+                }],
+            }), encoding="utf-8")
+            ledger = Ledger(path, {WSOL, USDC})
+            state = {"r3": {"phase": "rank", "roster": [{
+                "mint": "[redacted]", "symbol": "AAA", "listed_on": "2024-01-01",
+                "source": "binance_vision", "binance_symbol": "AAAUSDT",
+            }], "ranked": {}, "selected": [], "filled": []}}
+            original = recover.RECOVER_PATH
+            recover.RECOVER_PATH = recover_path
+            try:
+                recover.restore_loaded(ledger, state)
+            finally:
+                recover.RECOVER_PATH = original
+            self.assertNotIn(MARKER, ledger.allow)
+            self.assertNotIn(MINT_A, ledger.allow)
+            ledger.append("decisions.jsonl", {"mint": MARKER, "note": MARKER})
+            ledger.append("trades.jsonl", {"wallet": "R1", "action": "buy", "mint": MARKER})
+            ledger.append("equity.jsonl", {"wallet": "R1", "note": MARKER, "mint": MARKER})
+            decision = json.loads((path / "decisions.jsonl").read_text(encoding="utf-8").splitlines()[0])
+            trade = json.loads((path / "trades.jsonl").read_text(encoding="utf-8").splitlines()[0])
+            equity = json.loads((path / "equity.jsonl").read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(state["r3"]["roster"][0]["mint"], MINT_A)
+        self.assertEqual(decision["mint"], "[redacted]")
+        self.assertEqual(decision["note"], "[redacted]")
+        self.assertEqual(trade["mint"], "[redacted]")
+        self.assertEqual(equity["note"], "[redacted]")
+        self.assertEqual(equity["mint"], "[redacted]")
+
+    def test_private_parent_mint_is_not_restored_or_published(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            ledger = Ledger(path, {WSOL, USDC})
+            state = {"wallet": {"mint": MARKER}, "owner": {"pool_id": MARKER}}
+            restore_loaded(ledger, state)
+            self.assertNotIn(MARKER, ledger.allow)
+            ledger.write_json("state.json", state)
+            saved = json.loads((path / "state.json").read_text(encoding="utf-8"))
+        self.assertNotIn("wallet", saved)
+        self.assertNotIn("owner", saved)
+
+    def test_r3_stays_off_after_a_real_no_route(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            ledger = Ledger(path, {WSOL, USDC})
+            state = {
+                "r3": {
+                    "phase": "off",
+                    "roster": [{
+                        "mint": MINT_A, "symbol": "AAA", "listed_on": "2024-01-01",
+                        "source": "binance_vision", "binance_symbol": "AAAUSDT",
+                    }],
+                    "ranked": {MINT_A: {"two_way": False, "source": "no_route"}},
+                    "selected": [],
+                    "filled": [],
+                }
+            }
+            restore_loaded(ledger, state)
+        self.assertEqual(state["r3"]["phase"], "off")
+        self.assertEqual(state["r3"]["ranked"][MINT_A]["source"], "no_route")
+
+    def test_r3_stays_off_when_roster_was_empty(self):
+        from races.ledger import Ledger
+        from races.recover import restore_loaded
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ledger = Ledger(tmp, {WSOL, USDC})
+            state = {"r3": {"phase": "off", "roster": [], "ranked": {}, "selected": [], "filled": []}}
+            restore_loaded(ledger, state)
+        self.assertEqual(state["r3"]["phase"], "off")
+
+    def test_recovery_map_contains_only_public_roster_metadata(self):
+        from races.scrub import is_b58
+
+        raw = json.loads((ROOT / "races" / "r3_roster_recover.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(raw) - {"schema_version", "note", "asof_rule", "roster"}, set())
+        allowed = {"mint", "symbol", "listed_on", "source", "binance_symbol"}
+        self.assertEqual(len(raw["roster"]), 41)
+        for row in raw["roster"]:
+            self.assertEqual(set(row), allowed)
+            self.assertTrue(is_b58(row["mint"]))
+            self.assertTrue(row["symbol"])
+            self.assertTrue(row["listed_on"])
+            self.assertIn(row["source"], ("binance_klines", "binance_vision"))
+            self.assertTrue(str(row["binance_symbol"]).endswith("USDT"))
