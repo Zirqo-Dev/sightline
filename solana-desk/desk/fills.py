@@ -20,7 +20,9 @@ v3-exit-aware and the time that model started. Older rows are not rewritten.
 A one-time cash refill (id 2026-11-04-cash-5) tops books F, R, and S to 5 SOL of
 available cash when all three are flat and each is short of a 0.5 SOL ticket.
 A later one-time refill (id 2026-11-25-cash-10) tops the same books to 10 SOL
-on that same gate, and only once the Nov 4 id is already stored. Each appends
+on that same gate, and only once the Nov 4 id is already stored. A further
+one-time refill (id 2027-01-02-cash-10) tops the same books to 10 SOL on that
+same gate, and only once the Nov 25 id is already stored. Each appends
 action=refill rows with a blank pnl and does not rewrite past trades.
 Each rebases that book's peak to the post-refill equity and clears the would_halt
 log. would_halt is a daily log only: enter() never reads it, and a book skips a
@@ -37,14 +39,18 @@ LAMPORTS = 1e9
 EXCLUDED_SAFETY = {"not_graduated", "missing_data"}  # out of scope / no execution check ran: never fill (S or R)
 CLOSED_KEEP = 200
 # One capital event each. Not a new book and not a change to TICKET_SOL or START_BALANCE_SOL.
-# Nov 4 already ran and stays at 5 SOL. Nov 25 is the next one-time paper top-up, to 10 SOL.
+# Nov 4 already ran and stays at 5 SOL. Nov 25 already ran at 10 SOL.
+# Jan 2 2027 is the next one-time paper top-up, to 10 SOL.
 REFILL_ID = "2026-11-04-cash-5"
 REFILL_REASON = "owner-approved refill Nov 4 2026, rule change"
 REFILL_CASH = 5.0
 REFILL_NOV25_ID = "2026-11-25-cash-10"
 REFILL_NOV25_REASON = "owner-approved refill Nov 25 2026"
 REFILL_NOV25_CASH = 10.0
-_REFILL_IDS = {REFILL_ID, REFILL_NOV25_ID}
+REFILL_JAN2_ID = "2027-01-02-cash-10"
+REFILL_JAN2_REASON = "owner-approved refill Jan 2 2027"
+REFILL_JAN2_CASH = 10.0
+_REFILL_IDS = {REFILL_ID, REFILL_NOV25_ID, REFILL_JAN2_ID}
 
 def iso(ts): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
 
@@ -242,14 +248,19 @@ def apply_cash_refill(d, s, now):
 
     Nov 4 (5 SOL) runs first. Nov 25 (id 2026-11-25-cash-10, 10 SOL) runs only
     when the Nov 4 id is already stored and the books are flat with cash below
-    one ticket again. A top-up leaves cash above the ticket, so the later id
-    waits for a later run. A stored id never fires again. Drawdown after
-    either event uses the rebased peak.
+    one ticket again. Jan 2 2027 (id 2027-01-02-cash-10, 10 SOL) runs only
+    when the Nov 25 id is already stored and that same gate holds. A top-up
+    leaves cash above the ticket, so the later id waits for a later run. A
+    stored id never fires again. Drawdown after any of these events uses the
+    rebased peak.
     """
     event = _apply_one_cash_refill(d, s, now, REFILL_ID, REFILL_REASON, REFILL_CASH)
     if event:
         return event
-    return _apply_one_cash_refill(d, s, now, REFILL_NOV25_ID, REFILL_NOV25_REASON, REFILL_NOV25_CASH)
+    event = _apply_one_cash_refill(d, s, now, REFILL_NOV25_ID, REFILL_NOV25_REASON, REFILL_NOV25_CASH)
+    if event:
+        return event
+    return _apply_one_cash_refill(d, s, now, REFILL_JAN2_ID, REFILL_JAN2_REASON, REFILL_JAN2_CASH)
 
 def _refill_notes(s):
     notes = []
